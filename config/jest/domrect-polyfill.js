@@ -1,5 +1,5 @@
 /**
- * Copyright 2021 ForgeRock AS. All Rights Reserved
+ * Copyright 2021-2026 ForgeRock AS. All Rights Reserved
  *
  * Use of this code requires a commercial software license with ForgeRock AS
  * or with one of its affiliates. All use shall be exclusively subject
@@ -20,3 +20,12 @@ class DOMRect {
 }
 
 window.DOMRect = DOMRect;
+
+// jsdom implements Range but not its geometry methods; CodeMirror measures text through
+// Range.getClientRects() when it renders. An empty rect list is a valid answer for layout code.
+if (window.Range && typeof window.Range.prototype.getClientRects !== 'function') {
+  window.Range.prototype.getClientRects = function getClientRects() { return []; };
+  window.Range.prototype.getBoundingClientRect = function getBoundingClientRect() {
+    return new DOMRect(0, 0, 0, 0);
+  };
+}

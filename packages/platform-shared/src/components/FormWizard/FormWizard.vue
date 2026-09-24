@@ -272,6 +272,7 @@ setBreadcrumb(props.breadcrumbPath, props.breadcrumbTitle);
 
     &.progress-dots-padding .nav-item a {
       padding: 0.75rem 1.25rem 0.75rem 3rem !important;
+      overflow: visible !important;
     }
   }
 

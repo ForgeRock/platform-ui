@@ -21,6 +21,10 @@ export function getRules(i18n) {
  * @returns {boolean|string} - Returns true if the value passes the validation, otherwise returns a descriptive message.
  */
   const allowedRules = (value, customRules) => {
+    // Allow empty value to ensure required validation remains optional
+    if (!value) {
+      return true;
+    }
     const ruleMapping = {
       alpha_lower: { regex: '[a-z]', name: i18n.global.t('common.policyValidationMessages.customValidation.alphaLower') },
       alpha_upper: { regex: '[A-Z]', name: i18n.global.t('common.policyValidationMessages.customValidation.alphaUpper') },

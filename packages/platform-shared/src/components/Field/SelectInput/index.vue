@@ -32,6 +32,7 @@ of the MIT license. See the LICENSE file for details. -->
         :disabled="disabled"
         :placeholder="internalPlaceholder"
         :searchable="searchable"
+        :taggable="taggable"
         :internal-search="internalSearch"
         :show-labels="false"
         :allow-empty="allowEmpty"
@@ -244,6 +245,10 @@ export default {
      * Optionally sorts the displayed select options by their text attribute.
      */
     sortOptions: {
+      type: Boolean,
+      default: false,
+    },
+    taggable: {
       type: Boolean,
       default: false,
     },

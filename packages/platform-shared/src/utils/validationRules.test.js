@@ -99,6 +99,11 @@ describe('allowedRules validators', () => {
     const result = await rules.allowedRules('*** %', ['alpha_upper', 'period', 'hyphen']);
     expect(result).toBe('Can only contain upper case alphabetic characters, periods, and hyphens.');
   });
+
+  it('should return true for an empty value (optional field pairs allowedRules without required)', async () => {
+    expect(await rules.allowedRules('', ['numeric', 'period'])).toBe(true);
+    expect(await rules.allowedRules(undefined, ['numeric', 'period'])).toBe(true);
+  });
 });
 
 describe('email_or_esv validators', () => {
