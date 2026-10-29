@@ -8,6 +8,7 @@ of the MIT license. See the LICENSE file for details. -->
     content-class="border-0"
     :footer-class="!hideCreationButton ? 'justify-content-between' : ''"
     :id="modalId"
+    ignore-enforce-focus-selector="#app &gt; ul[role=&quot;menu&quot;]"
     no-close-on-backdrop
     scrollable
     size="lg"
