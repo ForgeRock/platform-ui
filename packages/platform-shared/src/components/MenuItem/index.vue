@@ -22,7 +22,6 @@ of the MIT license. See the LICENSE file for details. -->
       v-else-if="modal && showItemForPrivileges"
       :role="isNav ? null : 'presentation'">
       <BButton
-        :aria-label="$t(displayName)"
         :class="[{ 'nav-link': isNav, 'dropdown-item': !isNav }, 'd-flex align-items-center rounded-0']"
         :role="isNav ? null : 'menuitem'"
         tag="a"
@@ -39,10 +38,8 @@ of the MIT license. See the LICENSE file for details. -->
     <!-- Item will change route or open a new tab -->
     <Component
       v-else-if="(url || (routeTo && routeTo.name))"
-      :aria-label="$t(displayName)"
       :href="url"
       :is="bootstrapComponent"
-      :link-attrs="isNav ? {'aria-label': $t(displayName)} : null"
       :link-class="'d-flex align-items-center'"
       :link-classes="'d-flex align-items-center'"
       :target="url ? '_blank' : ''"
@@ -69,7 +66,6 @@ of the MIT license. See the LICENSE file for details. -->
       v-else-if="event"
       :is="bootstrapComponent"
       :active="active"
-      :aria-label="displayName"
       @click="$emit('item-click', event)"
       :link-class="'d-flex align-items-center'">
       <FrIcon
@@ -90,7 +86,6 @@ of the MIT license. See the LICENSE file for details. -->
         class="dropdown-toggle d-flex align-items-center rounded-0"
         :aria-controls="collapseId"
         :aria-expanded="isExpanded.toString()"
-        :aria-label="$t(displayName)"
         :role="isNav ? null : 'menuitem'">
         <div class="w-100 d-flex justify-content-between align-items-center pr-3">
           <FrIcon

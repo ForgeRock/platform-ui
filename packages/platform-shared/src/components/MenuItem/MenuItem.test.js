@@ -192,6 +192,29 @@ describe('MenuItem Component', () => {
         await flushPromises();
         await runA11yTest(wrapper);
       });
+      it('when expandable menu item shows a badge count', async () => {
+        mountComponent({
+          displayName: 'My Inbox',
+          icon: 'inbox',
+          subItems: [
+            {
+              displayName: 'Child menu 1',
+            },
+          ],
+          showBadgeWithContentFromStore: 'inboxTotalCount',
+        },
+        {},
+        {
+          $store: {
+            state: {
+              inboxTotalCount: 145,
+            },
+          },
+          $route: { name: 'test' },
+        });
+        await flushPromises();
+        await runA11yTest(wrapper);
+      });
     });
   });
 
@@ -422,6 +445,56 @@ describe('MenuItem Component', () => {
       const button = wrapper.find('button.dropdown-toggle');
       const controls = button.attributes('aria-controls');
       expect(wrapper.find(`[id="${controls}"]`).exists()).toBe(true);
+    });
+
+    it('does not override the accessible name with an aria-label so the visible badge count is announced', async () => {
+      mountComponent({
+        displayName: 'My Inbox',
+        icon: 'inbox',
+        subItems: [{ displayName: 'Approvals', routeTo: { name: 'approvals' } }],
+        showBadgeWithContentFromStore: 'inboxTotalCount',
+      },
+      {},
+      {
+        $store: {
+          state: {
+            inboxTotalCount: 145,
+          },
+        },
+        $route: { name: 'test' },
+      });
+      await flushPromises();
+
+      const button = wrapper.find('button.dropdown-toggle');
+      // an explicit aria-label would override the button content and hide the badge count from AT
+      expect(button.attributes('aria-label')).toBeUndefined();
+      expect(button.text()).toContain('My Inbox');
+      expect(button.find('.badge').text()).toBe('145');
+    });
+
+    it('keeps the route-link accessible name from its visible content including a badge', async () => {
+      mountComponent({
+        isNav: true,
+        displayName: 'My Inbox',
+        icon: 'inbox',
+        routeTo: { name: 'approvals' },
+        showBadgeWithContentFromStore: 'inboxTotalCount',
+      },
+      {},
+      {
+        $store: {
+          state: {
+            inboxTotalCount: 145,
+          },
+        },
+        $route: { name: 'test' },
+      });
+      await flushPromises();
+
+      const link = wrapper.find('a.nav-link');
+      expect(link.attributes('aria-label')).toBeUndefined();
+      expect(link.text()).toContain('My Inbox');
+      expect(link.find('.badge').text()).toBe('145');
     });
   });
 
