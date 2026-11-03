@@ -218,6 +218,96 @@ describe('Run Report component', () => {
       const abandonedTimeoutField = findByTestId(wrapper, 'input-fr-field-AMConfig');
       expect(abandonedTimeoutField.element.value).toBe('2');
     });
+
+    describe('Datasource dropdown fields', () => {
+      const adminsParameter = {
+        Admins: {
+          attribute: 'userName',
+          entity: 'teammember',
+          label: 'Admins',
+          source: 'datasource',
+          type: 'array',
+        },
+      };
+
+      it('marks a multiselect datasource field taggable when the fetch returns no results', async () => {
+        jest.clearAllMocks();
+        store.state.SharedStore.currentPackage = 'admin';
+        managedResourceApi.getManagedResourceList = jest.fn().mockReturnValue(Promise.resolve({ data: { result: [] } }));
+        wrapper = setup({
+          templateName: 'TEMPLATE-NAME',
+          templateState: 'draft',
+          reportConfig: { parameters: adminsParameter },
+        });
+        await flushPromises();
+
+        const adminsField = wrapper.findComponent({ name: 'MultiSelect' });
+        expect(adminsField.props('taggable')).toBe(true);
+      });
+
+      it('keeps a multiselect datasource field non-taggable when the fetch returns results', async () => {
+        jest.clearAllMocks();
+        store.state.SharedStore.currentPackage = 'admin';
+        managedResourceApi.getManagedResourceList = jest.fn().mockReturnValue(Promise.resolve(getManagedResourceListStub));
+        wrapper = setup({
+          templateName: 'TEMPLATE-NAME',
+          templateState: 'draft',
+          reportConfig: { parameters: adminsParameter },
+        });
+        await flushPromises();
+
+        const adminsField = wrapper.findComponent({ name: 'MultiSelect' });
+        expect(adminsField.props('taggable')).toBe(false);
+      });
+
+      it('marks a multiselect datasource field taggable when the datasource request fails', async () => {
+        jest.clearAllMocks();
+        store.state.SharedStore.currentPackage = 'admin';
+        // Datasource helpers swallow request errors into an empty result, so the field still ends up taggable
+        managedResourceApi.getManagedResourceList = jest.fn().mockRejectedValue(new Error());
+        wrapper = setup({
+          templateName: 'TEMPLATE-NAME',
+          templateState: 'draft',
+          reportConfig: { parameters: adminsParameter },
+        });
+        await flushPromises();
+
+        const adminsField = wrapper.findComponent({ name: 'MultiSelect' });
+        expect(adminsField.props('taggable')).toBe(true);
+      });
+
+      it('does not mark a number datasource field taggable when the fetch returns a scalar value', async () => {
+        jest.clearAllMocks();
+        store.state.SharedStore.currentPackage = 'admin';
+        jest.spyOn(ConfigApi, 'getAMConfig').mockImplementation(() => Promise.resolve({
+          data: {
+            trees: {
+              suspendedAuthenticationTimeout: 2,
+              authenticationSessionsMaxDuration: 3,
+            },
+          },
+        }));
+        wrapper = setup({
+          templateName: 'TEMPLATE-NAME',
+          templateState: 'draft',
+          reportConfig: {
+            parameters: {
+              AMConfig: {
+                attribute: 'abandonedTimeout',
+                description: 'description',
+                entity: 'amconfig',
+                label: 'Abandoned Timeout',
+                source: 'datasource',
+                type: 'integer',
+              },
+            },
+          },
+        });
+        await flushPromises();
+
+        expect(wrapper.vm.parameters.AMConfig.taggable).toBe(false);
+      });
+    });
   });
 
   describe('@submits', () => {

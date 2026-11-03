@@ -141,10 +141,11 @@ async function getManagedResourceProperties(managedObjectName, queryFilter = tru
  * @param {String} term The search term to query.
  * @returns {Array} list of managed object property names
  */
-export function managedResourcePropertyRequest({ entity, attribute }, term) {
+export async function managedResourcePropertyRequest({ entity, attribute }, term) {
   try {
     const queryFilter = term ? `${attribute} sw "${term}"` : true;
-    return getManagedResourceProperties(entity, queryFilter, 10, attribute);
+    // Await inside the try so the async rejection is swallowed here instead of escaping as a rejected promise
+    return await getManagedResourceProperties(entity, queryFilter, 10, attribute);
   } catch {
     return [];
   }

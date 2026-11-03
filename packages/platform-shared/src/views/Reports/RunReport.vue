@@ -237,10 +237,20 @@ async function fetchFieldData(fields) {
       if (status === 'fulfilled') {
         const mutatedData = request.mutateRequestData(value);
         request.data = mutatedData;
+
         // backend requirement to inject value into amconfig field on load
         if (request.entity === 'amconfig' && request.attribute === 'abandonedTimeout') {
           fields[key].model = mutatedData;
         }
+      }
+
+      // An empty or failed initial fetch (e.g. a 403 for policy-evaluated users)
+      // must not block running the report, so allow manual entry on dropdown fields.
+      // Deliberately not applied to searches: for admins, a no-match search means the value does not exist.
+      const isDropdownField = ['select', 'multiselect'].includes(fields[key].type);
+      const hasNoUsableOptions = !Array.isArray(request.data) || request.data.length === 0;
+      if (isDropdownField && hasNoUsableOptions) {
+        fields[key].taggable = true;
       }
     });
   }
