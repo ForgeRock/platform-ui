@@ -63,6 +63,7 @@ const defaultState = {
   proxyConnectEnabled: false,
   mtlsEnabled: false,
   mcpFeatureEnabled: false,
+  mcpConfigEnabled: false,
   login2Enabled: false,
   fraasMtlsFqdn: null,
   pingFederateUrl: null,
@@ -246,6 +247,10 @@ const mutations = {
 
       if (env.VUE_APP_ENABLE_REMOTE_MCP_FEATURE?.toString() === 'true') {
         state.mcpFeatureEnabled = true;
+      }
+
+      if (env.VUE_APP_ENABLE_MCP_CONFIG?.toString() === 'true') {
+        state.mcpConfigEnabled = true;
       }
 
       if (env.VUE_APP_ENABLE_LOGIN2?.toString() === 'true') {
