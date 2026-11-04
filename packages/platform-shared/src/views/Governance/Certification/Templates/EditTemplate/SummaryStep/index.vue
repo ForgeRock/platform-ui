@@ -82,7 +82,7 @@ of the MIT license. See the LICENSE file for details. -->
                 {{ summary.numAccounts }}
               </dd>
             </template>
-            <template v-if="(summary.enableAccountGrant || summary.enableEntitlementGrant || summary.enableEntitlementCompositionGrant || summary.enableResourceGrant) && !isAgentProfile">
+            <template v-if="(summary.enableAccountGrant || summary.enableEntitlementGrant || summary.enableEntitlementCompositionGrant || summary.enableResourceGrant || summary.enableNonHumanIdentityGrant) && !isAgentProfile">
               <dt class="mb-1">
                 <small>{{ $t('common.applications') }}</small>
               </dt>
@@ -90,7 +90,7 @@ of the MIT license. See the LICENSE file for details. -->
                 {{ summary.numApplications }}
               </dd>
             </template>
-            <template v-if="summary.enableResourceGrant">
+            <template v-if="summary.enableResourceGrant || summary.enableNonHumanIdentityGrant">
               <dt
                 class="mb-1"
                 data-testid="summary-resource">
@@ -141,7 +141,7 @@ of the MIT license. See the LICENSE file for details. -->
         </BCol>
         <BCol lg="4">
           <dl>
-            <template v-if="!isEntitlementComposition && !isIdentityProfile && !isRoleComposition && !isAgentType && !isResource">
+            <template v-if="!isEntitlementComposition && !isIdentityProfile && !isRoleComposition && !isAgentType && !isResource && !isNhi">
               <dt class="mb-1">
                 <small>{{ $t('common.users') }}</small>
               </dt>
@@ -325,7 +325,7 @@ of the MIT license. See the LICENSE file for details. -->
         </BCol>
         <BCol lg="4">
           <dl>
-            <template v-if="!isEntitlementComposition && !isRoleComposition && !isAgentType && !isResource">
+            <template v-if="!isEntitlementComposition && !isRoleComposition && !isAgentType && !isResource && !isNhi">
               <dt class="mb-1">
                 <small>{{ startCaseTranslationKey('governance.editTemplate.allowSelfCert') }}</small>
               </dt>
@@ -606,6 +606,9 @@ export default {
     },
     isResource() {
       return this.summary.type === types.RESOURCE;
+    },
+    isNhi() {
+      return this.summary.type === types.NONHUMANIDENTITY;
     },
   },
 };

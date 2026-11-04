@@ -347,6 +347,10 @@
     border-color: $purple !important;
   }
 
+  .border-orange {
+    border-color: $orange !important;
+  }
+
   /* Icons */
   .fr-helix-logo {
     background-image: url('~@forgerock/platform-shared/src/assets/images/helix.svg');
@@ -717,6 +721,11 @@
      $gray-300 (#d3d8e0) per the unified-dark-styleguide. */
   $table-sort-icon-dark-fill: '%23#{str-slice(inspect($gray-300), 2)}';
 
+  .border-orange {
+    border-color: $dk-light-orange !important;
+  }
+
+  /* Table sort icons */
   .table.b-table {
     > thead > tr > [aria-sort],
     > tfoot > tr > [aria-sort] {

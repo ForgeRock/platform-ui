@@ -144,6 +144,12 @@ of the MIT license. See the LICENSE file for details. -->
         <FrValidationError :validator-errors="errors" />
       </div>
 
+      <!-- NHI requires an application pick; the validation error is otherwise only
+           rendered inside the AGENTACCESS/IDENTITY blocks above -->
+      <FrValidationError
+        v-if="isNhi"
+        :validator-errors="errors" />
+
       <!-- Filters -->
       <BCollapse
         class="border-bottom mt-3"
@@ -163,8 +169,28 @@ of the MIT license. See the LICENSE file for details. -->
           :organization-options="organizationOptions"
           :filter-data="value"
           :properties="grantFilterProperties"
-          v-bind="filter === 'FrApplicationFilter' && isResource ? { filterNonNhiApplications: true } : {}" />
+          v-bind="filter === 'FrApplicationFilter' && isResource ? { filterNonNhiApplications: true } : (filter === 'FrApplicationFilter' && isNhi ? { nhiApplicationsOnly: true } : {})" />
       </BCollapse>
+
+      <div
+        v-if="showObjectTypeSelect"
+        class="mt-4"
+        data-testid="object-type-filter">
+        <h2 class="h5 mb-1">
+          {{ $t('governance.editTemplate.objectTypesToCertify') }}
+        </h2>
+        <p class="mb-3 text-muted">
+          {{ $t('governance.editTemplate.objectTypesToCertifyDescription') }}
+        </p>
+        <FrField
+          :value="formFields.resourceObjectTypes"
+          @input="formFields.resourceObjectTypes = $event; updateFilter();"
+          class="mb-4"
+          name="resourceObjectTypes"
+          testid="object-type-select"
+          type="multiselect"
+          :options="objectTypeOptions" />
+      </div>
 
       <div
         v-if="anyGrantEnabled && !isAgentProfile"
@@ -178,7 +204,7 @@ of the MIT license. See the LICENSE file for details. -->
           type="checkbox"
           :label="$t('governance.editTemplate.excludeRoleBased')" />
         <FrField
-          v-if="formFields.enableRoleGrant && !isEntitlementComposition && !isIdentityProfile && !isRoleComposition && !isResource"
+          v-if="formFields.enableRoleGrant && !isEntitlementComposition && !isIdentityProfile && !isRoleComposition && !isResource && !isNhi"
           :value="formFields.excludeConditionalAccess"
           @input="formFields.excludeConditionalAccess = $event; updateFilter()"
           class="mb-3"
@@ -241,6 +267,7 @@ import {
 import {
   cloneDeep,
   debounce,
+  isEqual,
   startCase,
 } from 'lodash';
 import FrField from '@forgerock/platform-shared/src/components/Field';
@@ -248,6 +275,7 @@ import FrValidationError from '@forgerock/platform-shared/src/components/Validat
 import NotificationMixin from '@forgerock/platform-shared/src/mixins/NotificationMixin';
 import { useFormValues, useSetFormErrors } from 'vee-validate';
 import { findFieldNamesMatchingName } from '@forgerock/platform-shared/src/utils/veeValidateUtils';
+import { getApplication } from '@forgerock/platform-shared/src/api/governance/ApplicationsApi';
 import FrAccountFilter from '@forgerock/platform-shared/src/views/Governance/Certification/Templates/EditTemplate/What/filters/AccountFilter';
 import FrApplicationFilter from '@forgerock/platform-shared/src/views/Governance/Certification/Templates/EditTemplate/What/filters/ApplicationFilter';
 import FrDecisionFilter from '@forgerock/platform-shared/src/views/Governance/Certification/Templates/EditTemplate/What/filters/DecisionFilter';
@@ -261,6 +289,7 @@ import { getAgentConfig } from '@forgerock/platform-shared/src/api/governance/Ag
 import {
   composeAgentPlatformFilter,
   composeAgentTypeFilter,
+  composeResourceObjectTypeFilter,
   getAgentPlatformFilter,
   getAgentTypeFilter,
   getFilterGrantByType,
@@ -309,6 +338,7 @@ const uiTypeMapping = {
   [types.AGENTPROFILE]: uiTypeMap.AGENTPROFILE,
   [types.AGENTACCESS]: uiTypeMap.AGENTACCESS,
   [types.RESOURCE]: uiTypeMap.RESOURCE,
+  [types.NONHUMANIDENTITY]: uiTypeMap.NONHUMANIDENTITY,
 };
 
 export default {
@@ -352,6 +382,10 @@ export default {
       type: Object,
       default: () => {},
     },
+    isActiveTab: {
+      type: Boolean,
+      default: false,
+    },
   },
   setup() {
     const formValues = useFormValues();
@@ -370,14 +404,18 @@ export default {
         enableIdentityProfileGrant: false,
         enableRoleCompositionGrant: false,
         enableResourceGrant: false,
+        enableNonHumanIdentityGrant: false,
         excludeConditionalAccess: true,
         excludeRoleBasedAccess: true,
         platform: 'all',
         agentType: 'all',
+        resourceObjectTypes: [],
         decisionFilter: {},
       },
       showAdvanced: false,
       agentPlatformOptions: [],
+      objectTypeOptions: [],
+      objectTypeAppsFetched: [],
       counts: {
         user: 0,
         application: 0,
@@ -407,12 +445,17 @@ export default {
         || this.formFields.enableIdentityProfileGrant
         || this.formFields.enableEntitlementCompositionGrant
         || this.formFields.enableRoleCompositionGrant
-        || this.formFields.enableResourceGrant;
+        || this.formFields.enableResourceGrant
+        || this.formFields.enableNonHumanIdentityGrant;
     },
     errors() {
       // ponytail: AGENTPROFILE has no grant checkboxes to require; AGENTACCESS reuses IDENTITY validation.
-      const errors = (this.anyGrantEnabled || this.isAgentProfile) ? [] : [i18n.global.t('common.policyValidationMessages.AT_LEAST_ONE_CHECKBOX')];
-      this.setFormErrors({ [this.validatedCheckboxName]: errors[0] });
+      const checkboxError = this.anyGrantEnabled ? undefined : i18n.global.t('common.policyValidationMessages.AT_LEAST_ONE_CHECKBOX');
+      const errors = [...(checkboxError ? [checkboxError] : [])];
+      if (this.isNhi && this.filters.application === null) {
+        errors.push(i18n.global.t('governance.editTemplate.selectApplication'));
+      }
+      this.setFormErrors({ [this.validatedCheckboxName]: checkboxError });
       return errors;
     },
     filteredCounts() {
@@ -429,13 +472,13 @@ export default {
         {
           label: this.$t('common.users'),
           value: this.counts.user,
-          enabled: !this.eventBased && !this.isEntitlementComposition && !this.isRoleComposition && !this.isResource,
+          enabled: !this.eventBased && !this.isEntitlementComposition && !this.isRoleComposition && !this.isResource && !this.isNhi,
           testId: 'user-count',
         },
         {
           label: this.$t('common.applications'),
           value: this.counts.application,
-          enabled: this.formFields.enableAccountGrant || this.formFields.enableEntitlementGrant || this.formFields.enableEntitlementCompositionGrant || this.formFields.enableResourceGrant,
+          enabled: this.formFields.enableAccountGrant || this.formFields.enableEntitlementGrant || this.formFields.enableEntitlementCompositionGrant || this.formFields.enableResourceGrant || this.formFields.enableNonHumanIdentityGrant,
           testId: 'application-count',
         },
         {
@@ -459,7 +502,7 @@ export default {
         {
           label: this.$t('common.resources'),
           value: this.counts.resource,
-          enabled: this.formFields.enableResourceGrant,
+          enabled: this.formFields.enableResourceGrant || this.formFields.enableNonHumanIdentityGrant,
           testId: 'resource-count',
         },
       ];
@@ -481,6 +524,16 @@ export default {
     isResource() {
       return this.type === types.RESOURCE;
     },
+    showObjectTypeSelect() {
+      if (!(this.isResource || this.isNhi)) return false;
+      if (!(this.formFields.enableResourceGrant || this.formFields.enableNonHumanIdentityGrant)) return false;
+      if (this.isNhi) return this.selectedAppIds.length > 0;
+      return this.selectedAppIds.length > 0;
+    },
+    selectedAppIds() {
+      const ids = this.filterInputs.singleApp;
+      return Array.isArray(ids) ? ids.filter((id) => id && typeof id === 'string') : [];
+    },
     isAgentType() {
       return isAgentType(this.type);
     },
@@ -490,6 +543,9 @@ export default {
     platformOptions() {
       return this.agentPlatformOptions;
     },
+    isNhi() {
+      return this.type === types.NONHUMANIDENTITY;
+    },
     // ponytail: values from IGA-4637; no backend enum exists yet — hardcoded until defined
     agentTypeOptions() {
       return [
@@ -498,6 +554,9 @@ export default {
         { text: this.$t('governance.editTemplate.agentType.personal'), value: 'personal' },
         { text: this.$t('governance.editTemplate.agentType.nhi'), value: 'nhi' },
       ];
+    },
+    isNhiAppMissing() {
+      return this.isNhi && this.filters.application === null && this.isActiveTab;
     },
   },
   created() {
@@ -562,6 +621,15 @@ export default {
       this.formFields.enableResourceGrant = true;
     }
 
+    if (this.type === types.NONHUMANIDENTITY) {
+      this.formFields.enableAccountGrant = false;
+      this.formFields.enableEntitlementGrant = false;
+      this.formFields.enableRoleGrant = false;
+      this.formFields.enableRoleCompositionGrant = false;
+      this.formFields.enableResourceGrant = false;
+      this.formFields.enableNonHumanIdentityGrant = true;
+    }
+
     [this.validatedCheckboxName] = findFieldNamesMatchingName('enableAccountGrant', this.formValues);
 
     if (this.isAgentType) {
@@ -572,6 +640,41 @@ export default {
     }
   },
   methods: {
+    /**
+     * Loads the object types of the selected application(s) into the select's
+     * options. NHI mode keeps only isNHI-marked types; Resource cert offers all.
+     * Refetches only when the app id set actually changes, and clears any saved
+     * type selection that the new app set can't back.
+     */
+    async fetchObjectTypes() {
+      const appIds = [...this.selectedAppIds].sort();
+      if (!appIds.length) {
+        this.objectTypeOptions = [];
+        this.objectTypeAppsFetched = [];
+        return;
+      }
+      const previous = [...this.objectTypeAppsFetched].sort();
+      if (isEqual(previous, appIds)) return;
+
+      this.objectTypeAppsFetched = appIds;
+      this.formFields.resourceObjectTypes = [];
+      const nhiOnly = this.isNhi;
+      const names = new Set();
+      try {
+        const responses = await Promise.all(appIds.map((id) => getApplication(id, { disconnected: true })));
+        responses.forEach(({ data }) => {
+          (data.objectTypes || []).forEach((objectType) => {
+            if (objectType.name && (!nhiOnly || objectType.isNHI === true)) {
+              names.add(objectType.name);
+            }
+          });
+        });
+      } catch (e) {
+        this.objectTypeAppsFetched = [];
+        this.showErrorMessage(e, this.$t('governance.editTemplate.errors.objectTypesError'));
+      }
+      this.objectTypeOptions = [...names].sort().map((name) => ({ text: name, value: name }));
+    },
     async fetchAgentPlatformOptions() {
       let platformIds = [];
       try {
@@ -600,14 +703,14 @@ export default {
      */
     displayFilter(filterComponent) {
       if (filterComponent === 'FrApplicationFilter') {
-        return this.formFields.enableEntitlementGrant || this.formFields.enableAccountGrant || this.formFields.enableEntitlementCompositionGrant || this.formFields.enableResourceGrant;
+        return this.formFields.enableEntitlementGrant || this.formFields.enableAccountGrant || this.formFields.enableEntitlementCompositionGrant || this.formFields.enableResourceGrant || this.formFields.enableNonHumanIdentityGrant;
       }
       if (filterComponent === 'FrAccountFilter') return this.formFields.enableAccountGrant;
       if (filterComponent === 'FrEntitlementFilter') {
         return this.formFields.enableEntitlementGrant || this.formFields.enableEntitlementCompositionGrant;
       }
       if (filterComponent === 'FrResourceFilter') {
-        return this.formFields.enableResourceGrant;
+        return this.formFields.enableResourceGrant || this.formFields.enableNonHumanIdentityGrant;
       }
       if (filterComponent === 'FrRoleFilter') return this.formFields.enableRoleGrant || this.formFields.enableRoleCompositionGrant;
       return true;
@@ -641,7 +744,7 @@ export default {
       // target-count's per-type breakdown doesn't intersect the application filter
       // with resource grants; the top-level count does, so resource certification
       // takes its resource count from there
-      const counts = this.isResource ? { ...objects, resource: data.count } : objects;
+      const counts = this.isResource || this.isNhi ? { ...objects, resource: data.count } : objects;
       this.counts = { ...counts, agents: data.distinctAgents };
       this.$emit('set-counts', { ...data, objects: counts });
     },
@@ -666,7 +769,7 @@ export default {
       // check if all filters are present before getting count
       // this prevents unnecessary api calls when we only need one with all the filters
       if (this.allFiltersPresent(this.filters)) {
-        const grantTypes = getFilterGrantByType(this.formFields.enableAccountGrant, this.formFields.enableEntitlementGrant, this.formFields.enableRoleGrant, this.formFields.enableEntitlementCompositionGrant, this.formFields.enableIdentityProfileGrant, this.formFields.enableRoleCompositionGrant, this.formFields.enableResourceGrant);
+        const grantTypes = getFilterGrantByType(this.formFields.enableAccountGrant, this.formFields.enableEntitlementGrant, this.formFields.enableRoleGrant, this.formFields.enableEntitlementCompositionGrant, this.formFields.enableIdentityProfileGrant, this.formFields.enableRoleCompositionGrant, this.formFields.enableResourceGrant, this.formFields.enableNonHumanIdentityGrant);
         const filtersClone = cloneDeep(this.filters);
 
         Object.keys(filtersClone).forEach((key) => {
@@ -676,6 +779,12 @@ export default {
         // resource certification excludes NHI resources, so the counts must match
         if (this.isResource && filtersClone.resource) {
           filtersClone.resource = getNonNhiResourceFilter(filtersClone.resource);
+        }
+        if ((this.isResource || this.isNhi) && this.formFields.resourceObjectTypes?.length) {
+          filtersClone.resource = composeResourceObjectTypeFilter(
+            filtersClone.resource,
+            this.formFields.resourceObjectTypes,
+          );
         }
 
         const options = {};
@@ -735,6 +844,26 @@ export default {
           ...this.filterInputs,
         });
       },
+    },
+    selectedAppIds: {
+      deep: true,
+      handler() {
+        if (this.showObjectTypeSelect) this.fetchObjectTypes();
+      },
+    },
+    showObjectTypeSelect(visible) {
+      if (visible) this.fetchObjectTypes();
+    },
+    // gate the wizard's Next button: NHI requires exactly one application
+    isNhiAppMissing: {
+      immediate: true,
+      handler(missing) {
+        this.$emit('toggle-valid', !missing);
+      },
+    },
+    // leaving the tab (or any non-NHI state) always re-validates the wizard
+    isActiveTab(active) {
+      if (!active) this.$emit('toggle-valid', true);
     },
   },
 };

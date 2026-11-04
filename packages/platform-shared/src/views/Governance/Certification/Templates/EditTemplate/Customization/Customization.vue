@@ -81,6 +81,7 @@ const availableGrantTypes = [
   { value: 'identityProfile', text: i18n.global.t('common.identityProfile') },
   { value: 'roleComposition', text: i18n.global.t('common.roleComposition') },
   { value: 'resource', text: i18n.global.t('common.resource') },
+  { value: 'nonHumanIdentity', text: i18n.global.t('common.nonHumanIdentity') },
 ];
 
 // ponytail: agent certs key off the template type, not grant flags — AGENTPROFILE keeps
@@ -117,6 +118,9 @@ const grantTypes = computed(() => {
   if (props.summary?.enableResourceGrant) {
     types.push(availableGrantTypes.find((type) => type.value === 'resource'));
   }
+  if (props.summary?.enableNonHumanIdentityGrant) {
+    types.push(availableGrantTypes.find((type) => type.value === 'nonHumanIdentity'));
+  }
   return types;
 });
 
@@ -141,6 +145,7 @@ function init() {
     if (templateConfig.agentProfile?.length) columnConfig.agentProfile = [...templateConfig.agentProfile];
     if (templateConfig.agentAccess?.length) columnConfig.agentAccess = [...templateConfig.agentAccess];
     if (templateConfig.resource?.length) columnConfig.resource = [...templateConfig.resource];
+    if (templateConfig.nonHumanIdentity?.length) columnConfig.nonHumanIdentity = [...templateConfig.nonHumanIdentity];
   }
   updatedColumnConfig.value = columnConfig;
 
@@ -155,6 +160,7 @@ function init() {
     agentProfile: savedSortable.agentProfile || [],
     agentAccess: savedSortable.agentAccess || [],
     resource: savedSortable.resource || [],
+    nonHumanIdentity: savedSortable.nonHumanIdentity || [],
   };
 }
 

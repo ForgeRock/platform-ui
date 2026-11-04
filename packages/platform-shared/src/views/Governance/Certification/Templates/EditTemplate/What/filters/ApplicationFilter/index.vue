@@ -8,21 +8,24 @@ of the MIT license. See the LICENSE file for details. -->
       {{ $t('common.applications') }}
     </h2>
     <FrField
+      v-if="!nhiApplicationsOnly"
       v-model="filterFields.appSelection"
       class="mb-4"
       name="appSelection"
       testid="app-selection"
       type="select"
       :options="applicationSelectionOptions" />
-    <BCollapse :visible="filterFields.appSelection === $t('governance.editTemplate.specificApplications')">
+    <BCollapse :visible="nhiApplicationsOnly || filterFields.appSelection === $t('governance.editTemplate.specificApplications')">
       <FrGovResourceMultiselect
-        v-model="filterFields.singleApp"
+        :value="nhiApplicationsOnly ? (filterFields.singleApp[0] || '') : filterFields.singleApp"
         class="mb-4"
         name="singleApp"
+        :single-select="nhiApplicationsOnly"
         :resource-function="resourceFunction"
         :query-param-function="queryParamFunction"
         :option-function="optionFunction"
-        :label="$t('governance.editTemplate.applicationsToCertify')" />
+        @input="setSingleApp"
+        :label="nhiApplicationsOnly ? $t('governance.editTemplate.applicationToCertify') : $t('governance.editTemplate.applicationsToCertify')" />
     </BCollapse>
     <BCollapse :visible="filterFields.appSelection === $t('governance.editTemplate.filterApplications')">
       <FrCertificationFilter
@@ -74,6 +77,10 @@ export default {
       type: Boolean,
       default: false,
     },
+    nhiApplicationsOnly: {
+      type: Boolean,
+      default: false,
+    },
     properties: {
       type: Object,
       default: () => ({}),
@@ -108,7 +115,7 @@ export default {
       return options;
     },
     resourceFunction() {
-      return this.filterNonNhiApplications ? getApplications : undefined;
+      return this.filterNonNhiApplications || this.nhiApplicationsOnly ? getApplications : undefined;
     },
   },
   methods: {
@@ -123,6 +130,18 @@ export default {
      * @returns {Object} query params for governance/application
      */
     queryParamFunction(queryString, resource, singleResource) {
+      if (this.nhiApplicationsOnly) {
+        const filters = ['objectTypes.isNHI eq "true"'];
+        if (singleResource) {
+          return { disconnected: true, queryFilter: `id eq "${queryString}" and ${filters[0]}` };
+        }
+        if (queryString) filters.unshift(`name co "${queryString}"`);
+        return {
+          disconnected: true,
+          pageSize: 10,
+          queryFilter: filters.join(' and '),
+        };
+      }
       if (!this.filterNonNhiApplications) return undefined;
       const filters = ['objectTypes.isNHI eq "false"'];
       if (singleResource) {
@@ -147,7 +166,21 @@ export default {
         value: application.id || application.application?.id,
       };
     },
+    /**
+     * Accepts the picker value: a single application id string in NHI mode
+     * (single-select), or an id array in multiselect mode.
+     *
+     * @param {String|Array} value the selected application(s)
+     */
+    setSingleApp(value) {
+      this.filterFields.singleApp = Array.isArray(value) ? value : [value].filter((id) => id !== '');
+    },
     getApplicationFilters() {
+      if (this.nhiApplicationsOnly) {
+        return this.filterFields.singleApp?.length
+          ? getEqualityFilter('id', this.filterFields.singleApp)
+          : null;
+      }
       let appFilter = null;
       switch (this.filterFields.appSelection) {
         case this.$t('governance.editTemplate.allApplications'):

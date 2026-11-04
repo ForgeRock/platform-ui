@@ -6,6 +6,7 @@ of the MIT license. See the LICENSE file for details. -->
   <FrFormWizard
     v-if="showWizard"
     @save="saveTemplate"
+    @step-changed="currentStepIndex = $event"
     :is-saving="isSaving"
     :title="title"
     :breadcrumb-path="breadcrumbPath"
@@ -33,6 +34,7 @@ of the MIT license. See the LICENSE file for details. -->
         :schema-resource="resolvedSchemaResource"
         :summary="summary"
         :type="type"
+        :is-active-tab="currentStepIndex === tabIndex(tab)"
         @set-counts="setCounts"
         @toggle-valid="isValid = $event"
         @input="forms[tab.component] = $event" />
@@ -184,6 +186,7 @@ export default {
 
     return {
       autoIdEnabled: false,
+      currentStepIndex: 0,
       emailTemplateOptions: [],
       emailTemplatesLoaded: false,
       existingTemplateId: null,
@@ -230,6 +233,7 @@ export default {
           enableIdentityProfileGrant: false,
           enableRoleCompositionGrant: false,
           enableResourceGrant: false,
+          enableNonHumanIdentityGrant: false,
           entitlementFilter: {},
           entitlementSelection: this.$t('governance.editTemplate.allEntitlements'),
           excludeConditionalAccess: true,
@@ -438,6 +442,7 @@ export default {
         enableIdentityProfileGrant: this.forms.FrWhat.enableIdentityProfileGrant,
         enableRoleCompositionGrant: this.forms.FrWhat.enableRoleCompositionGrant,
         enableResourceGrant: this.forms.FrWhat.enableResourceGrant,
+        enableNonHumanIdentityGrant: this.forms.FrWhat.enableNonHumanIdentityGrant,
         notifications: {
           assignmentNotification: this.forms.FrNotifications.initialNotification,
           escalation: this.forms.FrAdditionalOptions.escalation,
@@ -522,6 +527,9 @@ export default {
   },
   methods: {
     capitalize,
+    tabIndex(tab) {
+      return this.tabComponents.findIndex(({ title }) => title === tab.title);
+    },
     async saveTemplate() {
       if (this.eventBased) {
         this.$emit('save-event', { forms: this.forms, id: this.existingTemplateId });

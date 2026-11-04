@@ -12,7 +12,7 @@ of the MIT license. See the LICENSE file for details. -->
       </h4>
       <FrField
         v-model="formFields.allowSelfCert"
-        v-if="!isEntitlementComposition && !isRoleComposition && !isAgentType && !isResource"
+        v-if="!isEntitlementComposition && !isRoleComposition && !isAgentType && !isResource && !isNhi"
         class="mb-4"
         name="allowSelfCert"
         testid="allow-self-cert"
@@ -524,6 +524,9 @@ export default {
     },
     isResource() {
       return this.type === types.RESOURCE;
+    },
+    isNhi() {
+      return this.type === types.NONHUMANIDENTITY;
     },
   },
   watch: {

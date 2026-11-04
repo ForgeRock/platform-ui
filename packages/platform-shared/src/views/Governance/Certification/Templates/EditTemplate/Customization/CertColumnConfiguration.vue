@@ -102,7 +102,7 @@ const categorySelects = computed(() => [
     key: 'application',
     label: 'Application',
     options: getSelectOptionsForCategory('application'),
-    showFor: ['accounts', 'entitlements', 'entitlementComposition', 'resource'],
+    showFor: ['accounts', 'entitlements', 'entitlementComposition', 'resource', 'nonHumanIdentity'],
   },
   {
     key: 'account',
@@ -141,13 +141,13 @@ const categorySelects = computed(() => [
     key: 'resource',
     label: 'Resource',
     options: getSelectOptionsForCategory('resource'),
-    showFor: ['resource'],
+    showFor: ['resource', 'nonHumanIdentity'],
   },
   {
     key: 'review',
     label: 'Review',
     options: getSelectOptionsForCategory('review'),
-    showFor: ['accounts', 'entitlements', 'roles', 'entitlementComposition', 'identityProfile', 'roleComposition', 'agentProfile', 'agentAccess', 'resource'],
+    showFor: ['accounts', 'entitlements', 'roles', 'entitlementComposition', 'identityProfile', 'roleComposition', 'agentProfile', 'agentAccess', 'resource', 'nonHumanIdentity'],
   },
 ]);
 

@@ -145,7 +145,7 @@ const {
   setBreadcrumb,
 } = useBreadcrumb();
 // Events
-defineEmits(['cancel-action', 'save']);
+const emit = defineEmits(['cancel-action', 'save', 'step-changed']);
 
 // Props
 const props = defineProps({
@@ -237,6 +237,7 @@ const changeStep = (amount) => {
   if (highestVisitedStep.value < currentStep.value) {
     highestVisitedStep.value = currentStep.value;
   }
+  emit('step-changed', currentStep.value);
 };
 
 /**
@@ -251,6 +252,7 @@ function handleTabClick(valid, bvEvent) {
     bvEvent.preventDefault();
     showErrorMessage({}, i18n.global.t('errors.invalidFields'));
   }
+  emit('step-changed', currentStep.value);
 }
 
 setBreadcrumb(props.breadcrumbPath, props.breadcrumbTitle);

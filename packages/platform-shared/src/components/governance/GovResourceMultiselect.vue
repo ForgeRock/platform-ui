@@ -8,7 +8,7 @@ of the MIT license. See the LICENSE file for details. -->
       @input="handleInput"
       @search-change="debouncedSearch"
       open-direction="bottom"
-      type="multiselect"
+      :type="singleSelect ? 'select' : 'multiselect'"
       :description="description"
       :disabled="readOnly"
       :internal-search="false"
@@ -17,7 +17,7 @@ of the MIT license. See the LICENSE file for details. -->
       :options="selectOptions"
       :validation="validation"
       :validation-immediate="validationImmediate"
-      :value="selectValue">
+      :value="singleSelect ? selectValue[0] || '' : selectValue">
       <template #noResult>
         <slot name="noResult">
           {{ $t('common.noResultsFound') }}
@@ -61,6 +61,14 @@ const props = defineProps({
     required: true,
   },
   readOnly: {
+    type: Boolean,
+    default: false,
+  },
+  /**
+   * Renders a single-value select instead of a multiselect. Emits the chosen id
+   * (not an array); clears emit an empty string.
+   */
+  singleSelect: {
     type: Boolean,
     default: false,
   },
@@ -160,12 +168,16 @@ async function getInitialValues(resourceIds) {
  * @param {String} queryString - The query string to filter the resource list.
  */
 async function getResourceList(queryString, setValue) {
-  if (!initialValuesLoad.value && props.preloadedOptions.length && props.preloadedOptions.length === props.value.length) {
+  if (props.singleSelect) {
+    initialValuesLoad.value = true;
+    const incoming = Array.isArray(props.value) ? props.value : [props.value].filter((id) => id !== '' && id !== null && id !== undefined);
+    selectValue.value = [...incoming];
+  } else if (!initialValuesLoad.value && props.preloadedOptions.length && props.preloadedOptions.length === props.value.length) {
     initialValues.value = props.preloadedOptions;
     initialValuesLoad.value = true;
     selectValue.value = [...props.value];
   } else if ((setValue && !isEqual(props.value, selectValue.value)) || (!optionsLoad.value && props.value.length)) {
-    getInitialValues(props.value);
+    getInitialValues(Array.isArray(props.value) ? props.value : [props.value].filter((id) => id !== ''));
   } else {
     initialValuesLoad.value = true;
   }
@@ -176,8 +188,8 @@ async function getResourceList(queryString, setValue) {
     );
     options.value = data.result
       ?.map((resource) => props.optionFunction(resource, props.resource))
-      ?.filter((option) => !selectValue.value.includes(option.value)
-        && !initialValues.value.some((initial) => initial.value === option.value))
+      ?.filter((option) => props.singleSelect || (!selectValue.value.includes(option.value)
+        && !initialValues.value.some((initial) => initial.value === option.value)))
       || [];
   } catch {
     options.value = [];
@@ -188,11 +200,16 @@ async function getResourceList(queryString, setValue) {
 
 /**
  * Handles the input event.
- * @param {Array} event - The input event object.
+ * @param {Array|String|Object} event - id array (multiselect), id string, or the
+ * selected option object (single-select fields emit the whole option).
  */
 function handleInput(event) {
-  selectValue.value = event;
-  emit('input', event);
+  const ids = Array.isArray(event)
+    ? event
+    : [event?.value !== undefined && event?.text !== undefined ? event.value : event]
+      .filter((id) => id !== '' && id !== null && id !== undefined);
+  selectValue.value = ids;
+  emit('input', props.singleSelect ? (ids[0] || '') : ids);
 }
 
 /**
@@ -205,6 +222,8 @@ function search(query) {
 const debouncedSearch = debounce(search, 500);
 
 watch([() => props.customQuery, () => props.value], () => {
+  const incoming = Array.isArray(props.value) ? [...props.value] : [props.value].filter((id) => id !== '' && id !== null && id !== undefined);
+  if (!incoming.length) selectValue.value = [];
   getResourceList(null, true);
 });
 

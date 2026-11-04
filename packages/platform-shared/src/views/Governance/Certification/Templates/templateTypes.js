@@ -17,6 +17,7 @@ export const types = {
   AGENTPROFILE: 'AGENTPROFILE',
   AGENTACCESS: 'AGENTACCESS',
   RESOURCE: 'RESOURCE',
+  NONHUMANIDENTITY: 'NONHUMANIDENTITY',
 };
 
 // maps from ui type to iga type
@@ -30,6 +31,7 @@ export const uiTypeMap = {
   AGENTPROFILE: 'agentProfile',
   AGENTACCESS: 'agentAccess',
   RESOURCE: 'resource',
+  NONHUMANIDENTITY: 'nonHumanIdentity',
 };
 
 // enum values sent to the backend for the optional `platform` campaign filter
@@ -113,7 +115,13 @@ export const AGENTACCESS = {
 // Resource certification
 export const RESOURCE = {
   filters: [filterTypes.APPLICATIONS, filterTypes.RESOURCES],
-  certifierOptions: ['user', 'role', 'applicationOwner'],
+  certifierOptions: ['user', 'role', 'custodian', 'custom', 'applicationOwner'],
+};
+
+// NHI certification
+export const NONHUMANIDENTITY = {
+  filters: [filterTypes.APPLICATIONS, filterTypes.RESOURCES],
+  certifierOptions: ['user', 'role', 'custodian', 'custom', 'applicationOwner'],
 };
 
 // All certification types
@@ -128,6 +136,7 @@ export const typeSpecificFields = {
   AGENTPROFILE,
   AGENTACCESS,
   RESOURCE,
+  NONHUMANIDENTITY,
 };
 
 // ponytail: agent cert types share behavior; centralize the check so callers don't drift.

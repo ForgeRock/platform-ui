@@ -281,6 +281,76 @@ export function composeAgentTypeFilter(baseFilter, agentType) {
   return { operator: 'AND', operand: [scopeClause, baseFilter] };
 }
 
+export const RESOURCE_OBJECT_TYPE_FILTER_FIELD = 'objectType';
+
+export function getResourceObjectTypeFilter(objectTypes) {
+  return {
+    operator: 'IN',
+    operand: {
+      targetName: RESOURCE_OBJECT_TYPE_FILTER_FIELD,
+      targetValue: [...objectTypes],
+    },
+  };
+}
+
+/**
+ * Recognizes the canonical resource object-type filter shape and returns the
+ * encoded type list, or null when the filter is anything else.
+ */
+export function checkForResourceObjectTypeFilter(filter) {
+  if (filter?.operator !== 'IN' || filter.operand?.targetName !== RESOURCE_OBJECT_TYPE_FILTER_FIELD) return null;
+  if (!Array.isArray(filter.operand?.targetValue) || !filter.operand.targetValue.length) return null;
+  return filter.operand.targetValue;
+}
+
+/**
+ * ANDs the object-type IN clause into a resource filter tree (share mode — the
+ * free-form builder also writes this subtree). A null/absent or ALL base returns
+ * the IN clause alone; an AND base absorbs the clause into its operand array;
+ * any other base is wrapped in a fresh AND.
+ * @param {Object|null} baseFilter the builder-produced resource subtree (or null)
+ * @param {Array} objectTypes selected object type names
+ * @returns {Object} composed resource filter
+ */
+export function composeResourceObjectTypeFilter(baseFilter, objectTypes) {
+  const scope = getResourceObjectTypeFilter(objectTypes);
+  if (!baseFilter || baseFilter.operator === 'ALL' || isEqual(baseFilter, getAllFilter())) {
+    return scope;
+  }
+  if (baseFilter.operator === 'AND' && Array.isArray(baseFilter.operand)) {
+    return { operator: 'AND', operand: [scope, ...baseFilter.operand] };
+  }
+  return { operator: 'AND', operand: [scope, baseFilter] };
+}
+
+/**
+ * Peels the object-type IN clause back out of a composed resource filter,
+ * returning { objectTypes, base } — objectTypes is the encoded list or null,
+ * base is the remaining builder filter ('' when nothing remains).
+ * @param {Object} filter resource subtree from a saved template
+ * @returns {{ objectTypes: Array|null, base: Object|'' }}
+ */
+export function extractResourceObjectTypeFilter(filter) {
+  if (!filter || filter.operator === 'ALL') {
+    return { objectTypes: null, base: '' };
+  }
+  const objectTypes = checkForResourceObjectTypeFilter(filter);
+  if (objectTypes) {
+    return { objectTypes, base: '' };
+  }
+  if (filter.operator === 'AND' && Array.isArray(filter.operand) && filter.operand.length > 1) {
+    const [first, ...rest] = filter.operand;
+    const extracted = checkForResourceObjectTypeFilter(first);
+    if (extracted) {
+      return {
+        objectTypes: extracted,
+        base: rest.length === 1 ? rest[0] : { operator: 'AND', operand: rest },
+      };
+    }
+  }
+  return { objectTypes: null, base: filter };
+}
+
 /**
  * Peels a scope clause back out of a composed agentAccess application filter,
  * returning { platform, base } — platform is the encoded id or null, base is the
@@ -357,7 +427,7 @@ function checkForEqualityFilter(filter, field) {
   return false;
 }
 
-export function getFilterGrantByType(enableAccountGrant, enableEntitlementGrant, enableRoleGrant, enableEntitlementCompositionGrant, enableIdentityProfileGrant, enableRoleCompositionGrant, enableResourceGrant) {
+export function getFilterGrantByType(enableAccountGrant, enableEntitlementGrant, enableRoleGrant, enableEntitlementCompositionGrant, enableIdentityProfileGrant, enableRoleCompositionGrant, enableResourceGrant, enableNonHumanIdentityGrant) {
   const filterGrant = [];
   if (enableAccountGrant) filterGrant.push('accountGrant');
   if (enableEntitlementGrant) filterGrant.push('entitlementGrant');
@@ -366,6 +436,7 @@ export function getFilterGrantByType(enableAccountGrant, enableEntitlementGrant,
   if (enableIdentityProfileGrant) filterGrant.push('user');
   if (enableRoleCompositionGrant) filterGrant.push('role');
   if (enableResourceGrant) filterGrant.push('resource');
+  if (enableNonHumanIdentityGrant) filterGrant.push('resource');
 
   return filterGrant;
 }
@@ -424,18 +495,24 @@ export function buildSavePayload(type, forms, eventBased) {
   }
 
   let appFilter = null;
-  switch (what.appSelection) {
-    case i18n.global.t('governance.editTemplate.allApplications'):
-      appFilter = getAllNonAuthoritativeApplications();
-      break;
-    case i18n.global.t('governance.editTemplate.specificApplications'):
-      appFilter = getEqualityFilter('id', what.singleApp);
-      break;
-    case i18n.global.t('governance.editTemplate.filterApplications'):
-      appFilter = getGovernanceFilter(what.appFilter);
-      break;
-    default:
-      break;
+  if (type === types.NONHUMANIDENTITY) {
+    appFilter = what.singleApp?.length
+      ? getEqualityFilter('id', what.singleApp)
+      : null;
+  } else {
+    switch (what.appSelection) {
+      case i18n.global.t('governance.editTemplate.allApplications'):
+        appFilter = getAllNonAuthoritativeApplications();
+        break;
+      case i18n.global.t('governance.editTemplate.specificApplications'):
+        appFilter = getEqualityFilter('id', what.singleApp);
+        break;
+      case i18n.global.t('governance.editTemplate.filterApplications'):
+        appFilter = getGovernanceFilter(what.appFilter);
+        break;
+      default:
+        break;
+    }
   }
 
   let roleFilter = null;
@@ -491,7 +568,7 @@ export function buildSavePayload(type, forms, eventBased) {
     }
   } else {
     saveObj.targetFilter = {
-      type: getFilterGrantByType(what.enableAccountGrant, what.enableEntitlementGrant, what.enableRoleGrant, what.enableEntitlementCompositionGrant, false, what.enableRoleCompositionGrant, what.enableResourceGrant),
+      type: getFilterGrantByType(what.enableAccountGrant, what.enableEntitlementGrant, what.enableRoleGrant, what.enableEntitlementCompositionGrant, false, what.enableRoleCompositionGrant, what.enableResourceGrant, what.enableNonHumanIdentityGrant),
       user: userFilter,
       application: appFilter,
       account: accountFilter,
@@ -514,10 +591,16 @@ export function buildSavePayload(type, forms, eventBased) {
       saveObj.targetFilter.entitlement = entitlementFilter;
     }
 
-    if (what.enableResourceGrant) {
-      saveObj.targetFilter.resource = type === types.RESOURCE
+    if (what.enableResourceGrant || what.enableNonHumanIdentityGrant) {
+      let resourceSubtree = type === types.RESOURCE
         ? getNonNhiResourceFilter(resourceFilter)
         : resourceFilter;
+      // object-type select ANDs into the builder's subtree (share mode) — omitted
+      // entirely when nothing is selected ("all object types")
+      if (what.resourceObjectTypes?.length) {
+        resourceSubtree = composeResourceObjectTypeFilter(resourceSubtree, what.resourceObjectTypes);
+      }
+      saveObj.targetFilter.resource = resourceSubtree;
     }
 
     Object.keys(saveObj.targetFilter).forEach((key) => {
@@ -572,10 +655,11 @@ export function buildSavePayload(type, forms, eventBased) {
   // custodian saves through the custom machinery: the glossary actors field is a
   // bare managed/user/<id> ref array, which buildCustomCertifierStringFromKey
   // projects exactly as the dedicated custodian builder does — without the
-  // custodian path's authorization constraints
+  // custodian path's authorization constraints. agent items carry glossary
+  // actors under /account; resource/NHI items under /resource
   if (certifierType === 'custodian') {
     certifierType = 'custom';
-    certifierPath = 'glossary.idx./account.actors';
+    certifierPath = isAgent ? 'glossary.idx./account.actors' : 'glossary.idx./resource.actors';
   }
 
   saveObj.stages = [
@@ -731,9 +815,10 @@ export function buildSavePayload(type, forms, eventBased) {
     columnSortConfig.agentProfile = customization.sortableColumnConfig?.agentProfile || [];
     columnSortConfig.agentAccess = customization.sortableColumnConfig?.agentAccess || [];
   }
-  if (what.enableResourceGrant) {
-    columnConfig.resource = customization.columnConfig.resource;
-    columnSortConfig.resource = customization.sortableColumnConfig?.resource || [];
+  if (what.enableResourceGrant || what.enableNonHumanIdentityGrant) {
+    const key = what.enableNonHumanIdentityGrant ? 'nonHumanIdentity' : 'resource';
+    columnConfig.resource = customization.columnConfig[key];
+    columnSortConfig.resource = customization.sortableColumnConfig?.[key] || [];
   }
   saveObj.uiConfig = {
     columnConfig,
@@ -854,7 +939,22 @@ export function getFormValuesFromTemplate(template, eventBased) {
     decodedAccount = accountScope.base || undefined;
   }
 
-  if (decodedApplication !== undefined && !isEqual(decodedApplication, getAllNonAuthoritativeApplications())) {
+  if (template.certificationType === uiTypeMap.NONHUMANIDENTITY) {
+    // NHI saves its single-application pick as a bare EQUALS clause or an
+    // OR-of-one on id; either shape decodes back into the multiselect
+    const app = template.targetFilter?.application;
+    let equalsOperand = null;
+    if (app?.operator === 'EQUALS') {
+      equalsOperand = app.operand;
+    } else if (app?.operator === 'OR' && app.operand?.length === 1) {
+      equalsOperand = app.operand[0].operand;
+    }
+    if (equalsOperand?.targetName === 'id' && equalsOperand.targetValue) {
+      appSelection = i18n.global.t('governance.editTemplate.specificApplications');
+      singleApp = [equalsOperand.targetValue];
+      appFilter = app;
+    }
+  } else if (decodedApplication !== undefined && !isEqual(decodedApplication, getAllNonAuthoritativeApplications())) {
     if (checkForEqualityFilter(decodedApplication, 'id')) {
       appSelection = i18n.global.t('governance.editTemplate.specificApplications');
       singleApp = decodedApplication.operand.map((x) => (x.operand.targetValue));
@@ -902,17 +1002,25 @@ export function getFormValuesFromTemplate(template, eventBased) {
     entitlementFilter = template.targetFilter.entitlement;
   }
 
+  let resourceObjectTypes = [];
+  let decodedResource = template.targetFilter.resource;
+  if (template.certificationType === uiTypeMap.RESOURCE || template.certificationType === uiTypeMap.NONHUMANIDENTITY) {
+    const objectTypeScope = extractResourceObjectTypeFilter(template.targetFilter.resource);
+    resourceObjectTypes = objectTypeScope.objectTypes || [];
+    decodedResource = objectTypeScope.base || undefined;
+  }
+
   let resourceFilter = {};
   let resourceSelection = i18n.global.t('governance.editTemplate.allResources');
-  if (template.certificationType === uiTypeMap.RESOURCE && template.targetFilter.resource !== undefined) {
-    const unwrapped = unwrapNonNhiResourceFilter(template.targetFilter.resource);
+  if (template.certificationType === uiTypeMap.RESOURCE && decodedResource !== undefined) {
+    const unwrapped = unwrapNonNhiResourceFilter(decodedResource);
     if (!isEqual(unwrapped, getAllFilter())) {
       resourceSelection = i18n.global.t('governance.editTemplate.filterResources');
       resourceFilter = unwrapped;
     }
-  } else if (template.targetFilter.resource !== undefined && !isEqual(template.targetFilter.resource, getAllFilter())) {
+  } else if (decodedResource !== undefined && !isEqual(decodedResource, getAllFilter())) {
     resourceSelection = i18n.global.t('governance.editTemplate.filterResources');
-    resourceFilter = template.targetFilter.resource;
+    resourceFilter = decodedResource;
   }
 
   // role filter
@@ -941,11 +1049,14 @@ export function getFormValuesFromTemplate(template, eventBased) {
     enableIdentityProfileGrant: template.certificationType === uiTypeMap.IDENTITYPROFILE
       && template.targetFilter.type.includes('user'),
     enableRoleCompositionGrant: template.targetFilter.type.includes('role'),
-    enableResourceGrant: template.targetFilter.type.includes('resource'),
+    enableResourceGrant: template.certificationType !== uiTypeMap.NONHUMANIDENTITY
+      && template.targetFilter.type.includes('resource'),
+    enableNonHumanIdentityGrant: template.certificationType === uiTypeMap.NONHUMANIDENTITY && template.targetFilter.type.includes('resource'),
     entitlementFilter,
     entitlementSelection,
     resourceFilter,
     resourceSelection,
+    resourceObjectTypes,
     excludeConditionalAccess,
     excludeRoleBasedAccess,
     includeChildOrganizations,
@@ -1028,9 +1139,10 @@ export function getFormValuesFromTemplate(template, eventBased) {
       certType = 'custom';
       split = certifierData.certifierPath.split('.');
       certifierPath = split.length > 0 ? split[split.length - 1] : certifierData.certifierPath;
-      // a custodian saved through the custom machinery (glossary actors path)
+      // a custodian saved through the custom machinery (glossary actors path,
+      // /account for agent items, /resource for resource/NHI items)
       // restores as the Custodian option the UI offered
-      if (certifierData.certifierPath === 'glossary.idx./account.actors') {
+      if (['glossary.idx./account.actors', 'glossary.idx./resource.actors'].includes(certifierData.certifierPath)) {
         certType = 'custodian';
         certifierPath = '';
       }
@@ -1154,6 +1266,7 @@ export function getFormValuesFromTemplate(template, eventBased) {
       agentProfile: template.uiConfig?.columnConfig?.agentProfile || [],
       agentAccess: template.uiConfig?.columnConfig?.agentAccess || [],
       resource: template.uiConfig?.columnConfig?.resource || [],
+      nonHumanIdentity: template.certificationType === uiTypeMap.NONHUMANIDENTITY ? template.uiConfig?.columnConfig?.resource || [] : [],
     },
     sortableColumnConfig: {
       accounts: template.uiConfig?.columnSortConfig?.accounts || [],
@@ -1165,6 +1278,7 @@ export function getFormValuesFromTemplate(template, eventBased) {
       agentProfile: template.uiConfig?.columnSortConfig?.agentProfile || [],
       agentAccess: template.uiConfig?.columnSortConfig?.agentAccess || [],
       resource: template.uiConfig?.columnSortConfig?.resource || [],
+      nonHumanIdentity: template.certificationType === uiTypeMap.NONHUMANIDENTITY ? template.uiConfig?.columnSortConfig?.resource || [] : [],
     },
   };
   return forms;

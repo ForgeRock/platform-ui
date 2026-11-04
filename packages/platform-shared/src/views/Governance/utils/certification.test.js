@@ -10,8 +10,10 @@ import {
   buildSavePayload,
   composeAgentPlatformFilter,
   composeAgentTypeFilter,
+  composeResourceObjectTypeFilter,
   extractAgentPlatformFilter,
   extractAgentTypeFilter,
+  extractResourceObjectTypeFilter,
   getAgentPlatformFilter,
   getAgentTypeFilter,
   getCampaignDuration,
@@ -19,6 +21,7 @@ import {
   getAllFilter,
   getAllNonAuthoritativeApplications,
   getNonNhiResourceFilter,
+  getResourceObjectTypeFilter,
   normalizeFilterSchema,
   unwrapNonNhiResourceFilter,
 } from './certification';
@@ -92,6 +95,7 @@ describe('certification', () => {
       enableIdentityProfileGrant: false,
       enableRoleCompositionGrant: false,
       enableResourceGrant: false,
+      enableNonHumanIdentityGrant: false,
       entitlementFilter: {},
       entitlementSelection: 'All entitlements',
       excludeConditionalAccess: false,
@@ -105,6 +109,7 @@ describe('certification', () => {
       organizationSelection: [],
       orgFilter: 'allOrgs',
       resourceFilter: {},
+      resourceObjectTypes: [],
       resourceSelection: 'All resources',
       roleFilter: {},
       roleSelection: 'All roles',
@@ -186,6 +191,7 @@ describe('certification', () => {
       enableIdentityProfileGrant: false,
       enableRoleCompositionGrant: false,
       enableResourceGrant: false,
+      enableNonHumanIdentityGrant: false,
       entitlementFilter: {},
       entitlementSelection: 'All entitlements',
       excludeConditionalAccess: false,
@@ -199,6 +205,7 @@ describe('certification', () => {
       organizationSelection: [],
       orgFilter: 'allOrgs',
       resourceFilter: {},
+      resourceObjectTypes: [],
       resourceSelection: 'All resources',
       roleFilter: {},
       roleSelection: 'All roles',
@@ -331,6 +338,7 @@ describe('certification', () => {
       enableIdentityProfileGrant: false,
       enableRoleCompositionGrant: false,
       enableResourceGrant: false,
+      enableNonHumanIdentityGrant: false,
       entitlementFilter: {},
       entitlementSelection: 'All entitlements',
       excludeConditionalAccess: false,
@@ -344,6 +352,7 @@ describe('certification', () => {
       organizationSelection: [],
       orgFilter: 'allOrgs',
       resourceFilter: {},
+      resourceObjectTypes: [],
       resourceSelection: 'All resources',
       roleFilter: {},
       roleSelection: 'All roles',
@@ -453,6 +462,7 @@ describe('certification', () => {
       enableIdentityProfileGrant: false,
       enableRoleCompositionGrant: false,
       enableResourceGrant: false,
+      enableNonHumanIdentityGrant: false,
       entitlementFilter: {
         operand: [
           {
@@ -484,6 +494,7 @@ describe('certification', () => {
       organizationSelection: [],
       orgFilter: 'allOrgs',
       resourceFilter: {},
+      resourceObjectTypes: [],
       resourceSelection: 'All resources',
       roleFilter: {},
       roleSelection: 'All roles',
@@ -517,6 +528,7 @@ describe('certification', () => {
       enableIdentityProfileGrant: false,
       enableRoleCompositionGrant: false,
       enableResourceGrant: false,
+      enableNonHumanIdentityGrant: false,
       entitlementFilter: {},
       entitlementSelection: 'All entitlements',
       excludeConditionalAccess: false,
@@ -530,6 +542,7 @@ describe('certification', () => {
       organizationSelection: ['organization-id-1', 'organization-id-2'],
       orgFilter: 'specificOrgs',
       resourceFilter: {},
+      resourceObjectTypes: [],
       resourceSelection: 'All resources',
       roleFilter: {},
       roleSelection: 'All roles',
@@ -728,6 +741,7 @@ describe('certification', () => {
         agentProfile: [],
         agentAccess: [],
         resource: [],
+        nonHumanIdentity: [],
       });
     });
 
@@ -744,6 +758,7 @@ describe('certification', () => {
         agentProfile: [],
         agentAccess: [],
         resource: [],
+        nonHumanIdentity: [],
       });
     });
 
@@ -1790,6 +1805,189 @@ describe('certification', () => {
         excludeRoleBasedAccess: true,
       };
 
+      describe('custodian certifier', () => {
+        const custodianWho = { certType: 'custodian' };
+
+        it('saves the custodian certifier as custom with the resource actors path for resource', () => {
+          const forms = cloneDeep(baseForms);
+          forms.FrWhat = { ...resourceWhat };
+          forms.FrWho = { ...custodianWho };
+          forms.FrCustomization = { columnConfig: {} };
+
+          const savePayload = buildSavePayload('RESOURCE', forms);
+          expect(savePayload.stages[0].certifierType).toBe('custom');
+          expect(savePayload.stages[0].certifierPath).toBe('glossary.idx./resource.actors');
+        });
+
+        it('saves the custodian certifier as custom with the resource actors path for NHI', () => {
+          const forms = cloneDeep(baseForms);
+          forms.FrWhat = {
+            ...resourceWhat,
+            enableResourceGrant: false,
+            enableNonHumanIdentityGrant: true,
+          };
+          forms.FrWho = { ...custodianWho };
+          forms.FrCustomization = { columnConfig: {} };
+
+          const savePayload = buildSavePayload('NONHUMANIDENTITY', forms);
+          expect(savePayload.stages[0].certifierType).toBe('custom');
+          expect(savePayload.stages[0].certifierPath).toBe('glossary.idx./resource.actors');
+        });
+
+        it('round-trips a saved custodian certifier back to the Custodian option', () => {
+          const template = cloneDeep(defaultTemplate);
+          template.certificationType = 'nonHumanIdentity';
+          template.targetFilter.type = ['resource'];
+          template.stages = [{
+            certifierType: 'custom',
+            certifierId: null,
+            certifierScript: null,
+            certifierPath: 'glossary.idx./resource.actors',
+          }];
+
+          const form = getFormValuesFromTemplate(template);
+          expect(form.FrWho.certType).toBe('custodian');
+        });
+
+        it('keeps the account actors path for agent types and round-trips it', () => {
+          const forms = cloneDeep(baseForms);
+          forms.FrWhat = { ...resourceWhat, enableResourceGrant: false, enableAccountGrant: true };
+          forms.FrWho = { ...custodianWho };
+          forms.FrCustomization = { columnConfig: {} };
+
+          const savePayload = buildSavePayload('AGENTPROFILE', forms);
+          expect(savePayload.stages[0].certifierType).toBe('custom');
+          expect(savePayload.stages[0].certifierPath).toBe('glossary.idx./account.actors');
+
+          const template = cloneDeep(defaultTemplate);
+          template.certificationType = 'agentProfile';
+          template.stages = [{ ...savePayload.stages[0] }];
+          const form = getFormValuesFromTemplate(template);
+          expect(form.FrWho.certType).toBe('custodian');
+        });
+      });
+
+      describe('resource object-type scope', () => {
+        it('encodes a single IN clause on objectType', () => {
+          expect(getResourceObjectTypeFilter(['serviceAccount', 'database'])).toEqual({
+            operator: 'IN',
+            operand: { targetName: 'objectType', targetValue: ['serviceAccount', 'database'] },
+          });
+        });
+
+        it('compose ANDs the IN clause into the builder subtree (share mode)', () => {
+          const base = { operator: 'EQUALS', operand: { targetName: 'isNHI', targetValue: true } };
+          expect(composeResourceObjectTypeFilter(base, ['serviceAccount'])).toEqual({
+            operator: 'AND',
+            operand: [
+              getResourceObjectTypeFilter(['serviceAccount']),
+              base,
+            ],
+          });
+          expect(composeResourceObjectTypeFilter(getAllFilter(), ['serviceAccount']))
+            .toEqual(getResourceObjectTypeFilter(['serviceAccount']));
+          expect(composeResourceObjectTypeFilter(null, ['serviceAccount']))
+            .toEqual(getResourceObjectTypeFilter(['serviceAccount']));
+          const andBase = { operator: 'AND', operand: [base] };
+          expect(composeResourceObjectTypeFilter(andBase, ['serviceAccount']).operand).toHaveLength(2);
+        });
+
+        it('extract peels the IN clause off a composed AND', () => {
+          const base = { operator: 'EQUALS', operand: { targetName: 'isNHI', targetValue: true } };
+          const composed = composeResourceObjectTypeFilter(base, ['serviceAccount', 'database']);
+
+          expect(extractResourceObjectTypeFilter(composed)).toEqual({
+            objectTypes: ['serviceAccount', 'database'],
+            base,
+          });
+          expect(extractResourceObjectTypeFilter(getResourceObjectTypeFilter(['x'])))
+            .toEqual({ objectTypes: ['x'], base: '' });
+        });
+
+        it('extract passes non-scope trees through unchanged', () => {
+          const foreign = { operator: 'EQUALS', operand: { targetName: 'isNHI', targetValue: true } };
+          expect(extractResourceObjectTypeFilter(foreign)).toEqual({ objectTypes: null, base: foreign });
+          expect(extractResourceObjectTypeFilter(getAllFilter())).toEqual({ objectTypes: null, base: '' });
+        });
+
+        it('save composes the clause into targetFilter.resource for NHI', () => {
+          const forms = cloneDeep(baseForms);
+          forms.FrWhat = {
+            ...resourceWhat,
+            enableResourceGrant: false,
+            enableNonHumanIdentityGrant: true,
+            resourceObjectTypes: ['serviceAccount'],
+          };
+          forms.FrCustomization = { columnConfig: {} };
+
+          const savePayload = buildSavePayload('NONHUMANIDENTITY', forms);
+          expect(savePayload.targetFilter.resource).toEqual(getResourceObjectTypeFilter(['serviceAccount']));
+        });
+
+        it('round-trips the object-type selection through save and load', () => {
+          const forms = cloneDeep(baseForms);
+          forms.FrWhat = {
+            ...resourceWhat,
+            enableResourceGrant: false,
+            enableNonHumanIdentityGrant: true,
+            resourceObjectTypes: ['serviceAccount', 'database'],
+          };
+          forms.FrCustomization = { columnConfig: {} };
+          const saved = buildSavePayload('NONHUMANIDENTITY', forms);
+
+          const template = cloneDeep(defaultTemplate);
+          template.certificationType = 'nonHumanIdentity';
+          template.targetFilter.type = ['resource'];
+          template.targetFilter.resource = saved.targetFilter.resource;
+
+          const form = getFormValuesFromTemplate(template);
+          expect(form.FrWhat.resourceObjectTypes).toEqual(['serviceAccount', 'database']);
+          expect(form.FrWhat.resourceSelection).toBe('All resources');
+          expect(form.FrWhat.resourceFilter).toEqual({});
+        });
+
+        it('round-trips the clause composed with a builder filter', () => {
+          const forms = cloneDeep(baseForms);
+          forms.FrWhat = {
+            ...resourceWhat,
+            enableResourceGrant: false,
+            enableNonHumanIdentityGrant: true,
+            resourceSelection: 'Resources matching a filter',
+            resourceFilter: { operator: 'EQUALS', field: 'displayName', value: 'test' },
+            resourceObjectTypes: ['serviceAccount'],
+          };
+          forms.FrCustomization = { columnConfig: {} };
+          const saved = buildSavePayload('NONHUMANIDENTITY', forms);
+
+          const template = cloneDeep(defaultTemplate);
+          template.certificationType = 'nonHumanIdentity';
+          template.targetFilter.type = ['resource'];
+          template.targetFilter.resource = saved.targetFilter.resource;
+
+          const form = getFormValuesFromTemplate(template);
+          expect(form.FrWhat.resourceObjectTypes).toEqual(['serviceAccount']);
+          expect(form.FrWhat.resourceSelection).toBe('Resources matching a filter');
+          expect(form.FrWhat.resourceFilter).toEqual({
+            operator: 'EQUALS',
+            operand: { targetName: 'displayName', targetValue: 'test' },
+          });
+        });
+
+        it('omits the clause when no object types are selected', () => {
+          const forms = cloneDeep(baseForms);
+          forms.FrWhat = {
+            ...resourceWhat,
+            enableResourceGrant: false,
+            enableNonHumanIdentityGrant: true,
+            resourceObjectTypes: [],
+          };
+          forms.FrCustomization = { columnConfig: {} };
+
+          const savePayload = buildSavePayload('NONHUMANIDENTITY', forms);
+          expect(JSON.stringify(savePayload.targetFilter.resource)).not.toContain('"IN"');
+        });
+      });
+
       it('sends "resource" in targetFilter.type when resource grant is enabled', () => {
         const forms = cloneDeep(baseForms);
         forms.FrWhat = { ...resourceWhat };
@@ -1872,6 +2070,100 @@ describe('certification', () => {
         expect(savePayload.uiConfig.columnConfig.Resource).toBeUndefined();
       });
 
+      it('sends "resource" in targetFilter.type and saves columns under the resource key for NHI', () => {
+        const forms = cloneDeep(baseForms);
+        forms.FrWhat = {
+          ...resourceWhat,
+          enableResourceGrant: false,
+          enableNonHumanIdentityGrant: true,
+        };
+        forms.FrCustomization = {
+          columnConfig: {
+            nonHumanIdentity: ['application.application', 'resource.resource', 'review.flags', 'review.comments'],
+          },
+          sortableColumnConfig: {
+            nonHumanIdentity: ['resource.resource'],
+          },
+        };
+
+        const savePayload = buildSavePayload('NONHUMANIDENTITY', forms);
+        expect(savePayload.certificationType).toBe('nonHumanIdentity');
+        expect(savePayload.targetFilter.type).toContain('resource');
+        expect(savePayload.uiConfig.columnConfig.resource).toEqual(['application.application', 'resource.resource', 'review.flags', 'review.comments']);
+        expect(savePayload.uiConfig.columnSortConfig.resource).toEqual(['resource.resource']);
+        expect(savePayload.uiConfig.columnConfig.nonHumanIdentity).toBeUndefined();
+      });
+
+      it('round-trips saved NHI columns from the resource key back to the NHI tab', () => {
+        const template = cloneDeep(defaultTemplate);
+        template.certificationType = 'nonHumanIdentity';
+        template.targetFilter.type = ['resource'];
+        template.uiConfig = {
+          columnConfig: { resource: ['application.application', 'resource.resource'] },
+          columnSortConfig: { resource: ['resource.resource'] },
+        };
+
+        const form = getFormValuesFromTemplate(template);
+        expect(form.FrWhat.enableNonHumanIdentityGrant).toBe(true);
+        expect(form.FrWhat.enableResourceGrant).toBe(false);
+        expect(form.FrCustomization.columnConfig.nonHumanIdentity).toEqual(['application.application', 'resource.resource']);
+        expect(form.FrCustomization.sortableColumnConfig.nonHumanIdentity).toEqual(['resource.resource']);
+      });
+
+      it('saves the NHI application pick as an OR-of-one equality filter on id', () => {
+        const forms = cloneDeep(baseForms);
+        forms.FrWhat = {
+          ...resourceWhat,
+          enableResourceGrant: false,
+          enableNonHumanIdentityGrant: true,
+          singleApp: ['app-1'],
+        };
+        forms.FrCustomization = { columnConfig: {} };
+
+        const savePayload = buildSavePayload('NONHUMANIDENTITY', forms);
+        expect(savePayload.targetFilter.application).toEqual({
+          operator: 'OR',
+          operand: [
+            { operator: 'EQUALS', operand: { targetName: 'id', targetValue: 'app-1' } },
+          ],
+        });
+      });
+
+      it('round-trips the NHI application pick through the OR-of-one wire shape', () => {
+        const forms = cloneDeep(baseForms);
+        forms.FrWhat = {
+          ...resourceWhat,
+          enableResourceGrant: false,
+          enableNonHumanIdentityGrant: true,
+          singleApp: ['app-1'],
+        };
+        forms.FrCustomization = { columnConfig: {} };
+        const saved = buildSavePayload('NONHUMANIDENTITY', forms);
+
+        const template = cloneDeep(defaultTemplate);
+        template.certificationType = 'nonHumanIdentity';
+        template.targetFilter.type = ['resource'];
+        template.targetFilter.application = saved.targetFilter.application;
+
+        const form = getFormValuesFromTemplate(template);
+        expect(form.FrWhat.appSelection).toBe('Specific Applications');
+        expect(form.FrWhat.singleApp).toEqual(['app-1']);
+      });
+
+      it('round-trips the NHI application pick through the bare-equals wire shape', () => {
+        const template = cloneDeep(defaultTemplate);
+        template.certificationType = 'nonHumanIdentity';
+        template.targetFilter.type = ['resource'];
+        template.targetFilter.application = {
+          operator: 'EQUALS',
+          operand: { targetName: 'id', targetValue: 'app-1' },
+        };
+
+        const form = getFormValuesFromTemplate(template);
+        expect(form.FrWhat.appSelection).toBe('Specific Applications');
+        expect(form.FrWhat.singleApp).toEqual(['app-1']);
+      });
+
       it('round-trips a saved resource filter back to the admin-selected filter', () => {
         const forms = cloneDeep(baseForms);
         forms.FrWhat = {
@@ -1895,117 +2187,116 @@ describe('certification', () => {
         });
       });
     });
-  });
 
-  describe('getCampaignDuration', () => {
-    it('should return duration in days for less than 7 days', () => {
-      expect(getCampaignDuration(1)).toBe('1 day');
-      expect(getCampaignDuration(3)).toBe('3 days');
-    });
+    describe('getCampaignDuration', () => {
+      it('should return duration in days for less than 7 days', () => {
+        expect(getCampaignDuration(1)).toBe('1 day');
+        expect(getCampaignDuration(3)).toBe('3 days');
+      });
+      it('should return duration in weeks for 7 to 27 days', () => {
+        expect(getCampaignDuration(7)).toBe('1 week');
+        expect(getCampaignDuration(14)).toBe('2 weeks');
+      });
 
-    it('should return duration in weeks for 7 to 27 days', () => {
-      expect(getCampaignDuration(7)).toBe('1 week');
-      expect(getCampaignDuration(14)).toBe('2 weeks');
-    });
+      it('should return duration in months for 28 to 364 days', () => {
+        expect(getCampaignDuration(28)).toBe('1 month');
+        expect(getCampaignDuration(56)).toBe('2 months');
+      });
 
-    it('should return duration in months for 28 to 364 days', () => {
-      expect(getCampaignDuration(28)).toBe('1 month');
-      expect(getCampaignDuration(56)).toBe('2 months');
-    });
-
-    it('should return duration in years for 365 days or more', () => {
-      expect(getCampaignDuration(365)).toBe('1 year');
-      expect(getCampaignDuration(730)).toBe('2 years');
-    });
-  });
-
-  describe('normalizeFilterSchema', () => {
-    it('should pass through an already-keyed response', () => {
-      const keyed = { user: [{ name: 'userName' }], resource: [{ key: 'isNHI' }] };
-      expect(normalizeFilterSchema(keyed)).toEqual(keyed);
-    });
-
-    it('should return an empty object for empty or missing data', () => {
-      expect(normalizeFilterSchema()).toEqual({});
-      expect(normalizeFilterSchema({})).toEqual({});
-    });
-
-    it('should group a flat schema response by objectType', () => {
-      const flat = {
-        schema: [
-          {
-            key: 'isNHI', displayName: 'Is NHI', type: 'boolean', objectType: '/iga/governance/resource',
-          },
-          {
-            key: 'glossary.active', displayName: 'Active', type: 'boolean', objectType: '/iga/governance/resource',
-          },
-          {
-            key: 'displayName', displayName: 'Display Name', type: 'string', objectType: '/iga/governance/user',
-          },
-        ],
-      };
-      const result = normalizeFilterSchema(flat);
-      expect(Object.keys(result).sort()).toEqual(['resource', 'user']);
-      expect(result.resource).toHaveLength(2);
-      expect(result.resource[0].key).toBe('isNHI');
-      expect(result.user).toHaveLength(1);
-    });
-
-    it('should include entries without objectType in every object type', () => {
-      const flat = {
-        schema: [
-          { key: 'isNHI', displayName: 'Is NHI', type: 'boolean' },
-          {
-            key: 'displayName', displayName: 'Display Name', type: 'string', objectType: '/iga/governance/resource',
-          },
-        ],
-      };
-      const result = normalizeFilterSchema(flat);
-      expect(result.resource).toHaveLength(2);
-      expect(result.resource.some((entry) => entry.key === 'isNHI')).toBe(true);
-    });
-
-    it('should return the data unchanged when a flat schema has no objectType entries', () => {
-      const flat = {
-        schema: [
-          { key: 'isNHI', displayName: 'Is NHI', type: 'boolean' },
-          { key: 'displayName', displayName: 'Display Name', type: 'string' },
-        ],
-      };
-      expect(normalizeFilterSchema(flat)).toEqual(flat);
-    });
-  });
-
-  describe('getNonNhiResourceFilter / unwrapNonNhiResourceFilter', () => {
-    it('wraps a null filter as a bare isNHI exclusion', () => {
-      expect(getNonNhiResourceFilter(null)).toEqual({
-        operator: 'EQUALS',
-        operand: { targetName: 'isNHI', targetValue: false },
+      it('should return duration in years for 365 days or more', () => {
+        expect(getCampaignDuration(365)).toBe('1 year');
+        expect(getCampaignDuration(730)).toBe('2 years');
       });
     });
 
-    it('wraps an existing filter with AND and the isNHI exclusion', () => {
-      const existing = { operator: 'ALL', operand: [] };
-      const wrapped = getNonNhiResourceFilter(existing);
-      expect(wrapped.operator).toBe('AND');
-      expect(wrapped.operand[0]).toEqual(existing);
-      expect(wrapped.operand[1]).toEqual({
-        operator: 'EQUALS',
-        operand: { targetName: 'isNHI', targetValue: false },
+    describe('normalizeFilterSchema', () => {
+      it('should pass through an already-keyed response', () => {
+        const keyed = { user: [{ name: 'userName' }], resource: [{ key: 'isNHI' }] };
+        expect(normalizeFilterSchema(keyed)).toEqual(keyed);
       });
-      expect(unwrapNonNhiResourceFilter(wrapped)).toEqual(existing);
+
+      it('should return an empty object for empty or missing data', () => {
+        expect(normalizeFilterSchema()).toEqual({});
+        expect(normalizeFilterSchema({})).toEqual({});
+      });
+
+      it('should group a flat schema response by objectType', () => {
+        const flat = {
+          schema: [
+            {
+              key: 'isNHI', displayName: 'Is NHI', type: 'boolean', objectType: '/iga/governance/resource',
+            },
+            {
+              key: 'glossary.active', displayName: 'Active', type: 'boolean', objectType: '/iga/governance/resource',
+            },
+            {
+              key: 'displayName', displayName: 'Display Name', type: 'string', objectType: '/iga/governance/user',
+            },
+          ],
+        };
+        const result = normalizeFilterSchema(flat);
+        expect(Object.keys(result).sort()).toEqual(['resource', 'user']);
+        expect(result.resource).toHaveLength(2);
+        expect(result.resource[0].key).toBe('isNHI');
+        expect(result.user).toHaveLength(1);
+      });
+
+      it('should include entries without objectType in every object type', () => {
+        const flat = {
+          schema: [
+            { key: 'isNHI', displayName: 'Is NHI', type: 'boolean' },
+            {
+              key: 'displayName', displayName: 'Display Name', type: 'string', objectType: '/iga/governance/resource',
+            },
+          ],
+        };
+        const result = normalizeFilterSchema(flat);
+        expect(result.resource).toHaveLength(2);
+        expect(result.resource.some((entry) => entry.key === 'isNHI')).toBe(true);
+      });
+
+      it('should return the data unchanged when a flat schema has no objectType entries', () => {
+        const flat = {
+          schema: [
+            { key: 'isNHI', displayName: 'Is NHI', type: 'boolean' },
+            { key: 'displayName', displayName: 'Display Name', type: 'string' },
+          ],
+        };
+        expect(normalizeFilterSchema(flat)).toEqual(flat);
+      });
     });
 
-    it('unwraps a bare isNHI exclusion to ALL', () => {
-      expect(unwrapNonNhiResourceFilter(getNonNhiResourceFilter(null))).toEqual({ operator: 'ALL', operand: [] });
-    });
+    describe('getNonNhiResourceFilter / unwrapNonNhiResourceFilter', () => {
+      it('wraps a null filter as a bare isNHI exclusion', () => {
+        expect(getNonNhiResourceFilter(null)).toEqual({
+          operator: 'EQUALS',
+          operand: { targetName: 'isNHI', targetValue: false },
+        });
+      });
 
-    it('returns filters without an exclusion unchanged', () => {
-      const filter = {
-        operator: 'AND',
-        operand: [{ operator: 'EQUALS', operand: { targetName: 'name', targetValue: 'x' } }],
-      };
-      expect(unwrapNonNhiResourceFilter(filter)).toEqual(filter);
+      it('wraps an existing filter with AND and the isNHI exclusion', () => {
+        const existing = { operator: 'ALL', operand: [] };
+        const wrapped = getNonNhiResourceFilter(existing);
+        expect(wrapped.operator).toBe('AND');
+        expect(wrapped.operand[0]).toEqual(existing);
+        expect(wrapped.operand[1]).toEqual({
+          operator: 'EQUALS',
+          operand: { targetName: 'isNHI', targetValue: false },
+        });
+        expect(unwrapNonNhiResourceFilter(wrapped)).toEqual(existing);
+      });
+
+      it('unwraps a bare isNHI exclusion to ALL', () => {
+        expect(unwrapNonNhiResourceFilter(getNonNhiResourceFilter(null))).toEqual({ operator: 'ALL', operand: [] });
+      });
+
+      it('returns filters without an exclusion unchanged', () => {
+        const filter = {
+          operator: 'AND',
+          operand: [{ operator: 'EQUALS', operand: { targetName: 'name', targetValue: 'x' } }],
+        };
+        expect(unwrapNonNhiResourceFilter(filter)).toEqual(filter);
+      });
     });
   });
 });

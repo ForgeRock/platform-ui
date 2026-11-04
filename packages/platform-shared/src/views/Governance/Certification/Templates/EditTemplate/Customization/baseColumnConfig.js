@@ -68,6 +68,12 @@ export const baseColumnConfig = {
     'review.flags',
     'review.comments',
   ],
+  nonHumanIdentity: [
+    'application.application',
+    'resource.resource',
+    'review.flags',
+    'review.comments',
+  ],
 };
 
 // Out-of-the-box certification column declarations. An entry may carry

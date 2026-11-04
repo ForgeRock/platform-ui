@@ -127,4 +127,84 @@ describe('GovResourceMultiselect', () => {
     await flushPromises();
     expect(resourceSpy).toHaveBeenCalledWith('application', 'queryFilter=a basic filter');
   });
+
+  describe('singleSelect', () => {
+    it('unwraps a selected option object and emits the bare id', async () => {
+      wrapper = mountComponent({ singleSelect: true });
+      await flushPromises();
+      const input = wrapper.findComponent('[name="testName"]');
+
+      // select-type fields emit the whole option object, not the id
+      await input.vm.$emit('input', { text: 'App 1', value: 'app1' });
+      await flushPromises();
+
+      expect(wrapper.vm.selectValue).toEqual(['app1']);
+      const emitted = wrapper.emitted('input');
+      expect(emitted[emitted.length - 1][0]).toBe('app1');
+    });
+
+    it('emits an empty string when the selection is cleared', async () => {
+      wrapper = mountComponent({ singleSelect: true, value: 'app1' });
+      await flushPromises();
+      const input = wrapper.findComponent('[name="testName"]');
+
+      await input.vm.$emit('input', '');
+      await flushPromises();
+
+      expect(wrapper.vm.selectValue).toEqual([]);
+      const emitted = wrapper.emitted('input');
+      expect(emitted[emitted.length - 1][0]).toBe('');
+    });
+
+    it('keeps the selected option in the dropdown after selection', async () => {
+      wrapper = mountComponent({ singleSelect: true, value: 'app1' });
+      await flushPromises();
+
+      // the selected app must remain selectable so the user can see and change the choice
+      expect(wrapper.vm.selectOptions).toEqual(expect.arrayContaining([
+        { text: 'App 1', value: 'app1' },
+        { text: 'App 2', value: 'app2' },
+      ]));
+    });
+
+    it('shows the full list again after selecting and re-selecting', async () => {
+      // regression: choosing app1 then reopening collapsed the dropdown to app1 only
+      jest.useFakeTimers();
+      try {
+        wrapper = mountComponent({ singleSelect: true });
+        await flushPromises();
+        const input = wrapper.findComponent('[name="testName"]');
+
+        // choose app1, let the value watcher refetch
+        await input.vm.$emit('input', { text: 'App 1', value: 'app1' });
+        await flushPromises();
+
+        // switch to app2 through the same path (parent value round-trips)
+        wrapper.setProps({ value: 'app1' });
+        await flushPromises();
+        await input.vm.$emit('input', { text: 'App 2', value: 'app2' });
+        jest.advanceTimersByTime(600);
+        await flushPromises();
+
+        expect(wrapper.vm.selectValue).toEqual(['app2']);
+        // both apps remain in the dropdown after the second selection
+        expect(wrapper.vm.selectOptions).toEqual(expect.arrayContaining([
+          { text: 'App 1', value: 'app1' },
+          { text: 'App 2', value: 'app2' },
+        ]));
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it('syncs the displayed selection when the parent value changes', async () => {
+      wrapper = mountComponent({ singleSelect: true });
+      await flushPromises();
+
+      wrapper.setProps({ value: 'app2' });
+      await flushPromises();
+
+      expect(wrapper.vm.selectValue).toEqual(['app2']);
+    });
+  });
 });

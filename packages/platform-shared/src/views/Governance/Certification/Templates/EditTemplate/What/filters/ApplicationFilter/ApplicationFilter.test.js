@@ -100,4 +100,77 @@ describe('ApplicationFilter View', () => {
       expect(wrapper.vm.optionFunction({ id: 'a2', application: { name: 'App Two', id: 'a2' } })).toEqual({ text: 'App Two', value: 'a2' });
     });
   });
+
+  describe('NHI-only application filtering', () => {
+    it('queries disconnected applications with at least one NHI object type', () => {
+      mountComponent({}, { nhiApplicationsOnly: true });
+      expect(wrapper.vm.queryParamFunction('', 'application', false)).toEqual({
+        disconnected: true,
+        pageSize: 10,
+        queryFilter: 'objectTypes.isNHI eq "true"',
+      });
+      expect(wrapper.vm.queryParamFunction('web', 'application', false)).toEqual({
+        disconnected: true,
+        pageSize: 10,
+        queryFilter: 'name co "web" and objectTypes.isNHI eq "true"',
+      });
+      expect(wrapper.vm.queryParamFunction('app-1', 'application', true)).toEqual({
+        disconnected: true,
+        queryFilter: 'id eq "app-1" and objectTypes.isNHI eq "true"',
+      });
+    });
+
+    it('keeps the resource function enabled', () => {
+      mountComponent({}, { nhiApplicationsOnly: true });
+      expect(wrapper.vm.resourceFunction).toBeDefined();
+    });
+
+    it('returns null when no application is selected', () => {
+      mountComponent({}, { nhiApplicationsOnly: true });
+      expect(wrapper.vm.getApplicationFilters()).toBeNull();
+    });
+
+    it('returns an equality filter on id for the selected application', () => {
+      mountComponent({}, { nhiApplicationsOnly: true });
+      wrapper.vm.filterFields.singleApp = ['app-1'];
+      expect(wrapper.vm.getApplicationFilters()).toEqual({
+        operator: 'OR',
+        operand: [
+          { operator: 'EQUALS', operand: { targetName: 'id', targetValue: 'app-1' } },
+        ],
+      });
+    });
+
+    it('stores a single application id and emits the equality filter', async () => {
+      mountComponent({}, { nhiApplicationsOnly: true });
+      // single-select emits the chosen id as a string
+      wrapper.vm.setSingleApp('app-2');
+      await wrapper.vm.$nextTick();
+      expect(wrapper.vm.filterFields.singleApp).toEqual(['app-2']);
+      // the parent only ever sees the single-value filter
+      const emitted = wrapper.emitted('update-filter');
+      expect(emitted[emitted.length - 1][0].filter).toEqual({
+        operator: 'OR',
+        operand: [
+          { operator: 'EQUALS', operand: { targetName: 'id', targetValue: 'app-2' } },
+        ],
+      });
+    });
+
+    it('empty selection clears the filter', async () => {
+      mountComponent({}, { nhiApplicationsOnly: true });
+      wrapper.vm.setSingleApp('app-2');
+      await wrapper.vm.$nextTick();
+      wrapper.vm.setSingleApp('');
+      await wrapper.vm.$nextTick();
+      expect(wrapper.vm.filterFields.singleApp).toEqual([]);
+      expect(wrapper.vm.getApplicationFilters()).toBeNull();
+    });
+
+    it('keeps every selection outside NHI mode', () => {
+      mountComponent({}, { nhiApplicationsOnly: false });
+      wrapper.vm.setSingleApp(['app-1', 'app-2']);
+      expect(wrapper.vm.filterFields.singleApp).toEqual(['app-1', 'app-2']);
+    });
+  });
 });

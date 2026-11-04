@@ -134,6 +134,7 @@ describe('Customization', () => {
         agentProfile: ['agent.agent', 'agent.platform', 'review.flags', 'review.comments'],
         agentAccess: ['agent.agent', 'review.flags', 'review.comments'],
         resource: ['application.application', 'resource.resource', 'review.flags', 'review.comments'],
+        nonHumanIdentity: ['application.application', 'resource.resource', 'review.flags', 'review.comments'],
       },
       sortableColumnConfig: {
         accounts: [],
@@ -145,6 +146,7 @@ describe('Customization', () => {
         agentProfile: [],
         agentAccess: [],
         resource: [],
+        nonHumanIdentity: [],
       },
     });
   });

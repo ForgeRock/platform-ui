@@ -28,6 +28,8 @@ $dk-light-teal: $teal-700;
 $dk-light-cyan: $cyan-800;
 /* stylelint-disable-next-line function-allowed-list */
 $dk-light-purple: tint-color($purple, 40%);
+/* stylelint-disable-next-line function-allowed-list */
+$dk-light-orange: tint-color($orange, 40%);
 $dk-secondary: $gray-400;
 $dk-light: darken($gray-900, 4%);
 $dk-dark: $gray-500;

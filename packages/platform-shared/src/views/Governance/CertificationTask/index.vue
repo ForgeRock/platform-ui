@@ -296,7 +296,9 @@ export default {
       if (this.isResourceTargetFilter) {
         tabs.push({
           key: 'resource',
-          label: this.$t('governance.certificationTask.certificationTabs.resource'),
+          label: this.isNonHumanIdentityTargetFilter
+            ? this.$t('governance.certificationTask.certificationTabs.nonHumanIdentity')
+            : this.$t('governance.certificationTask.certificationTabs.resource'),
         });
       }
       return tabs;
@@ -327,6 +329,9 @@ export default {
     },
     isResourceTargetFilter() {
       return this.isGrantType('resource');
+    },
+    isNonHumanIdentityTargetFilter() {
+      return this.campaignDetails.certificationType === uiTypeMap.NONHUMANIDENTITY;
     },
     showGroupByField() {
       return this.isAccountTargetFilter && this.isEntitlementTargetFilter && !this.isRoleTargetFilter && this.showGroupByAccount;

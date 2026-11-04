@@ -384,4 +384,83 @@ describe('What View', () => {
       expect(emitted[emitted.length - 1][0].objects.resource).toBe(10);
     });
   });
+
+  describe('NHI application gating', () => {
+    beforeEach(() => jest.resetModules());
+    const nhiProps = {
+      type: templateTypes.types.NONHUMANIDENTITY,
+      value: {
+        accountFilter: {},
+        accountSelection: 'governance.editTemplate.allAccounts',
+        appFilter: {},
+        decisionFilter: {},
+        formFields: {
+          enableNonHumanIdentityGrant: true,
+        },
+        resourceFilter: {},
+        singleApp: [],
+      },
+    };
+
+    it('emits toggle-valid false when active and no application is chosen', async () => {
+      mountComponent({ ...nhiProps, isActiveTab: true });
+      await flushPromises();
+
+      const emitted = wrapper.emitted('toggle-valid');
+      expect(emitted[emitted.length - 1]).toEqual([false]);
+    });
+
+    it('emits toggle-valid true when no application is chosen but the tab is inactive', async () => {
+      mountComponent({ ...nhiProps, isActiveTab: false });
+      await flushPromises();
+
+      const emitted = wrapper.emitted('toggle-valid');
+      expect(emitted[emitted.length - 1]).toEqual([true]);
+    });
+
+    it('emits toggle-valid true once an application is chosen', async () => {
+      mountComponent({ ...nhiProps, isActiveTab: true });
+      await flushPromises();
+
+      // drive the same path the ApplicationFilter child uses: update-filter payload
+      wrapper.vm.updateFilter({
+        type: 'application',
+        filter: {
+          operator: 'OR',
+          operand: [{ operator: 'EQUALS', operand: { targetName: 'id', targetValue: 'app-1' } }],
+        },
+        filterFields: {},
+      });
+      await flushPromises();
+
+      const emitted = wrapper.emitted('toggle-valid');
+      expect(emitted[emitted.length - 1]).toEqual([true]);
+    });
+
+    it('emits toggle-valid true when the tab is left', async () => {
+      mountComponent({ ...nhiProps, isActiveTab: true });
+      await flushPromises();
+      expect(wrapper.emitted('toggle-valid').pop()).toEqual([false]);
+
+      wrapper.setProps({ isActiveTab: false });
+      await flushPromises();
+
+      expect(wrapper.emitted('toggle-valid').pop()).toEqual([true]);
+    });
+
+    it('emits toggle-valid true for non-NHI types regardless of application state', async () => {
+      mountComponent({
+        type: templateTypes.types.RESOURCE,
+        isActiveTab: true,
+        value: {
+          ...nhiProps.value,
+          formFields: { enableResourceGrant: true },
+        },
+      });
+      await flushPromises();
+
+      const emitted = wrapper.emitted('toggle-valid');
+      expect(emitted[emitted.length - 1]).toEqual([true]);
+    });
+  });
 });

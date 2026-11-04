@@ -22,6 +22,7 @@ const CAMPAIGNS_BY_TYPE_KEYS_COLORS = {
   agentProfile: '#20c997',
   agentAccess: '#a25ddc',
   resource: '#6f42c1',
+  nonHumanIdentity: '#ea863f',
 };
 
 const CAMPAIGNS_BY_STATUS_KEYS_COLORS = {
