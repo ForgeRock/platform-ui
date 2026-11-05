@@ -542,6 +542,92 @@ describe('SelectInput', () => {
     });
   });
 
+  describe('case-insensitive fallback (IAM-12027)', () => {
+    it('displays the matched option when the stored value casing differs from the enum', () => {
+      const wrapper = setup({ options: ['active', 'inactive'], value: 'Inactive' });
+
+      const { inputValue } = wrapper.vm;
+      expect(inputValue).toEqual({ text: 'inactive', value: 'Inactive' });
+      // closed state: with searchable (default) and no singleLabel slot, the display
+      // is the search input's value — MultiselectBase binds getOptionLabel(singleValue)
+      expect(wrapper.find('input.multiselect__single').element.value).toBe('inactive');
+    });
+
+    it('emits nothing on mount — the fallback never normalizes the stored value', async () => {
+      const wrapper = setup({ options: ['active', 'inactive'], value: 'Inactive' });
+      await flushPromises();
+
+      // inputValue keeps the stored casing in .value; no input event fires on load,
+      // so the parent's save-diff sees no change and the backend value is untouched
+      expect(wrapper.vm.inputValue.value).toBe('Inactive');
+      expect(wrapper.emitted('input')).toBeUndefined();
+    });
+
+    it('emits the canonical option value when the user explicitly re-selects', async () => {
+      const wrapper = setup({ options: ['active', 'inactive'], value: 'Inactive' });
+      await flushPromises();
+
+      await clickOnOptionNumber(1, wrapper);
+      const emissions = wrapper.emitted('input');
+      expect(emissions.at(-1)[0]).toBe('inactive');
+    });
+
+    it('gives the exact match precedence when the options list contains both casings', () => {
+      const wrapper = setup({ options: ['A', 'a'], value: 'A' });
+
+      expect(wrapper.vm.inputValue).toEqual({ text: 'A', value: 'A' });
+    });
+
+    it('does not case-fold non-string values', () => {
+      const wrapper = setup({ options: [1, 2, 3], value: 2 });
+
+      expect(wrapper.vm.inputValue).toEqual({ text: '2', value: 2 });
+    });
+
+    it('leaves unmatched values undefined (no fallback invented)', () => {
+      const wrapper = setup({ options: ['active', 'inactive'], value: 'archived' });
+
+      expect(wrapper.vm.inputValue).toBeUndefined();
+    });
+
+    it('keyboard Enter → Enter on a drifted value selects without crashing', async () => {
+      const wrapper = setup({ options: ['active', 'inactive'], value: 'Inactive' });
+      await flushPromises();
+
+      // VTU's trigger('keypress.enter') does not set event.key='Enter' — dispatch raw
+      // KeyboardEvents the way a real browser does (matching Vue's .enter modifier).
+      const dispatchEnter = () => wrapper.find('input').element
+        .dispatchEvent(new KeyboardEvent('keypress', { key: 'Enter', bubbles: true, cancelable: true }));
+
+      dispatchEnter(); // opens the dropdown; pointerReset runs against the drifted value
+      await flushPromises();
+      dispatchEnter(); // selects the pointed option — must not throw TypeError
+      await flushPromises();
+
+      // with IAM-12060's pointerToSelection, a drifted value points at nothing (-1);
+      // Enter then accepts the first option
+      expect(wrapper.emitted('input').at(-1)[0]).toBe('active');
+      expect(wrapper.vm.inputValue).toEqual({ text: 'active', value: 'active' });
+    });
+
+    it('keyboard Enter → Enter with a dangling value (option absent from list) selects without crashing', async () => {
+      // stored value references an option no longer offered; pointer lands on -1 the
+      // same way, and Enter accepts the first option instead of crashing
+      const wrapper = setup({ options: ['active', 'inactive'], value: 'suspended' });
+      await flushPromises();
+
+      const dispatchEnter = () => wrapper.find('input').element
+        .dispatchEvent(new KeyboardEvent('keypress', { key: 'Enter', bubbles: true, cancelable: true }));
+
+      dispatchEnter();
+      await flushPromises();
+      dispatchEnter();
+      await flushPromises();
+
+      expect(wrapper.emitted('input').at(-1)[0]).toBe('active');
+    });
+  });
+
   describe('@a11y', () => {
     it('SelectInput component is accessible', async () => {
       const wrapper = setup({ options: ['a', 'b', 'c'], label: 'testLabel' });

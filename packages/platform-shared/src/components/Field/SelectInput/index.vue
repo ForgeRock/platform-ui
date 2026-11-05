@@ -327,7 +327,17 @@ export default {
      */
     function processValue(newVal, old) {
       if (newVal !== undefined && newVal !== null) {
-        const optionBeingSet = find(selectOptions.value, { value: newVal });
+        let optionBeingSet = find(selectOptions.value, { value: newVal });
+        // Stored values can drift from the options' casing (e.g. lockout sync writes "Inactive" against
+        // enum ["active","inactive"]); match case-insensitively, keeping the stored casing in .value so
+        // an untouched save writes nothing.
+        if (!optionBeingSet && typeof newVal === 'string') {
+          const caseMatch = selectOptions.value.find(
+            (option) => typeof option.value === 'string'
+              && option.value.toLowerCase() === newVal.toLowerCase(),
+          );
+          if (caseMatch) optionBeingSet = { ...caseMatch, value: newVal };
+        }
         if (optionBeingSet || useValueIsDifferent(old, newVal)) {
           return optionBeingSet;
         }
