@@ -129,6 +129,11 @@ const loadApp = () => {
 
   // Register the resizable-table directive globally
   app.directive('resizable-table', ResizableTable);
+
+  if (window.Cypress) {
+    // only available during E2E tests — same seam as platform-admin
+    window.app = app;
+  }
 };
 
 /*

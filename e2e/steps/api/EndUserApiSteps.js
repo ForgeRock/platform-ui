@@ -108,4 +108,13 @@ export default class EndUserApiSteps {
       });
     });
   }
+
+  /**
+   * Standard afterEach teardown for enduser-driving specs: clear the session
+   * and delete the user the spec created.
+   */
+  static logoutAndDeleteRegisteredUser() {
+    cy.logout();
+    return EndUserApiSteps.deleteRegisteredUser();
+  }
 }

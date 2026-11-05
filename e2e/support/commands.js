@@ -594,3 +594,33 @@ Cypress.Commands.add('enableUiLocalizationAndNavigate', (routePath) => {
     Promise.resolve(pushResult).catch(() => { /* duplicated nav is fine */ });
   });
 });
+
+/**
+ * Enables the governance feature in the running enduser app and navigates to
+ * an in-app route via the router — WITHOUT a page reload. Same mechanics as
+ * enableUiLocalizationAndNavigate: the flag is a build-time env var, so it is
+ * flipped at runtime (route guards and page components read it at navigation/
+ * render time). Tests using this must not navigate via the sidebar — its
+ * governance groups only render when the flag was true at app boot — and must
+ * stub the governance API endpoints the page reads: the igaApiUrl fallback
+ * set here is deliberately absent from the app's boot-time resourceServers, so
+ * an unstubbed governance call 404s against the app host (and may fail
+ * audience-scoped token acquisition) rather than reaching a real IGA.
+ *
+ * @param {string} routePath - In-app hash route, e.g. '/my-accounts'
+ */
+Cypress.Commands.add('enableGovernanceAndNavigate', (routePath) => {
+  cy.window({ log: false }).should((win) => {
+    // Without the build's Cypress seam, window.app is the <div id=app> DOM node.
+    const gp = win.app?.config?.globalProperties;
+    expect(gp, 'window.app.config.globalProperties missing: served frontend lacks the Cypress seam. '
+      + 'Run against a build that exposes it (proxy_run.sh or pui, or a tenant image that includes it).').to.not.equal(undefined);
+  }).then((win) => {
+    const { $store, $router } = win.app.config.globalProperties;
+    $store.state.SharedStore.governanceEnabled = true;
+    $store.state.SharedStore.igaApiUrl = $store.state.SharedStore.igaApiUrl || `https://${window.location.host}/iga`;
+    const pushResult = $router.push(routePath);
+    // A guard redirect surfaces as a rejected/duplicated nav — ignore it here.
+    Promise.resolve(pushResult).catch(() => {});
+  });
+});

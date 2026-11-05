@@ -6,9 +6,11 @@
  */
 
 import commonEnduserSteps from '@e2e/steps/commonEnduserSteps';
+import GovernanceTableSteps from '../steps/enduser/GovernanceTableSteps';
 import KeyboardNavigationSteps from '../steps/enduser/KeyboardNavigationSteps';
 
 export default {
   ...commonEnduserSteps,
+  governanceTables: GovernanceTableSteps,
   keyboardNavigation: KeyboardNavigationSteps,
 };
