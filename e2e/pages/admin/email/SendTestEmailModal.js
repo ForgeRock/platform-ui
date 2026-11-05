@@ -18,4 +18,8 @@ export default class SendTestEmailModal {
   static get sendButton() {
     return SendTestEmailModal.modal.findByRole('button', { name: 'Send' });
   }
+
+  static get cancelButton() {
+    return SendTestEmailModal.modal.findByRole('button', { name: 'Cancel' });
+  }
 }

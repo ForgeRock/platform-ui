@@ -3412,6 +3412,7 @@
     "provider": {
       "title": "Email Provider",
       "subtitle": "By default system emails will use the built-in SMTP server. You can choose to use your own email provider to send emails to customers.",
+      "noBuiltinSubtitle": "Configure an email provider to send system emails to your users.",
       "from": "From Address",
       "fromDescription": "Default from address for emails.",
       "fromName": "From Name",
@@ -3443,12 +3444,20 @@
         "title": "Built-in SMTP server",
         "description": "Use the built-in SMTP server. Not meant for production environments."
       },
+      "none": {
+        "title": "No email provider configured",
+        "description": "There is no built-in email provider in this environment. Add a custom provider to send emails."
+      },
       "custom": {
         "title": "Custom Provider"
       },
       "confirmModal": {
         "title": "Use Built-in Email Provider?",
         "description": "Are you sure you want to switch back to the built-in provider?"
+      },
+      "deleteModal": {
+        "title": "Delete Email Provider?",
+        "description": "Are you sure you want to delete the email provider configuration? System emails will not be sent until another provider is configured."
       },
       "msgraph": {
         "title": "Microsoft Graph",
@@ -3472,6 +3481,7 @@
       },
       "addCustom": "Custom Provider",
       "switchToBuiltin": "Switch to Built-in Provider",
+      "deleteProvider": "Delete Provider",
       "testProviderEmailBody": "This is a test email using your configured provider settings.",
       "testProviderEmailSubject": "Test Provider Email"
     },

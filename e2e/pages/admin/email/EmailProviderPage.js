@@ -15,6 +15,14 @@ export default class EmailProviderPage {
     return cy.findByText('Built-in SMTP server');
   }
 
+  static get noProviderCard() {
+    return cy.findByText('No email provider configured');
+  }
+
+  static get deleteProviderButton() {
+    return cy.findByRole('button', { name: 'Delete Provider' });
+  }
+
   static get addCustomProviderButton() {
     return cy.findByRole('button', { name: 'Custom Provider' });
   }

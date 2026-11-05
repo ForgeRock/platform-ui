@@ -132,6 +132,39 @@ export function deleteProvider(accessToken = Cypress.env('ACCESS_TOKEN').access_
 }
 
 /**
+ * Gets the current email provider config from the tenant
+ * @param {string} accessToken Access token to communicate with the API
+ * @returns {Promise} cy.request promise; resolves with statusCode 404 when no config exists
+ */
+export function getProviderConfig(accessToken = Cypress.env('ACCESS_TOKEN')?.access_token) {
+  return cy.request({
+    method: 'GET',
+    url: `https://${Cypress.env('FQDN')}/openidm/config/external.email`,
+    headers: {
+      authorization: `Bearer ${accessToken}`,
+      'content-type': 'application/json',
+    },
+    failOnStatusCode: false,
+  });
+}
+
+/**
+ * Deletes the current email provider config; tolerates the config already being absent
+ * @param {string} accessToken Access token to communicate with the API
+ * @returns {Promise} cy.request promise
+ */
+export function deleteProviderConfig(accessToken = Cypress.env('ACCESS_TOKEN').access_token) {
+  return cy.request({
+    method: 'DELETE',
+    url: `https://${Cypress.env('FQDN')}/openidm/config/external.email`,
+    headers: {
+      authorization: `Bearer ${accessToken}`,
+    },
+    failOnStatusCode: false,
+  });
+}
+
+/**
  * Gets the default email provider config from the tenant
  * @param {Object} the default provider details
  */
@@ -140,22 +173,6 @@ export function getDefaultProviderConfig(accessToken = Cypress.env('ACCESS_TOKEN
   return cy.request({
     method: 'GET',
     url: `https://${Cypress.env('FQDN')}/openidm/config/${emailEndpoint}`,
-    headers: {
-      authorization: `Bearer ${accessToken}`,
-      'content-type': 'application/json',
-    },
-    retryOnStatusCodeFailure: true,
-  });
-}
-
-/**
- * Gets the currently saved email provider config from the tenant
- * @param {string} accessToken Access token to communicate with the API
- */
-export function getProviderConfig(accessToken = Cypress.env('ACCESS_TOKEN')?.access_token) {
-  return cy.request({
-    method: 'GET',
-    url: `https://${Cypress.env('FQDN')}/openidm/config/external.email`,
     headers: {
       authorization: `Bearer ${accessToken}`,
       'content-type': 'application/json',
