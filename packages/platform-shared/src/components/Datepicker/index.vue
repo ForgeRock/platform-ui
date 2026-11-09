@@ -222,6 +222,11 @@ export default {
     box-shadow: none;
     overflow: hidden;
   }
+
+  // Toggle paints before the sibling value label, whose opaque background covers its focus ring.
+  :deep(> button) {
+    z-index: 1;
+  }
 }
 
 :deep(.b-calendar-grid-help) {
