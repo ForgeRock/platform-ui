@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2022-2025 ForgeRock. All rights reserved.
+ * Copyright (c) 2022-2026 ForgeRock. All rights reserved.
  *
  * This software may be modified and distributed under the terms
  * of the MIT license. See the LICENSE file for details.
@@ -184,6 +184,52 @@ describe('@renders', () => {
     });
 
     const wrapper = setup({ queryFilterString: complexFilter }, { validateFilterMock });
+    await flushPromises();
+
+    expect(validateFilterMock).toHaveBeenCalled();
+
+    // Should be in advanced mode (isBasic === false) so ScriptEditor visible
+    const scriptEditor = wrapper.findComponent({ name: 'ScriptEditor' });
+    expect(scriptEditor.exists()).toBe(true);
+
+    // Basic Editor button should be present but disabled (allowBasicMode false)
+    const basicBtn = findByText(wrapper, 'button', 'Basic Editor');
+    expect(basicBtn.exists()).toBe(true);
+    expect(basicBtn.attributes('disabled')).toBeDefined();
+  });
+
+  it('stays in basic mode for a nested field when nestedFieldAsAdvanced is not set', async () => {
+    const nestedFieldFilter = '/a/b eq "test"';
+
+    const validateFilterMock = jest.fn().mockResolvedValue({
+      field: '/a/b',
+      value: 'test',
+      operator: 'eq',
+    });
+
+    const wrapper = setup({ queryFilterString: nestedFieldFilter }, { validateFilterMock });
+    await flushPromises();
+
+    expect(validateFilterMock).toHaveBeenCalled();
+
+    // Should be in basic mode (isBasic === true) so FilterBuilderGroup visible
+    const groups = wrapper.findAllComponents({ name: 'FilterBuilderGroup' });
+    expect(groups.length).toBe(1);
+
+    // The basic editor is already active, so no "Basic Editor" button is rendered
+    expect(findByText(wrapper, 'button', 'Basic Editor')).toBeUndefined();
+  });
+
+  it('stays in advanced mode for a nested field when nestedFieldAsAdvanced is set', async () => {
+    const nestedFieldFilter = '/a/b eq "test"';
+
+    const validateFilterMock = jest.fn().mockResolvedValue({
+      field: '/a/b',
+      value: 'test',
+      operator: 'eq',
+    });
+
+    const wrapper = setup({ queryFilterString: nestedFieldFilter, nestedFieldAsAdvanced: true }, { validateFilterMock });
     await flushPromises();
 
     expect(validateFilterMock).toHaveBeenCalled();

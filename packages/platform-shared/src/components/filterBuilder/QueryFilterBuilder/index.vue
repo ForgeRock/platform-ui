@@ -1,4 +1,4 @@
-<!-- Copyright (c) 2022-2025 ForgeRock. All rights reserved.
+<!-- Copyright (c) 2022-2026 ForgeRock. All rights reserved.
 
 This software may be modified and distributed under the terms
 of the MIT license. See the LICENSE file for details. -->
@@ -94,6 +94,10 @@ export default {
   },
   props: {
     disabled: {
+      type: Boolean,
+      default: false,
+    },
+    nestedFieldAsAdvanced: {
       type: Boolean,
       default: false,
     },
@@ -271,6 +275,12 @@ export default {
         || (filter.subfilter && (filter.subfilter.operator === 'or' || filter.subfilter.operator === 'and')))) {
         return true;
       }
+
+      // More than two slashes in a field can be used to indicate a nested field
+      if (this.nestedFieldAsAdvanced && typeof filter.field === 'string' && (filter.field.match(/\//g) || []).length > 1) {
+        return true;
+      }
+
       if (filter.subfilter) {
         return this.hasAdvancedProperty(filter.subfilter, advancedFound);
       }
