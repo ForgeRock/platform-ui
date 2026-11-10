@@ -173,7 +173,7 @@ describe('Theme Injector Component', () => {
           theme: { accountCardInputTextColor },
         },
       });
-      const html = wrapper.html();
+      const html = wrapper.html().replace(/\s+/g, ' ');
       expect(html).toContain('.multiselect__tag .text-dark');
       expect(html).toContain('.multiselect__tag .multiselect__tag-icon::after');
       expect(html).toContain(accountCardInputTextColor);
@@ -183,7 +183,7 @@ describe('Theme Injector Component', () => {
       const wrapper = shallowMount(ThemeInjector, {
         props: { isEnduser: true, theme: {} },
       });
-      const html = wrapper.html();
+      const html = wrapper.html().replace(/\s+/g, ' ');
       expect(html).toContain('.multiselect__tag .text-dark');
       expect(html).toContain('#23282e');
     });
@@ -209,7 +209,12 @@ describe('Theme Injector Component', () => {
           theme: {},
         },
       });
-      expect(wrapper.html()).not.toContain('.btn-primary.active');
+      const html = wrapper.html();
+      expect(html).not.toContain('.btn-primary.active');
+      // placeholder comment must not sit inside the hover rule's selector list,
+      // where it would break the next rule on reparse (serialized-HTML paths)
+      expect(html).not.toContain('.btn-primary:hover {\n        background-color:  !important;\n      }\n      \n      <!--v-if-->');
+      expect(html).not.toContain('.btn-primary:hover {\n        background-color:  !important;\n      } <!--v-if-->');
     });
   });
 

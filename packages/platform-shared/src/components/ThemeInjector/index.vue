@@ -17,7 +17,7 @@ of the MIT license. See the LICENSE file for details. -->
         background-color: {{ backgroundColor }};
       }
 
-      #app <template v-if="mock">.fr-theme-preview</template> {
+      #app {{ previewScope }} {
         font-family: {{ fontFamily }}, sans-serif;
       }
 
@@ -28,50 +28,45 @@ of the MIT license. See the LICENSE file for details. -->
         background-attachment: fixed;
       }
 
-      <template v-if="mock">.fr-theme-preview</template> .btn:not(.within-input-button .btn, .fr-menu-item-group .btn, .skip-to-content-popover),
-      <template v-if="mock">.fr-theme-preview</template> .pagination-buttons button.page-link {
+      {{ previewScope }} .btn:not(.within-input-button .btn, .fr-menu-item-group .btn, .skip-to-content-popover),
+      {{ previewScope }} .pagination-buttons button.page-link {
         border-radius: {{ theme.buttonRounded }}px !important;
       }
 
-      <template v-if="mock">.fr-theme-preview</template> .btn-primary {
+      {{ previewScope }} .btn-primary {
         background-color: {{ theme.primaryColor }} !important;
         outline-color: {{ theme.primaryColor }} !important;
         border-color: {{ theme.primaryColor }} !important;
-        color: {{ theme.textColor }} <template v-if="mock">!important</template>;
+        color: {{ theme.textColor }}{{ previewImportantSuffix }};
       }
 
-      <template v-if="mock">.fr-theme-preview</template> .btn-primary:disabled {
+      {{ previewScope }} .btn-primary:disabled {
         background-color: {{ theme.primaryOffColor }} !important;
       }
 
-      <template v-if="mock">.fr-theme-preview</template> .btn-primary:hover {
+      {{ previewScope }} .btn-primary:hover {
         background-color: {{ theme.primaryOffColor }} !important;
       }
 
-      <template v-if="theme.brandSelectedColor">
-        <template v-if="mock">.fr-theme-preview</template> .btn-primary.active {
-          background-color: {{ theme.brandSelectedColor }} !important;
-          border-color: {{ theme.brandSelectedColor }} !important;
-        }
-      </template>
+      {{ brandSelectedColorRule }}
 
-      <template v-if="mock">.fr-theme-preview</template> a {
+      {{ previewScope }} a {
         font-weight: {{ theme.boldLinks ? 700 : 400 }};
-        color: {{ theme.linkColor }} <template v-if="mock">!important</template>;
+        color: {{ theme.linkColor }}{{ previewImportantSuffix }};
       }
 
-      <template v-if="mock">.fr-theme-preview</template> a:hover {
-        color: {{ theme.linkActiveColor }} <template v-if="mock">!important</template>;
+      {{ previewScope }} a:hover {
+        color: {{ theme.linkActiveColor }}{{ previewImportantSuffix }};
       }
 
-      <template v-if="mock">.fr-theme-preview</template> .btn-link,
-      <template v-if="mock">.fr-theme-preview</template> .nav-link {
-        color: {{ theme.linkColor }} <template v-if="mock">!important</template>;
+      {{ previewScope }} .btn-link,
+      {{ previewScope }} .nav-link {
+        color: {{ theme.linkColor }}{{ previewImportantSuffix }};
       }
 
-      <template v-if="mock">.fr-theme-preview</template> .btn-link:hover,
+      {{ previewScope }} .btn-link:hover,
       .nav-link:hover {
-        color: {{ theme.linkActiveColor }} <template v-if="mock">!important</template>;
+        color: {{ theme.linkActiveColor }}{{ previewImportantSuffix }};
       }
 
       <!-- Styles floating action bar's text elements in dark bg  -->
@@ -97,28 +92,28 @@ of the MIT license. See the LICENSE file for details. -->
         color: {{ theme.lightColor || '#f6f8fa' }};
       }
 
-      <template v-if="mock">.fr-theme-preview</template> body {
+      {{ previewScope }} body {
         color: {{ theme.bodyText }};
       }
 
-      <template v-if="mock">.fr-theme-preview</template> .text-body {
+      {{ previewScope }} .text-body {
         color: {{ theme.bodyText }} !important;
       }
 
-      <template v-if="mock">.fr-theme-preview</template> .text-muted {
+      {{ previewScope }} .text-muted {
         color: {{ theme.secondaryColor }} !important;
       }
 
-      <template v-if="mock">.fr-theme-preview</template> .text-danger {
+      {{ previewScope }} .text-danger {
         color: {{ theme.dangerColor }} !important;
       }
 
-      <template v-if="mock">.fr-theme-preview</template> .text-success {
+      {{ previewScope }} .text-success {
         color: {{ theme.successColor }} !important;
       }
 
       h1 {
-        color: {{ theme.pageTitle }} <template v-if="mock">!important</template>;
+        color: {{ theme.pageTitle }}{{ previewImportantSuffix }};
       }
 
       .btn-primary:focus {
@@ -142,24 +137,24 @@ of the MIT license. See the LICENSE file for details. -->
          * .uneditable-input
       -->
       textarea:focus,
-      <template v-if="mock">.fr-theme-preview</template> input:focus:not(.multiselect__input, .fr-tag-input),
-      <template v-if="mock">.fr-theme-preview</template> input[type]:focus:not(.multiselect__input),
+      {{ previewScope }} input:focus:not(.multiselect__input, .fr-tag-input),
+      {{ previewScope }} input[type]:focus:not(.multiselect__input),
       .uneditable-input:focus,
-      <template v-if="mock">.fr-theme-preview</template> .form-control.focus,
-      <template v-if="mock">.fr-theme-preview</template> .form-control:focus-within .multiselect,
-      <template v-if="mock">.fr-theme-preview</template> .form-control:focus .multiselect,
-      <template v-if="mock">.fr-theme-preview</template> .form-control:focus-within .multiselect__tags,
-      <template v-if="mock">.fr-theme-preview</template> .form-control .multiselect:focus .multiselect__tags,
-      <template v-if="mock">.fr-theme-preview</template> .form-label-group:not(.fr-field-error) .form-control:focus-within {
+      {{ previewScope }} .form-control.focus,
+      {{ previewScope }} .form-control:focus-within .multiselect,
+      {{ previewScope }} .form-control:focus .multiselect,
+      {{ previewScope }} .form-control:focus-within .multiselect__tags,
+      {{ previewScope }} .form-control .multiselect:focus .multiselect__tags,
+      {{ previewScope }} .form-label-group:not(.fr-field-error) .form-control:focus-within {
         border-color: {{ theme.primaryColor }} !important;
         -webkit-box-shadow: 0 0 0 0.0625rem {{ theme.primaryColor }} !important;
         box-shadow: 0 0 0 0.0625rem {{ theme.primaryColor }} !important;
         outline: 0 none;
       }
 
-      <template v-if="mock">.fr-theme-preview</template> tr:focus-visible,
-      <template v-if="mock">.fr-theme-preview</template> .btn:focus-visible,
-      <template v-if="mock">.fr-theme-preview</template> a:focus-visible {
+      {{ previewScope }} tr:focus-visible,
+      {{ previewScope }} .btn:focus-visible,
+      {{ previewScope }} a:focus-visible {
         outline: 2px solid {{ buttonFocusBorderColor }} !important;
       }
 
@@ -168,13 +163,13 @@ of the MIT license. See the LICENSE file for details. -->
       }
 
       .fr-toggle-primary.custom-switch.b-custom-control-lg .custom-control-input:checked ~ .custom-control-label::before,
-      <template v-if="mock">.fr-theme-preview</template> .custom-control.custom-radio .custom-control-input:checked ~ .custom-control-label::before,
-      <template v-if="mock">.fr-theme-preview</template> .custom-control.custom-checkbox .custom-control-input:checked ~ .custom-control-label::before {
+      {{ previewScope }} .custom-control.custom-radio .custom-control-input:checked ~ .custom-control-label::before,
+      {{ previewScope }} .custom-control.custom-checkbox .custom-control-input:checked ~ .custom-control-label::before {
         background-color: {{ theme.primaryColor }};
       }
 
-      <template v-if="mock">.fr-theme-preview</template> .custom-control.custom-radio .custom-control-input:checked ~ .custom-control-label::before,
-      <template v-if="mock">.fr-theme-preview</template> .custom-control.custom-checkbox .custom-control-input ~ .custom-control-label::before {
+      {{ previewScope }} .custom-control.custom-radio .custom-control-input:checked ~ .custom-control-label::before,
+      {{ previewScope }} .custom-control.custom-checkbox .custom-control-input ~ .custom-control-label::before {
         border-color: {{ theme.primaryColor }};
       }
 
@@ -197,36 +192,36 @@ of the MIT license. See the LICENSE file for details. -->
         border-color: {{ theme.primaryColor }} {{ theme.primaryColor }} transparent !important;
       }
 
-      #app <template v-if="mock">.fr-theme-preview</template> .form-label-group.fr-field-error input:not(.multiselect__input):not(.fr-tag-input):not(.iti__search-input),
-      #app <template v-if="mock">.fr-theme-preview</template> .form-label-group.fr-field-error .btn {
+      #app {{ previewScope }} .form-label-group.fr-field-error input:not(.multiselect__input):not(.fr-tag-input):not(.iti__search-input),
+      #app {{ previewScope }} .form-label-group.fr-field-error .btn {
         border-color: {{ theme.dangerColor }} !important;
       }
 
-      #app <template v-if="mock">.fr-theme-preview</template> .form-label-group.fr-field-error .form-control:focus,
-      #app <template v-if="mock">.fr-theme-preview</template> .form-label-group:focus-within.fr-field-error .input-buttons:not(:focus-within) .within-input-button .btn {
+      #app {{ previewScope }} .form-label-group.fr-field-error .form-control:focus,
+      #app {{ previewScope }} .form-label-group:focus-within.fr-field-error .input-buttons:not(:focus-within) .within-input-button .btn {
         box-shadow: 0 0 0 0.0625rem {{ theme.dangerColor }} !important;
       }
 
       <!--
         Styling Telephone Input field rendered by `intl-tel-input` library
       -->
-      #app <template v-if="mock">.fr-theme-preview</template> .iti .iti__country-container .iti__selected-country:focus-visible .iti__selected-country-primary {
+      #app {{ previewScope }} .iti .iti__country-container .iti__selected-country:focus-visible .iti__selected-country-primary {
         outline-color: {{ buttonFocusBorderColor }} !important;
       }
 
       <!-- Styles success, danger, and warning alert notifications to follow the theme colors -->
-      #app <template v-if="mock">.fr-theme-preview</template> .fr-alert.alert-success {
+      #app {{ previewScope }} .fr-alert.alert-success {
         border-left-color: {{ theme.successColor }};
         background-color: {{ `color-mix(in srgb, ${theme.successColor} 15%, white)` }};
       }
 
-      #app <template v-if="mock">.fr-theme-preview</template> .fr-alert.alert-danger,
-      #app <template v-if="mock">.fr-theme-preview</template> .fr-alert.alert-error {
+      #app {{ previewScope }} .fr-alert.alert-danger,
+      #app {{ previewScope }} .fr-alert.alert-error {
         border-left-color: {{ theme.dangerColor }};
         background-color: {{ `color-mix(in srgb, ${theme.dangerColor} 15%, white)` }};
       }
 
-      #app <template v-if="mock">.fr-theme-preview</template> .fr-alert.alert-warning {
+      #app {{ previewScope }} .fr-alert.alert-warning {
         border-left-color: {{ theme.warningColor }};
         background-color: {{ `color-mix(in srgb, ${theme.warningColor} 15%, white)` }};
       }
@@ -238,18 +233,18 @@ of the MIT license. See the LICENSE file for details. -->
       <!--
         JOURNEY PAGES STYLES
       -->
-      <template v-if="mock">.fr-theme-preview.login</template> .card .login-header {
+      {{ loginPreviewScope }} .card .login-header {
         border-radius: {{ theme.journeyCardBorderRadius || 4 }}px {{ theme.journeyCardBorderRadius || 4 }}px 0 0 !important;
       }
 
-      <template v-if="mock">.fr-theme-preview.login</template> .card,
-      <template v-if="mock">.fr-theme-preview.login</template> .journey-card {
+      {{ loginPreviewScope }} .card,
+      {{ loginPreviewScope }} .journey-card {
         background-color: {{ theme.journeyCardBackgroundColor || '#ffffff' }} !important;
         color: {{ theme.journeyCardTextColor || '#5e6d82' }} !important;
         box-shadow: rgb(0 0 0 / 13%) 0px 1px {{ theme.journeyCardShadow !== undefined ? theme.journeyCardShadow : 3 }}px;
       }
 
-      <template v-if="mock">.fr-theme-preview.login</template> .card {
+      {{ loginPreviewScope }} .card {
         border-radius: {{ theme.journeyCardBorderRadius || 4 }}px !important;
       }
 
@@ -259,19 +254,19 @@ of the MIT license. See the LICENSE file for details. -->
          * .form-label-group .button
          * .form-label-group .input-buttons .within-input-button .btn
       -->
-      <template v-if="mock">.fr-theme-preview.login</template> .form-label-group:not(.fr-field-error) .form-control:focus,
-      <template v-if="mock">.fr-theme-preview.login</template> .form-label-group:not(.fr-field-error) .button:focus-visible, <!-- Show Password Button -->
-      <template v-if="mock">.fr-theme-preview.login</template> .form-label-group:focus-within .input-buttons:not(:focus-within) .within-input-button .btn { <!-- Show Password Button -->
+      {{ loginPreviewScope }} .form-label-group:not(.fr-field-error) .form-control:focus,
+      {{ loginPreviewScope }} .form-label-group:not(.fr-field-error) .button:focus-visible, <!-- Show Password Button -->
+      {{ loginPreviewScope }} .form-label-group:focus-within .input-buttons:not(:focus-within) .within-input-button .btn { <!-- Show Password Button -->
         border-color: {{ journeyInputFocusBorderColor }} !important;
         -webkit-box-shadow: 0 0 0 0.0625rem {{ journeyInputFocusBorderColor }} !important;
         box-shadow: 0 0 0 0.0625rem {{ journeyInputFocusBorderColor }} !important;
       }
 
-      <template v-if="mock">.fr-theme-preview</template> .form-control:focus-within .multiselect__tags {
+      {{ previewScope }} .form-control:focus-within .multiselect__tags {
         border-color: {{ journeyInputFocusBorderColor }} !important;
       }
 
-      <template v-if="mock">.fr-theme-preview.login</template> .form-label-group:not(.fr-field-error) .form-label-group-input .multiselect--active {
+      {{ loginPreviewScope }} .form-label-group:not(.fr-field-error) .form-label-group-input .multiselect--active {
         -webkit-box-shadow: 0 0 0 0.0625rem {{ journeyInputFocusBorderColor }} !important;
         box-shadow: 0 0 0 0.0625rem {{ journeyInputFocusBorderColor }} !important;
       }
@@ -287,85 +282,74 @@ of the MIT license. See the LICENSE file for details. -->
       }
 
       <!-- login input and select fields -->
-      <template v-if="mock">.fr-theme-preview.login</template> input,
-      <template v-if="mock">.fr-theme-preview.login</template> .form-label-group .within-input-button .btn,
-      <template v-if="mock">.fr-theme-preview.login</template> .multiselect .multiselect__tags,
-      <template v-if="mock">.fr-theme-preview.login</template> .multiselect .multiselect__select,
-      <template v-if="mock">.fr-theme-preview.login</template> .multiselect .multiselect__select::before,
+      {{ loginPreviewScope }} input,
+      {{ loginPreviewScope }} .form-label-group .within-input-button .btn,
+      {{ loginPreviewScope }} .multiselect .multiselect__tags,
+      {{ loginPreviewScope }} .multiselect .multiselect__select,
+      {{ loginPreviewScope }} .multiselect .multiselect__select::before,
       <!-- apply theme to the telephone input element -->
-      <template v-if="mock">.fr-theme-preview.login</template> .iti .iti__country-container .iti__selected-country .iti__selected-country-primary,
-      <template v-if="mock">.fr-theme-preview.login</template> .iti .iti__country-container .iti__selected-country .iti__selected-dial-code,
-      <template v-if="mock">.fr-theme-preview.login</template> .iti .iti__country-container .iti__search-input {
+      {{ loginPreviewScope }} .iti .iti__country-container .iti__selected-country .iti__selected-country-primary,
+      {{ loginPreviewScope }} .iti .iti__country-container .iti__selected-country .iti__selected-dial-code,
+      {{ loginPreviewScope }} .iti .iti__country-container .iti__search-input {
         background-color: {{ theme.journeyInputBackgroundColor || '#ffffff' }} !important;
         border-color: {{ theme.journeyInputBorderColor || '#c0c9d5' }} !important;
         color: {{ theme.journeyInputTextColor || '#23282e' }} !important;
       }
 
-      <template v-if="mock">.fr-theme-preview.login</template> input:-webkit-autofill,
-      <template v-if="mock">.fr-theme-preview.login</template> input:-webkit-autofill:focus,
-      <template v-if="mock">.fr-theme-preview.login</template> input:-webkit-autofill:hover,
-      <template v-if="mock">.fr-theme-preview.login</template> input:-webkit-autofill:active {
+      {{ loginPreviewScope }} input:-webkit-autofill,
+      {{ loginPreviewScope }} input:-webkit-autofill:focus,
+      {{ loginPreviewScope }} input:-webkit-autofill:hover,
+      {{ loginPreviewScope }} input:-webkit-autofill:active {
         -webkit-box-shadow: 0 0 0px 1000px {{ theme.journeyInputBackgroundColor || '#ffffff' }} inset !important;
         box-shadow: 0 0 0px 1000px {{ theme.journeyInputBackgroundColor || '#ffffff' }} inset !important;
         -webkit-text-fill-color: {{ theme.journeyInputTextColor || '#23282e' }} !important;
       }
 
-      <template v-if="mock">.fr-theme-preview.login</template> .iti__country.iti__highlight {
+      {{ loginPreviewScope }} .iti__country.iti__highlight {
         background-color: {{ theme.journeyInputSelectHoverColor || '#f6f8fa' }} !important;
       }
 
-      <template v-if="mock">.fr-theme-preview.login</template> .iti__country[aria-selected="true"] {
+      {{ loginPreviewScope }} .iti__country[aria-selected="true"] {
         background-color: {{ theme.journeyInputSelectColor || '#e4f4fd' }} !important;
       }
 
-      <template v-if="mock">.fr-theme-preview.login</template> .iti .iti__country-container .iti__selected-country .iti__arrow::after {
+      {{ loginPreviewScope }} .iti .iti__country-container .iti__selected-country .iti__arrow::after {
         color: {{ theme.journeyInputLabelColor || '#5e6d82' }} !important;
       }
-      <template v-if="mock">.fr-theme-preview.login</template> .iti__search-icon-svg {
+      {{ loginPreviewScope }} .iti__search-icon-svg {
         stroke: {{ theme.journeyInputLabelColor || '#5e6d82' }} !important;
       }
 
-      <template v-if="newMultiselectEnabled">
-      <template v-if="mock">.fr-theme-preview</template> .form-control:focus-within .multiselect,
-      <template v-if="mock">.fr-theme-preview</template> .form-control:focus .multiselect,
-      <template v-if="mock">.fr-theme-preview</template> .form-control:focus-within .multiselect__tags,
-      <template v-if="mock">.fr-theme-preview</template> .form-control .multiselect:focus .multiselect__tags {
-        -webkit-box-shadow: 0 0 0 0.0625rem {{ journeyInputFocusBorderColor }} !important;
-        box-shadow: 0 0 0 0.0625rem {{ journeyInputFocusBorderColor }} !important;
-        outline: 0 none;
-      }
-      </template>
-
-      <template v-if="mock">.fr-theme-preview.login</template> .multiselect .multiselect__element,
-      <template v-if="mock">.fr-theme-preview.login</template> .iti__country {
+      {{ loginPreviewScope }} .multiselect .multiselect__element,
+      {{ loginPreviewScope }} .iti__country {
         background-color: {{ theme.journeyInputBackgroundColor || '#ffffff' }} !important;
         color: {{ theme.journeyInputTextColor || '#23282e' }} !important;
       }
 
-      <template v-if="mock">.fr-theme-preview.login</template> .multiselect .multiselect__content-wrapper {
+      {{ loginPreviewScope }} .multiselect .multiselect__content-wrapper {
         border-color: {{ theme.journeyInputBorderColor || '#c0c9d5' }} !important;
       }
 
-      <template v-if="mock">.fr-theme-preview.login</template> .multiselect .multiselect__option--highlight {
+      {{ loginPreviewScope }} .multiselect .multiselect__option--highlight {
         background-color: {{ theme.journeyInputSelectHoverColor || '#f6f8fa' }} !important;
       }
 
-      <template v-if="mock">.fr-theme-preview.login</template> .multiselect .multiselect__option--selected {
+      {{ loginPreviewScope }} .multiselect .multiselect__option--selected {
         background-color: {{ theme.journeyInputSelectColor || '#e4f4fd' }} !important;
       }
 
       <!-- Styling for buttons within form label group inputs -->
       .form-label-group button span,
       .multiselect__placeholder,
-      <template v-if="mock">.fr-theme-preview.login</template> .multiselect__single {
+      {{ loginPreviewScope }} .multiselect__single {
         color: {{ theme.journeyInputTextColor || '#23282e' }} !important;
       }
 
-      <template v-if="mock">.fr-theme-preview.login</template> .form-label-group .form-label-group-input .white-label-background ~ label {
+      {{ loginPreviewScope }} .form-label-group .form-label-group-input .white-label-background ~ label {
         background-color: {{ theme.journeyInputBackgroundColor || '#ffffff' }} !important;
       }
 
-      <template v-if="mock">.fr-theme-preview.login</template> .form-label-group label {
+      {{ loginPreviewScope }} .form-label-group label {
         color: {{ theme.journeyInputLabelColor || '#5e6d82' }} !important;
       }
 
@@ -393,13 +377,13 @@ of the MIT license. See the LICENSE file for details. -->
         color: {{ theme.profileMenuHoverTextColor }} !important;
       }
 
-      #app <template v-if="mock">.fr-theme-preview.enduser</template> .router-link-active {
+      #app {{ enduserPreviewScope }} .router-link-active {
         background-color: {{ theme.profileMenuHighlightColor }};
         color: {{ theme.profileMenuTextHighlightColor }} !important;
         border-left-color: {{ theme.primaryColor }};
       }
 
-      #app <template v-if="mock">.fr-theme-preview.enduser</template> .router-link-active:hover {
+      #app {{ enduserPreviewScope }} .router-link-active:hover {
         background-color: {{ theme.profileMenuHoverColor }};
         color: {{ theme.profileMenuHoverTextColor }};
       }
@@ -417,7 +401,7 @@ of the MIT license. See the LICENSE file for details. -->
         height: {{ theme.logoProfileHeight || theme.logoHeight || 24 }}px;
       }
 
-      <template v-if="mock">.fr-theme-preview.enduser</template> .fr-sidebar-nav {
+      {{ enduserPreviewScope }} .fr-sidebar-nav {
         background-color: {{ theme.accountNavigationBackgroundColor || '#ffffff' }};
       }
 
@@ -425,11 +409,11 @@ of the MIT license. See the LICENSE file for details. -->
         border-top-color: {{ theme.accountNavigationToggleBorderColor || '#e7eef4' }} !important;
       }
 
-      #app <template v-if="mock">.fr-theme-preview.enduser</template> .card:not(.form-section),
-      <template v-if="mock">.fr-theme-preview.enduser</template> .modal-content,
-      <template v-if="mock">.fr-theme-preview.enduser</template> .modal-content .card,
-      #app <template v-if="mock">.fr-theme-preview.enduser</template> .dropdown-menu,
-      #app <template v-if="mock">.fr-theme-preview.enduser</template> .menu {
+      #app {{ enduserPreviewScope }} .card:not(.form-section),
+      {{ enduserPreviewScope }} .modal-content,
+      {{ enduserPreviewScope }} .modal-content .card,
+      #app {{ enduserPreviewScope }} .dropdown-menu,
+      #app {{ enduserPreviewScope }} .menu {
         background-color: {{ theme.accountCardBackgroundColor || '#ffffff' }} !important;
         border: 1px solid {{ theme.accountCardOuterBorderColor || '#e7eef4' }} !important;
         color: {{ theme.accountCardTextColor || '#5e6d82' }} !important;
@@ -460,7 +444,7 @@ of the MIT license. See the LICENSE file for details. -->
       #app .card h5,
       #app .card .h5,
       #app .card .table.b-table > thead > tr,
-      <template v-if="mock">.fr-theme-preview.enduser</template> .modal-header h2 {
+      {{ enduserPreviewScope }} .modal-header h2 {
         color: {{ theme.accountCardHeaderColor || '#23282e' }} !important;
       }
       #app .card .card-header {
@@ -468,13 +452,13 @@ of the MIT license. See the LICENSE file for details. -->
       }
 
       #app .card .card-header,
-      #app <template v-if="mock">.fr-theme-preview.enduser</template> .card .card-footer,
+      #app {{ enduserPreviewScope }} .card .card-footer,
       #app .card .border-bottom,
       #app .card .border-top,
       #app .card .table td,
       #app .card .tabs .col-auto,
-      <template v-if="mock">.fr-theme-preview.enduser</template> .modal-content header,
-      <template v-if="mock">.fr-theme-preview.enduser</template> .modal-content footer {
+      {{ enduserPreviewScope }} .modal-content header,
+      {{ enduserPreviewScope }} .modal-content footer {
         border-color: {{ theme.accountCardInnerBorderColor || '#e7eef4' }} !important;
       }
 
@@ -485,50 +469,50 @@ of the MIT license. See the LICENSE file for details. -->
       #app .card input,
       #app .card .form-label-group .form-label-group-input input,
       #app .card .form-label-group .form-label-group-input .form-control,
-      <template v-if="mock">.fr-theme-preview.enduser</template> .iti__country,
-      <template v-if="mock">.fr-theme-preview.enduser</template> .iti .iti__country-container .iti__selected-country .iti__selected-dial-code,
-      <template v-if="mock">.fr-theme-preview.enduser</template> .iti .iti__country-container .iti__selected-country .iti__selected-country-primary,
-      <template v-if="mock">.fr-theme-preview.enduser</template> .iti .iti__country-container .iti__search-input,
-      <template v-if="mock">.fr-theme-preview.enduser</template> .form-label-group .form-label-group-input .multiselect .multiselect__element,
-      <template v-if="mock">.fr-theme-preview.enduser</template> .modal-content input,
-      <template v-if="mock">.fr-theme-preview.enduser</template> .modal-content .form-control,
+      {{ enduserPreviewScope }} .iti__country,
+      {{ enduserPreviewScope }} .iti .iti__country-container .iti__selected-country .iti__selected-dial-code,
+      {{ enduserPreviewScope }} .iti .iti__country-container .iti__selected-country .iti__selected-country-primary,
+      {{ enduserPreviewScope }} .iti .iti__country-container .iti__search-input,
+      {{ enduserPreviewScope }} .form-label-group .form-label-group-input .multiselect .multiselect__element,
+      {{ enduserPreviewScope }} .modal-content input,
+      {{ enduserPreviewScope }} .modal-content .form-control,
       .modal-content .form-control .dropdown-menu ,
-      <template v-if="mock">.fr-theme-preview.enduser</template> .modal-content .b-dropdown .dropdown-menu {
+      {{ enduserPreviewScope }} .modal-content .b-dropdown .dropdown-menu {
         background-color: {{ theme.accountCardInputBackgroundColor || '#ffffff' }} !important;
         border-color: {{ theme.accountCardInputBorderColor || '#c0c9d5' }};
         color: {{ theme.accountCardInputTextColor || '#23282e' }} !important;
       }
 
-      <template v-if="mock">.fr-theme-preview.enduser</template> .form-label-group .form-label-group-input .multiselect .multiselect__option--highlight {
+      {{ enduserPreviewScope }} .form-label-group .form-label-group-input .multiselect .multiselect__option--highlight {
         background-color: {{ theme.accountCardInputSelectHoverColor || '#f6f8fa' }} !important;
         outline-offset: -2px;
         outline: 2px solid {{ buttonFocusBorderColor }};
       }
 
-      <template v-if="mock">.fr-theme-preview.enduser</template> .form-label-group .form-label-group-input .multiselect .multiselect__option--selected,
-      <template v-if="mock">.fr-theme-preview.enduser</template> .form-label-group .form-label-group-input .multiselect .multiselect__tag {
+      {{ enduserPreviewScope }} .form-label-group .form-label-group-input .multiselect .multiselect__option--selected,
+      {{ enduserPreviewScope }} .form-label-group .form-label-group-input .multiselect .multiselect__tag {
         background-color: {{ theme.accountCardInputSelectColor || '#e4f4fd' }} !important;
       }
 
-      <template v-if="mock">.fr-theme-preview.enduser</template> .form-label-group .form-label-group-input .multiselect .multiselect__option--selected .text-dark,
-      <template v-if="mock">.fr-theme-preview.enduser</template> .form-label-group .form-label-group-input .multiselect .multiselect__tag .text-dark,
-      <template v-if="mock">.fr-theme-preview.enduser</template> .form-label-group .form-label-group-input .multiselect .multiselect__tag .multiselect__tag-icon::after {
+      {{ enduserPreviewScope }} .form-label-group .form-label-group-input .multiselect .multiselect__option--selected .text-dark,
+      {{ enduserPreviewScope }} .form-label-group .form-label-group-input .multiselect .multiselect__tag .text-dark,
+      {{ enduserPreviewScope }} .form-label-group .form-label-group-input .multiselect .multiselect__tag .multiselect__tag-icon::after {
         color: {{ theme.accountCardInputTextColor || '#23282e' }} !important;
       }
 
-      <template v-if="mock">.fr-theme-preview.enduser</template> .iti__country.iti__highlight {
+      {{ enduserPreviewScope }} .iti__country.iti__highlight {
         background-color: {{ theme.accountCardInputSelectHoverColor || '#f6f8fa' }} !important;
       }
 
-      <template v-if="mock">.fr-theme-preview.enduser</template> .iti__country[aria-selected="true"] {
+      {{ enduserPreviewScope }} .iti__country[aria-selected="true"] {
         background-color: {{ theme.accountCardInputSelectColor || '#e4f4fd' }} !important;
       }
 
-      <template v-if="mock">.fr-theme-preview.enduser</template> .iti .iti__country-container .iti__selected-country .iti__arrow::after {
+      {{ enduserPreviewScope }} .iti .iti__country-container .iti__selected-country .iti__arrow::after {
         color: {{ theme.accountCardInputLabelColor || '#5e6d82' }} !important;
       }
 
-      <template v-if="mock">.fr-theme-preview.enduser</template> .iti__search-icon-svg {
+      {{ enduserPreviewScope }} .iti__search-icon-svg {
         stroke: {{ theme.accountCardInputLabelColor || '#5e6d82' }} !important;
       }
 
@@ -542,15 +526,15 @@ of the MIT license. See the LICENSE file for details. -->
       }
 
       #app .card .input-group-text,
-      <template v-if="mock">.fr-theme-preview.enduser</template> .form-label-group .form-label-group-input .multiselect .multiselect__select,
-      <template v-if="mock">.fr-theme-preview.enduser</template> .form-label-group .form-label-group-input .form-control {
+      {{ enduserPreviewScope }} .form-label-group .form-label-group-input .multiselect .multiselect__select,
+      {{ enduserPreviewScope }} .form-label-group .form-label-group-input .form-control {
         background-color: {{ theme.accountCardInputBackgroundColor || '#ffffff' }} !important;
         color: {{ theme.accountCardInputTextColor || '#23282e' }} !important;
       }
 
-      #app <template v-if="mock">.fr-theme-preview.enduser</template> .multiselect .multiselect__select::before,
-      #app <template v-if="mock">.fr-theme-preview.enduser</template> .multiselect .multiselect__single,
-      #app <template v-if="mock">.fr-theme-preview.enduser</template> input::placeholder,
+      #app {{ enduserPreviewScope }} .multiselect .multiselect__select::before,
+      #app {{ enduserPreviewScope }} .multiselect .multiselect__single,
+      #app {{ enduserPreviewScope }} input::placeholder,
       .modal-content .multiselect .multiselect__input,
       .modal-content .multiselect .multiselect__input::placeholder,
       .modal-content label.form-control {
@@ -562,10 +546,10 @@ of the MIT license. See the LICENSE file for details. -->
         background-color: {{ theme.accountCardInputBackgroundColor || '#ffffff' }} !important;
       }
 
-      #app <template v-if="mock">.fr-theme-preview.enduser</template> .card label,
-      <template v-if="mock">.fr-theme-preview.enduser</template> .modal-content .fr-field label,
+      #app {{ enduserPreviewScope }} .card label,
+      {{ enduserPreviewScope }} .modal-content .fr-field label,
         .modal-content .form-control label .sr-only,
-      <template v-if="mock">.fr-theme-preview.enduser</template> .modal-content .form-label-group .form-label-group-input label,
+      {{ enduserPreviewScope }} .modal-content .form-label-group .form-label-group-input label,
       #app .card .input-group-text .text-muted,
       #app .card .fr-icon-input-holder .fr-icon,
       .form-label-group .material-icons-outlined,
@@ -584,8 +568,8 @@ of the MIT license. See the LICENSE file for details. -->
         background-color: {{ theme.accountTableRowHoverColor || '#f6f8fa' }} !important;
       }
 
-      #app <template v-if="mock">.fr-theme-preview.enduser</template> .dropdown-item:hover,
-      #app <template v-if="mock">.fr-theme-preview.enduser</template> .dropdown-item:focus {
+      #app {{ enduserPreviewScope }} .dropdown-item:hover,
+      #app {{ enduserPreviewScope }} .dropdown-item:focus {
         background-color: {{ theme.profileMenuHoverColor || '#e4f4fd' }};
         color: {{ theme.profileMenuHoverTextColor || '#181b20' }};
       }
@@ -600,17 +584,17 @@ of the MIT license. See the LICENSE file for details. -->
         color: {{ theme.profileMenuHoverTextColor || '#455469' }} !important;
       }
 
-      #app <template v-if="mock">.fr-theme-preview.enduser</template> .dropdown-item:hover .material-icons-outlined,
-      #app <template v-if="mock">.fr-theme-preview.enduser</template> .dropdown-item:focus .material-icons-outlined {
+      #app {{ enduserPreviewScope }} .dropdown-item:hover .material-icons-outlined,
+      #app {{ enduserPreviewScope }} .dropdown-item:focus .material-icons-outlined {
         color: {{ theme.profileMenuHoverTextColor || 'inherit' }} !important;
       }
       <!-- Styling for actions menu component -->
-      #app <template v-if="mock">.fr-theme-preview.enduser</template> .menu .dropdown-item:focus {
+      #app {{ enduserPreviewScope }} .menu .dropdown-item:focus {
         background-color: unset;
         color: #455469 !important;
       }
 
-      #app <template v-if="mock">.fr-theme-preview.enduser</template> .menu .dropdown-item:focus .material-icons-outlined {
+      #app {{ enduserPreviewScope }} .menu .dropdown-item:focus .material-icons-outlined {
         color: #455469 !important;
       }
 
@@ -631,8 +615,8 @@ of the MIT license. See the LICENSE file for details. -->
         color: {{ theme.darkColor || '#23282e' }};
       }
 
-      #app <template v-if="mock">.fr-theme-preview.enduser</template> .menu .dropdown-item:hover,
-      #app <template v-if="mock">.fr-theme-preview.enduser</template> .menu .dropdown-item:focus-visible {
+      #app {{ enduserPreviewScope }} .menu .dropdown-item:hover,
+      #app {{ enduserPreviewScope }} .menu .dropdown-item:focus-visible {
         background-color: {{ theme.profileMenuHoverColor || '#e4f4fd' }} !important;
         color: {{ theme.profileMenuHoverTextColor || '#181b20' }} !important;
       }
@@ -647,37 +631,37 @@ of the MIT license. See the LICENSE file for details. -->
         color: {{ theme.profileMenuHoverTextColor || '#455469' }} !important;
       }
 
-      #app <template v-if="mock">.fr-theme-preview.enduser</template> .menu .dropdown-item:hover .material-icons-outlined,
-      #app <template v-if="mock">.fr-theme-preview.enduser</template> .menu .dropdown-item:focus-visible .material-icons-outlined {
+      #app {{ enduserPreviewScope }} .menu .dropdown-item:hover .material-icons-outlined,
+      #app {{ enduserPreviewScope }} .menu .dropdown-item:focus-visible .material-icons-outlined {
         color: {{ theme.profileMenuHoverTextColor || 'inherit' }} !important;
       }
 
-      #app .fr-main-navbar<template v-if="mock">-mock</template> {
+      #app .fr-main-navbar{{ mockNavbarSuffix }} {
         background-color: {{ theme.topBarBackgroundColor || '#ffffff' }};
         border-bottom-color: {{ theme.topBarBorderColor || '#e7eef4' }};
       }
 
-      #app .fr-main-navbar<template v-if="mock">-mock</template> .material-icons-outlined,
-      #app .fr-main-navbar<template v-if="mock">-mock</template> .fr-back-link .h5,
-      #app .fr-main-navbar<template v-if="mock">-mock</template> .fr-dropdown-button-content div,
-      #app .fr-main-navbar<template v-if="mock">-mock</template> .dropdown-toggle::after {
+      #app .fr-main-navbar{{ mockNavbarSuffix }} .material-icons-outlined,
+      #app .fr-main-navbar{{ mockNavbarSuffix }} .fr-back-link .h5,
+      #app .fr-main-navbar{{ mockNavbarSuffix }} .fr-dropdown-button-content div,
+      #app .fr-main-navbar{{ mockNavbarSuffix }} .dropdown-toggle::after {
         color: {{ theme.topBarTextColor || '#324054' }} !important;
       }
 
-      #app .fr-main-navbar<template v-if="mock">-mock</template> .fr-dropdown-button-content h5 {
+      #app .fr-main-navbar{{ mockNavbarSuffix }} .fr-dropdown-button-content h5 {
         color: {{ theme.topBarHeaderColor || '#23282e' }} !important;
       }
 
-      <template v-if="mock">.fr-theme-preview.enduser</template> .card-input-element:checked + .card-input,
-      <template v-if="mock">.fr-theme-preview.enduser</template> .card-input-element + .card-input:hover {
+      {{ enduserPreviewScope }} .card-input-element:checked + .card-input,
+      {{ enduserPreviewScope }} .card-input-element + .card-input:hover {
         border-color: {{ theme.primaryColor }} !important;
       }
 
-      <template v-if="mock">.fr-theme-preview.enduser</template> .card-input-element:checked + .card-input::before {
+      {{ enduserPreviewScope }} .card-input-element:checked + .card-input::before {
         background-color: {{ theme.primaryColor }} !important;
       }
 
-      #app <template v-if="mock">.fr-theme-preview.enduser</template> .nav-tabs .nav-item .nav-link.active {
+      #app {{ enduserPreviewScope }} .nav-tabs .nav-item .nav-link.active {
         border-bottom-color: {{ theme.primaryColor }};
         color: {{ theme.primaryColor }};
       }
@@ -749,7 +733,7 @@ of the MIT license. See the LICENSE file for details. -->
         box-shadow: 0 0 0 2px {{ buttonFocusBorderColor }} !important;
       }
 
-      #app <template v-if="mock">.fr-theme-preview.enduser</template> .card-footer > span {
+      #app {{ enduserPreviewScope }} .card-footer > span {
         color: {{ theme.linkColor }};
       }
 
@@ -773,14 +757,14 @@ of the MIT license. See the LICENSE file for details. -->
          * .uneditable-input
       -->
       textarea:focus,
-      <template v-if="mock">.fr-theme-preview</template> input:focus:not(.multiselect__input, .fr-tag-input),
-      <template v-if="mock">.fr-theme-preview</template> input[type]:focus:not(.multiselect__input),
+      {{ previewScope }} input:focus:not(.multiselect__input, .fr-tag-input),
+      {{ previewScope }} input[type]:focus:not(.multiselect__input),
       .uneditable-input:focus,
-      <template v-if="mock">.fr-theme-preview</template> .form-control:focus-within .multiselect,
-      <template v-if="mock">.fr-theme-preview</template> .form-control:focus .multiselect,
-      <template v-if="mock">.fr-theme-preview</template> .form-control:focus-within .multiselect__tags,
-      <template v-if="mock">.fr-theme-preview</template> .form-control .multiselect:focus .multiselect__tags,
-      <template v-if="mock">.fr-theme-preview</template> .fr-search-input-holder .input-group:focus-within {
+      {{ previewScope }} .form-control:focus-within .multiselect,
+      {{ previewScope }} .form-control:focus .multiselect,
+      {{ previewScope }} .form-control:focus-within .multiselect__tags,
+      {{ previewScope }} .form-control .multiselect:focus .multiselect__tags,
+      {{ previewScope }} .fr-search-input-holder .input-group:focus-within {
         border-color: {{ accountCardInputFocusBorderColor }} !important;
         -webkit-box-shadow: 0 0 0 0.0625rem {{ accountCardInputFocusBorderColor }} !important;
         box-shadow: 0 0 0 0.0625rem {{ accountCardInputFocusBorderColor }} !important;
@@ -934,6 +918,48 @@ export default {
     };
   },
   computed: {
+    /**
+     * Scope prefix for global styles when previewing a theme in the Hosted Pages editor.
+     * Interpolated rather than using <template v-if> so a false condition cannot
+     * render an HTML comment inside the injected <style> element.
+     */
+    previewScope() {
+      return this.mock ? '.fr-theme-preview' : '';
+    },
+    loginPreviewScope() {
+      return this.mock ? '.fr-theme-preview.login' : '';
+    },
+    enduserPreviewScope() {
+      return this.mock ? '.fr-theme-preview.enduser' : '';
+    },
+    /**
+     * Suffix appended to the main navbar selector when previewing a theme, since
+     * the mocked navbar carries a "-mock" modifier class instead of the preview wrapper.
+     */
+    mockNavbarSuffix() {
+      return this.mock ? '-mock' : '';
+    },
+    /**
+     * Theme editor previews render without app-level stylesheets, so !important is
+     * only needed there to win the cascade.
+     */
+    previewImportantSuffix() {
+      return this.mock ? ' !important' : '';
+    },
+    /**
+     * Full rule for the pressed/active button state, empty unless the theme defines
+     * brandSelectedColor. Kept out of the template so an unset condition cannot
+     * render a comment into the injected style element.
+     */
+    brandSelectedColorRule() {
+      if (!this.theme.brandSelectedColor) {
+        return '';
+      }
+      return `${this.previewScope} .btn-primary.active {
+        background-color: ${this.theme.brandSelectedColor} !important;
+        border-color: ${this.theme.brandSelectedColor} !important;
+      }`;
+    },
     backgroundImageUrl() {
       return rewriteThemeCdnUrl(this.theme.backgroundImage);
     },
