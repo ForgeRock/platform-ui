@@ -5,7 +5,7 @@
  * of the MIT license. See the LICENSE file for details.
  */
 
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import ValidatedCreatePasswordCallback from './index';
 
 const mockNext = jest.fn();
@@ -126,6 +126,7 @@ describe('ValidatedCreatePasswordCallback', () => {
 
     const input = wrapper.find('input[name="Password"]');
     await input.trigger('blur');
+    await flushPromises();
 
     expect(input.attributes('aria-invalid')).toBe('true');
   });
@@ -151,6 +152,7 @@ describe('ValidatedCreatePasswordCallback', () => {
 
     const input = wrapper.find('input[name="Password"]');
     await input.trigger('blur');
+    await flushPromises();
 
     expect(input.attributes('aria-invalid')).toBe('true');
 
@@ -542,80 +544,289 @@ describe('ValidatedCreatePasswordCallback', () => {
 
   it('next-step-callback promise should resolve only after validation is fully complete with updated authId', async () => {
     jest.useFakeTimers();
-    // Setup a controlled promise for the SDK call so we can decide when it "finishes"
-    let resolveNext;
-    const nextPromise = new Promise((resolve) => {
-      resolveNext = resolve;
+    try {
+      let resolveNext;
+      const nextPromise = new Promise((resolve) => {
+        resolveNext = resolve;
+      });
+
+      const step = {
+        payload: {
+          authId: 'old-auth-id',
+        },
+        getCallbackOfType: () => ({
+          getFailedPolicies: () => ([]),
+          setInputValue: () => ({}),
+          getPolicies: () => ({ policies: [] }),
+        }),
+      };
+
+      // Mock the SDK with our controlled promise
+      mockNext.mockImplementation(() => nextPromise.then(() => ({
+        getCallbackOfType: () => ({
+          getFailedPolicies: () => ([]),
+          setInputValue: () => ({}),
+          getPolicies: () => ({ policies: [] }),
+        }),
+        payload: {
+          authId: 'new-auth-id',
+        },
+      })));
+
+      wrapper = mountComponent({
+        callback: {
+          getPrompt: () => 'Password',
+          setValidateOnly: jest.fn(),
+          setPassword: jest.fn(),
+          getPolicies: () => ({ policies: [{ policyRequirements: ['MIN_LENGTH'] }] }),
+          getFailedPolicies: () => [],
+        },
+        step,
+        realm: 'alpha',
+      });
+
+      // Trigger a password validation; the SDK call stays pending.
+      wrapper.vm.updateCallback('newPassword123');
+      wrapper.vm.debounceValidatePassword.flush();
+      expect(wrapper.vm.isValidating).toBe(true);
+
+      // Capture the gatekeeper callback Login/index.vue calls on Next.
+      const nextStepEvent = wrapper.emitted('next-step-callback');
+      const nextStepCallback = nextStepEvent[0][0];
+
+      let resolved = false;
+      nextStepCallback().then(() => {
+        resolved = true;
+      });
+
+      // Validation still in flight — must not resolve.
+      jest.advanceTimersByTime(100);
+      await Promise.resolve(); // flush microtasks
+      expect(resolved).toBe(false);
+      expect(step.payload.authId).toBe('old-auth-id');
+
+      resolveNext();
+
+      await jest.runAllTimersAsync();
+
+      expect(resolved).toBe(true);
+      expect(step.payload.authId).toBe('new-auth-id');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+  describe('node-supplied policies (prop default: trust node output)', () => {
+    function mountWithNodePolicies(policies) {
+      return mountComponent({
+        callback: {
+          getPrompt: () => 'Password',
+          setValidateOnly: jest.fn(),
+          setPassword: jest.fn(),
+          getPolicies: () => ({ policies }),
+          getFailedPolicies: () => [],
+        },
+        step: buildStepProp(),
+        realm: 'alpha',
+      });
+    }
+
+    it('renders policies without probing AM and flags the panel as ready', async () => {
+      const w = mountWithNodePolicies([{ policyRequirements: ['MIN_LENGTH'], params: { minLength: 8 } }]);
+      await w.vm.$nextTick();
+
+      expect(mockNext).not.toHaveBeenCalled();
+      expect(w.vm.policies).toHaveLength(1);
+      expect(w.attributes('data-policy-ready')).toBe('true');
     });
 
-    const step = {
-      payload: {
-        authId: 'old-auth-id',
-      },
-      getCallbackOfType: () => ({
-        getFailedPolicies: () => ([]),
-        setInputValue: () => ({}),
-        getPolicies: () => ({ policies: [] }),
-      }),
-    };
+    it('probes once (two POSTs) when the node declares only metadata policies (default Registration shape)', async () => {
+      jest.useFakeTimers();
+      try {
+        mockNext.mockImplementation(() => Promise.resolve(buildProbeResponse(() => [
+          '{ "policyRequirement": "MIN_LENGTH", "params": { "minLength": 8 } }',
+        ])));
+        const w = mountComponent({
+          callback: {
+            getPrompt: () => 'Password',
+            setValidateOnly: jest.fn(),
+            setPassword: jest.fn(),
+            // Default Registration journeys declare only metadata the panel cannot render.
+            getPolicies: () => ({ policies: [{ policyRequirements: ['VALID_TYPE'] }] }),
+            getFailedPolicies: () => [],
+          },
+          step: buildStepProp(),
+          realm: 'alpha',
+        });
+        await w.vm.$nextTick();
 
-    // Mock the SDK to return our controlled promise
-    mockNext.mockImplementation(() => nextPromise.then(() => ({
-      getCallbackOfType: () => ({
-        getFailedPolicies: () => ([]),
-        setInputValue: () => ({}),
-        getPolicies: () => ({ policies: [] }),
-      }),
-      payload: {
-        authId: 'new-auth-id',
-      },
-    })));
-
-    wrapper = mountComponent({
-      callback: {
-        getPrompt: () => 'Password',
-        setValidateOnly: jest.fn(),
-        setPassword: jest.fn(),
-        getPolicies: () => ({ policies: [{ policyRequirements: ['MIN_LENGTH'] }] }),
-        getFailedPolicies: () => [],
-      },
-      step,
-      realm: 'alpha',
+        // Empty-after-filter panel triggers the discovery fallback.
+        await jest.runAllTimersAsync();
+        expect(mockNext).toHaveBeenCalledTimes(2);
+        expect(w.vm.policies).toHaveLength(1);
+        expect(w.attributes('data-policy-ready')).toBe('true');
+      } finally {
+        jest.useRealTimers();
+      }
     });
 
-    // Trigger a password validation. This starts an asynchronous background request.
-    wrapper.vm.updateCallback('newPassword123');
-    wrapper.vm.debounceValidatePassword.flush();
-    expect(wrapper.vm.isValidating).toBe(true);
+    it('next-step-callback still resolves when every node policy is filtered out of the panel', async () => {
+      mockNext.mockResolvedValue({
+        getCallbackOfType: () => ({ getFailedPolicies: () => [], setInputValue: () => {} }),
+        payload: { authId: 'new-auth-id' },
+      });
+      const w = mountWithNodePolicies([{ policyRequirements: ['REQUIRED'] }]);
+      const nextStepCallback = w.emitted('next-step-callback')[0][0];
 
-    // Capture the "Gatekeeper" callback that Login/index.vue uses to wait for us.
-    const nextStepEvent = wrapper.emitted('next-step-callback');
-    const nextStepCallback = nextStepEvent[0][0];
-
-    // Simulate Login/index.vue calling this gatekeeper.
-    // It should return a promise that stays pending.
-    let resolved = false;
-    nextStepCallback().then(() => {
-      resolved = true;
+      await expect(nextStepCallback()).resolves.toBeUndefined();
     });
 
-    // Advance timers but the SDK call is still pending
-    jest.advanceTimersByTime(100);
-    await Promise.resolve(); // flush microtasks
-    expect(resolved).toBe(false);
-    expect(step.payload.authId).toBe('old-auth-id');
+    it('preserves server-reported failures on a failed-submit re-render and flags the panel as ready', async () => {
+      const w = mountComponent({
+        callback: {
+          getPrompt: () => 'Password',
+          setValidateOnly: jest.fn(),
+          setPassword: jest.fn(),
+          getPolicies: () => ({ policies: [{ policyRequirements: ['MIN_LENGTH'], params: { minLength: 8 } }] }),
+          getFailedPolicies: () => [{ policyRequirement: 'HISTORY', params: { 'history-count': 5 } }],
+        },
+        step: buildStepProp(),
+        realm: 'alpha',
+      });
+      await w.vm.$nextTick();
 
-    // Finally resolve the SDK call (simulating a successful network response).
-    resolveNext();
+      expect(mockNext).not.toHaveBeenCalled();
+      expect(w.vm.failuresForField).toContain('common.policyValidationMessages.HISTORY');
+      expect(w.attributes('data-policy-ready')).toBe('true');
+    });
+  });
 
-    // Run all pending timers and their associated microtasks (promises)
-    // until the recursion terminates naturally.
-    await jest.runAllTimersAsync();
+  describe('probe-driven policy discovery (production path)', () => {
+    it('holds next-step-callback until both probes have finished', async () => {
+      jest.useFakeTimers();
+      try {
+        let resolveFirstProbe;
+        mockNext
+          .mockImplementationOnce(() => new Promise((resolve) => { resolveFirstProbe = resolve; }))
+          .mockImplementation(() => Promise.resolve(buildProbeResponse(() => [])));
 
-    // Verify that the gatekeeper promise has finally resolved and the authId
-    // on the step object has been updated via direct mutation.
-    expect(resolved).toBe(true);
-    expect(step.payload.authId).toBe('new-auth-id');
-    jest.useRealTimers();
+        wrapper = mountComponent({
+          callback: {
+            getPrompt: () => 'Password',
+            setValidateOnly: jest.fn(),
+            setPassword: jest.fn(),
+            getPolicies: () => ({ policies: [] }),
+            getFailedPolicies: () => [],
+          },
+          overrideInitialPolicies: true,
+          step: buildStepProp(),
+          realm: 'alpha',
+        });
+        expect(wrapper.attributes('data-policy-ready')).toBeUndefined();
+
+        let resolved = false;
+        wrapper.emitted('next-step-callback')[0][0]().then(() => { resolved = true; });
+        await jest.advanceTimersByTimeAsync(200);
+        expect(resolved).toBe(false);
+
+        resolveFirstProbe(buildProbeResponse(() => []));
+        await jest.runAllTimersAsync();
+        expect(resolved).toBe(true);
+        expect(wrapper.attributes('data-policy-ready')).toBe('true');
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it('releases next-step-callback when a probe fails', async () => {
+      jest.useFakeTimers();
+      try {
+        mockNext.mockImplementation(() => Promise.reject(new Error('network')));
+
+        wrapper = mountComponent({
+          callback: {
+            getPrompt: () => 'Password',
+            setValidateOnly: jest.fn(),
+            setPassword: jest.fn(),
+            getPolicies: () => ({ policies: [] }),
+            getFailedPolicies: () => [],
+          },
+          overrideInitialPolicies: true,
+          step: buildStepProp(),
+          realm: 'alpha',
+        });
+
+        let resolved = false;
+        wrapper.emitted('next-step-callback')[0][0]().then(() => { resolved = true; });
+        await jest.runAllTimersAsync();
+        expect(resolved).toBe(true);
+        // Probe failure degrades to an empty checklist but still reveals the page.
+        expect(wrapper.attributes('data-policy-ready')).toBe('true');
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it('keeps the probe 1 chained authId when probe 2 fails, so the submit is not stale', async () => {
+      const step = buildStepProp();
+      mockNext
+        .mockResolvedValueOnce({
+          getCallbackOfType: () => ({ getFailedPolicies: () => [], setInputValue: () => {} }),
+          payload: { authId: 'chained-auth-id-1' },
+        })
+        .mockRejectedValueOnce(new Error('probe 2 failed'));
+
+      wrapper = mountComponent({
+        callback: {
+          getPrompt: () => 'Password',
+          setValidateOnly: jest.fn(),
+          setPassword: jest.fn(),
+          getPolicies: () => ({ policies: [] }),
+          getFailedPolicies: () => [],
+        },
+        overrideInitialPolicies: true,
+        step,
+        realm: 'alpha',
+      });
+      await flushPromises();
+      await flushPromises();
+
+      // The spent authId must be replaced by the chained one issued by probe 1.
+      expect(step.payload.authId).toBe('chained-auth-id-1');
+      const updateEvents = wrapper.emitted('update-auth-id');
+      expect(updateEvents[updateEvents.length - 1][0]).toBe('chained-auth-id-1');
+      // Page is still revealed despite the probe 2 failure.
+      expect(wrapper.attributes('data-policy-ready')).toBe('true');
+    });
+
+    it('preserves server-reported failures on a failed-submit re-render with overrideInitialPolicies', async () => {
+      jest.useFakeTimers();
+      try {
+        mockNext.mockImplementation(() => Promise.resolve(buildProbeResponse(() => [
+          '{ "policyRequirement": "MIN_LENGTH", "params": { "minLength": 8 } }',
+        ])));
+
+        wrapper = mountComponent({
+          callback: {
+            getPrompt: () => 'Password',
+            setValidateOnly: jest.fn(),
+            setPassword: jest.fn(),
+            getPolicies: () => ({ policies: [] }),
+            getFailedPolicies: () => [{ policyRequirement: 'HISTORY', params: { 'history-count': 5 } }],
+          },
+          overrideInitialPolicies: true,
+          step: buildStepProp(),
+          realm: 'alpha',
+        });
+        await jest.runAllTimersAsync();
+
+        // Real HISTORY failure must survive; synthetic probe failure must not replace it.
+        expect(mockNext).toHaveBeenCalled();
+        expect(wrapper.vm.failuresForField).toContain('common.policyValidationMessages.HISTORY');
+        expect(wrapper.vm.failuresForField).not.toContain('common.policyValidationMessages.MIN_LENGTH');
+        expect(wrapper.attributes('data-policy-ready')).toBe('true');
+      } finally {
+        jest.useRealTimers();
+      }
+    });
   });
 });

@@ -14,6 +14,7 @@ import RequiredInputsSteps from '../steps/enduser/RequiredInputsSteps';
 import SocialLoginSteps from '../steps/login/SocialLoginSteps';
 import TermsAndConditionsSteps from '../steps/login/TermsAndConditionsSteps';
 import EmailSuspendSteps from '../steps/login/EmailSuspendSteps';
+import ConfirmationCallbackSubmissionSteps from '../steps/login/ConfirmationCallbackSubmissionSteps';
 import DeviceProfileSteps from '../steps/login/DeviceProfileSteps';
 
 export default {
@@ -25,6 +26,7 @@ export default {
   socialLogin: SocialLoginSteps,
   termsAndConditionsJourney: TermsAndConditionsSteps,
   emailSuspendJourney: EmailSuspendSteps,
+  confirmationCallbackSubmission: ConfirmationCallbackSubmissionSteps,
   deviceProfile: DeviceProfileSteps,
   commonLogin: CommonLoginSteps,
 };

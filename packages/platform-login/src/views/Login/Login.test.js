@@ -2148,6 +2148,117 @@ describe('Login.vue', () => {
       expect(wrapper.vm.loginFailure).toBe(false);
     });
   });
+
+  describe('backendScriptsHandler', () => {
+    function buildConfirmation(defaultOption = 1) {
+      return {
+        getDefaultOption: jest.fn(() => defaultOption),
+        getOptions: jest.fn(() => ['Back', 'Next']),
+        setInputValue: jest.fn(),
+      };
+    }
+
+    function prepareHandler({ confirmationCallbacks = [], hiddenRefs = [] } = {}) {
+      const nextStep = jest.spyOn(wrapper.vm, 'nextStep').mockImplementation(() => {});
+      wrapper.vm.hiddenValueCallbacksRefs = hiddenRefs;
+      wrapper.vm.step = {
+        getCallbacksOfType: jest.fn((type) => {
+          if (type === wrapper.vm.FrCallbackType.ConfirmationCallback) return confirmationCallbacks;
+          return [];
+        }),
+      };
+      return { nextStep };
+    }
+
+    it('syncs hidden values, applies the valid default, then submits on native activation', () => {
+      const order = [];
+      const confirmation = buildConfirmation();
+      confirmation.setInputValue.mockImplementation(() => { order.push('default'); });
+      const hiddenCallback = {
+        setInputValue: jest.fn(() => { order.push('hidden'); }),
+      };
+      const { nextStep } = prepareHandler({
+        confirmationCallbacks: [confirmation],
+        hiddenRefs: [{ ref: { value: 'updated-value' }, callback: hiddenCallback }],
+      });
+      nextStep.mockImplementation(() => { order.push('next'); });
+
+      wrapper.vm.backendScriptsHandler({ isTrusted: true });
+
+      expect(hiddenCallback.setInputValue).toHaveBeenCalledWith('updated-value');
+      expect(confirmation.setInputValue).toHaveBeenCalledWith(1);
+      expect(order).toEqual(['hidden', 'default', 'next']);
+    });
+
+    it.each([
+      ['no event', undefined],
+      ['an untrusted event', { isTrusted: false }],
+    ])('preserves the initial callback selection for %s', (description, event) => {
+      const confirmation = buildConfirmation();
+      const { nextStep } = prepareHandler({ confirmationCallbacks: [confirmation] });
+
+      wrapper.vm.backendScriptsHandler(event);
+
+      expect(confirmation.setInputValue).not.toHaveBeenCalled();
+      expect(nextStep).toHaveBeenCalledTimes(1);
+    });
+
+    it('applies an explicit zero default on native activation', () => {
+      const confirmation = buildConfirmation(0);
+      const { nextStep } = prepareHandler({ confirmationCallbacks: [confirmation] });
+
+      wrapper.vm.backendScriptsHandler({ isTrusted: true });
+
+      expect(confirmation.setInputValue).toHaveBeenCalledWith(0);
+      expect(nextStep).toHaveBeenCalledTimes(1);
+    });
+
+    it('uses the journey-client zero fallback when defaultOption is omitted', () => {
+      const step = rehydrateStep({
+        callbacks: [{
+          type: 'ConfirmationCallback',
+          input: [{ name: 'IDToken1', value: 0 }],
+          output: [
+            { name: 'options', value: ['Back', 'Next'] },
+            { name: 'prompt', value: '' },
+          ],
+        }],
+      });
+      const [confirmation] = step.callbacks;
+      const setInputValue = jest.spyOn(confirmation, 'setInputValue');
+      wrapper.vm.hiddenValueCallbacksRefs = [];
+      wrapper.vm.step = step;
+      const nextStep = jest.spyOn(wrapper.vm, 'nextStep').mockImplementation(() => {});
+
+      expect(confirmation.getDefaultOption()).toBe(0);
+      wrapper.vm.backendScriptsHandler({ isTrusted: true });
+
+      expect(setInputValue).toHaveBeenCalledWith(0);
+      expect(nextStep).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not throw or write a selection when getDefaultOption is unavailable', () => {
+      const confirmation = {
+        getOptions: () => ['Back', 'Next'],
+        setInputValue: jest.fn(),
+      };
+      const { nextStep } = prepareHandler({ confirmationCallbacks: [confirmation] });
+
+      expect(() => wrapper.vm.backendScriptsHandler({ isTrusted: true })).not.toThrow();
+      expect(confirmation.setInputValue).not.toHaveBeenCalled();
+      expect(nextStep).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([-1, 2, 99])('ignores invalid default option %i without blocking submission', (defaultOption) => {
+      const confirmation = buildConfirmation(defaultOption);
+      const { nextStep } = prepareHandler({ confirmationCallbacks: [confirmation] });
+
+      wrapper.vm.backendScriptsHandler({ isTrusted: true });
+
+      expect(confirmation.setInputValue).not.toHaveBeenCalled();
+      expect(nextStep).toHaveBeenCalledTimes(1);
+    });
+  });
 });
 
 describe('Component Test', () => {

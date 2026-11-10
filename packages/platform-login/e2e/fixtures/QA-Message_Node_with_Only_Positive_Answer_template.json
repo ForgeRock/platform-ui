@@ -1,0 +1,179 @@
+{
+  "meta": {
+    "treesSelectedForExport": [
+      "QA - Message Node with Only Positive Answer"
+    ],
+    "innerTreesIncluded": []
+  },
+  "trees": {
+    "QA - Message Node with Only Positive Answer": {
+      "tree": {
+        "_id": "QA - Message Node with Only Positive Answer",
+        "identityResource": "identity_resource",
+        "entryNodeId": "a1423400-0000-4000-8000-000000000001",
+        "innerTreeOnly": false,
+        "description": "Username input with a Message node that shows only its positive answer",
+        "mustRun": false,
+        "enabled": true,
+        "uiConfig": {
+          "categories": "[]"
+        },
+        "nodes": {
+          "a1423400-0000-4000-8000-000000000001": {
+            "connections": {
+              "a1423400-0000-4000-8000-000000000003-true": "a1423400-0000-4000-8000-000000000002",
+              "a1423400-0000-4000-8000-000000000003-false": "e301438c-0bd0-429c-ab0c-66126501069a"
+            },
+            "displayName": "Username and Message",
+            "nodeType": "PageNode",
+            "version": "3.0",
+            "x": 220,
+            "y": 100
+          },
+          "a1423400-0000-4000-8000-000000000002": {
+            "connections": {
+              "false": "e301438c-0bd0-429c-ab0c-66126501069a",
+              "true": "70e691a5-1e33-4ac3-a356-e7b6d60d92e0"
+            },
+            "displayName": "Positive outcome",
+            "nodeType": "MessageNode",
+            "version": "1.0",
+            "x": 520,
+            "y": 100
+          }
+        },
+        "staticNodes": {
+          "70e691a5-1e33-4ac3-a356-e7b6d60d92e0": {
+            "x": 780,
+            "y": 50
+          },
+          "e301438c-0bd0-429c-ab0c-66126501069a": {
+            "x": 780,
+            "y": 180
+          },
+          "startNode": {
+            "x": 50,
+            "y": 100
+          }
+        }
+      },
+      "nodes": {
+        "a1423400-0000-4000-8000-000000000001": {
+          "_id": "a1423400-0000-4000-8000-000000000001",
+          "nodes": [
+            {
+              "_id": "a1423400-0000-4000-8000-000000000004",
+              "nodeType": "ValidatedUsernameNode",
+              "nodeVersion": "2.0",
+              "displayName": "Platform Username"
+            },
+            {
+              "_id": "a1423400-0000-4000-8000-000000000003",
+              "nodeType": "MessageNode",
+              "nodeVersion": "1.0",
+              "displayName": "Only Positive Answer"
+            }
+          ],
+          "pageDescription": {},
+          "stage": "{\"ConfirmationCallback\":[{\"id\":\"a1423400-0000-4000-8000-000000000003\",\"showOnlyPositiveAnswer\":true}]}",
+          "pageHeader": {},
+          "_type": {
+            "_id": "PageNode",
+            "name": "Page Node",
+            "collection": true,
+            "version": "3.0"
+          },
+          "_outcomes": [
+            {
+              "id": "a1423400-0000-4000-8000-000000000003-true",
+              "displayName": "True"
+            },
+            {
+              "id": "a1423400-0000-4000-8000-000000000003-false",
+              "displayName": "False"
+            }
+          ]
+        },
+        "a1423400-0000-4000-8000-000000000002": {
+          "_id": "a1423400-0000-4000-8000-000000000002",
+          "messageYes": {},
+          "message": {
+            "en": "Positive Answer (Outcome - True)"
+          },
+          "messageNo": {},
+          "_type": {
+            "_id": "MessageNode",
+            "name": "Message Node",
+            "collection": true,
+            "version": "1.0"
+          },
+          "_outcomes": [
+            {
+              "id": "true",
+              "displayName": "True"
+            },
+            {
+              "id": "false",
+              "displayName": "False"
+            }
+          ]
+        }
+      },
+      "innerNodes": {
+        "a1423400-0000-4000-8000-000000000004": {
+          "_id": "a1423400-0000-4000-8000-000000000004",
+          "usernameAttribute": "userName",
+          "prepopulate": false,
+          "validateInput": false,
+          "autocompleteValues": [],
+          "_type": {
+            "_id": "ValidatedUsernameNode",
+            "name": "Platform Username",
+            "collection": true,
+            "version": "2.0"
+          },
+          "_outcomes": [
+            {
+              "id": "outcome",
+              "displayName": "Outcome"
+            }
+          ]
+        },
+        "a1423400-0000-4000-8000-000000000003": {
+          "_id": "a1423400-0000-4000-8000-000000000003",
+          "messageYes": {
+            "en": "Yes"
+          },
+          "message": {
+            "en": "Submit this form with Enter"
+          },
+          "messageNo": {
+            "en": "No"
+          },
+          "_type": {
+            "_id": "MessageNode",
+            "name": "Message Node",
+            "collection": true,
+            "version": "1.0"
+          },
+          "_outcomes": [
+            {
+              "id": "true",
+              "displayName": "True"
+            },
+            {
+              "id": "false",
+              "displayName": "False"
+            }
+          ]
+        }
+      },
+      "scripts": {},
+      "emailTemplates": {},
+      "socialIdentityProviders": {},
+      "themes": [],
+      "saml2Entities": {},
+      "circlesOfTrust": {}
+    }
+  }
+}

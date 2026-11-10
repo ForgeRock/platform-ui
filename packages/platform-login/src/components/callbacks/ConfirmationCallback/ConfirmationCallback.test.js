@@ -321,4 +321,60 @@ describe('ConfirmationCallback', () => {
       });
     });
   });
+  describe('default option compatibility', () => {
+    it('leaves an ordinary MessageNode callback input unchanged on mount', () => {
+      const setInputValue = jest.fn();
+      setup({
+        callback: {
+          getOptions: () => ['Proceed', 'Cancel'],
+          getDefaultOption: () => 1,
+          setInputValue,
+        },
+        stage: { showOnlyPositiveAnswer: false },
+      });
+
+      expect(setInputValue).not.toHaveBeenCalled();
+    });
+
+    it('does not select a hidden negative option when Only Positive Answer is enabled', async () => {
+      const setInputValue = jest.fn();
+      const wrapper = setup({
+        callback: {
+          getOptions: () => ['Proceed', 'Cancel'],
+          getDefaultOption: () => 1,
+          setInputValue,
+        },
+        stage: { showOnlyPositiveAnswer: true },
+      });
+      await wrapper.vm.$nextTick();
+
+      expect(setInputValue).not.toHaveBeenCalled();
+      expect(findByTestId(wrapper, 'btn-proceed').exists()).toBe(true);
+      expect(findByTestId(wrapper, 'btn-cancel').exists()).toBe(false);
+
+      await findByTestId(wrapper, 'btn-proceed').trigger('click');
+      expect(setInputValue).toHaveBeenCalledWith(0);
+      expect(wrapper.emitted('next-step')).toHaveLength(1);
+    });
+
+    it('submits the clicked Back or Next option instead of changing it on mount', async () => {
+      const setInputValue = jest.fn();
+      const wrapper = setup({
+        callback: {
+          getOptions: () => ['Back', 'Next'],
+          getDefaultOption: () => 1,
+          setInputValue,
+        },
+        stage: { showOnlyPositiveAnswer: false },
+      });
+      await wrapper.vm.$nextTick();
+
+      expect(setInputValue).not.toHaveBeenCalled();
+      await findByTestId(wrapper, 'btn-back').trigger('click');
+      expect(setInputValue).toHaveBeenLastCalledWith(0);
+
+      await findByTestId(wrapper, 'btn-next').trigger('click');
+      expect(setInputValue).toHaveBeenLastCalledWith(1);
+    });
+  });
 });

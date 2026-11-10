@@ -3,7 +3,7 @@
 This software may be modified and distributed under the terms
 of the MIT license. See the LICENSE file for details. -->
 <template>
-  <div>
+  <div :data-policy-ready="policiesReady || undefined">
     <FrField
       :value="password.value"
       @input="password.value = $event; updateCallback($event)"
@@ -126,6 +126,7 @@ export default {
       confirmPasswordFailures: [],
       confirmPasswordText: '',
       curPass: '',
+      discoveryPending: false,
       debounceValidatePassword: debounce(this.validatePassword, 200),
       failuresForField: [],
       failuresForPanel: [],
@@ -138,7 +139,9 @@ export default {
         value: '',
       },
       touched: false,
+      requestChain: Promise.resolve(),
       policies: [],
+      policiesReady: false,
       policyDisplayCheckmark: this.stage?.policyDisplayCheckmark,
     };
   },
@@ -155,10 +158,12 @@ export default {
           /**
            * We need to ensure that the password validation has finished before we
            * proceed to the next step. If we don't, the next step will be called
-           * with an old authId and the allowlisting will fail.
+           * with an old authId and the allowlisting will fail. Policy discovery
+           * (overrideInitialPolicies) sends the same authId chain, so it must
+           * also have finished.
            */
           const checkValidation = () => {
-            if (!this.isValidating && this.curPass === this.lastPass) {
+            if (!this.isValidating && !this.discoveryPending && this.curPass === this.lastPass) {
               this.callback.setValidateOnly(false);
               /**
                * We directly mutate the step object here to ensure that the
@@ -180,18 +185,32 @@ export default {
       });
 
       if (this.overrideInitialPolicies) {
-        this.setPoliciesFromFailures(this.step);
+        // A failed submit re-renders here with real server-reported failures;
+        // applyFailures=false keeps discovery's synthetic probes from wiping them.
+        const existing = this.normalizePolicies(this.callback.getFailedPolicies?.() ?? []);
+        if (existing.length > 0) {
+          this.setFailingPolicies(existing);
+        }
+        this.setPoliciesFromFailures(this.step, existing.length === 0);
       } else {
         this.setPolicies(this.callback.getPolicies().policies);
         const failingPolicies = this.callback.getFailedPolicies();
         const normalizedFailures = this.normalizePolicies(failingPolicies);
         this.setFailingPolicies(normalizedFailures);
+        if (this.policies.length === 0) {
+          // AM only reports realm password policies via failedPolicies after a
+          // probe, so run discovery to fill the panel.
+          this.setPoliciesFromFailures(this.step, normalizedFailures.length === 0);
+        } else {
+          this.policiesReady = true;
+        }
       }
     } else {
       // No policies to validate (e.g. "Validate Password" is off in AM).
       // Skip validateOnly round-trips entirely — they would fail or reload the page.
       // Resolve immediately so the tree can advance once the user clicks Next.
       this.$emit('next-step-callback', () => Promise.resolve());
+      this.policiesReady = true;
       if (this.confirmPassword) {
         this.checkConfirmPasswordMatch();
       } else {
@@ -225,29 +244,63 @@ export default {
      * two separate requests if allowlisting is enabled for authentication trees
      * @param {Object} step current auth step
      */
-    setPoliciesFromFailures(step) {
+    setPoliciesFromFailures(step, applyFailures = true) {
       // should fail character set, min length
       const testString1 = '';
       // should fail dictionary and repeated characters
       const testString2 = 'aaa';
 
-      this.testInputValue(step, testString1).then((step1) => {
-        if (!step1) return; // upstream bailed
+      this.discoveryPending = true;
+      // Probes run as one queued task so user validation cannot interleave
+      // and invalidate the chained authIds.
+      this.enqueue(async () => {
+        const step1 = await this.testInputValue(step, testString1);
         const failures1 = step1.getCallbackOfType(callbackType.ValidatedCreatePasswordCallback).getFailedPolicies();
+        // Probe 1 consumed the original authId — capture its replacement now so
+        // a probe 2 failure still leaves a usable authId for the submit.
+        this.setLatestAuthId(step1);
 
-        this.testInputValue(step1, testString2).then((step2) => {
-          if (!step2) return; // upstream bailed
-          const failures2 = step2.getCallbackOfType(callbackType.ValidatedCreatePasswordCallback).getFailedPolicies();
+        const step2 = await this.testInputValue(step1, testString2);
+        const failures2 = step2.getCallbackOfType(callbackType.ValidatedCreatePasswordCallback).getFailedPolicies();
 
-          let failures = [...failures1, ...failures2];
-          failures = uniqWith(failures, isEqual);
-          this.policies = this.normalizePolicies(failures);
+        const failures = uniqWith([...failures1, ...failures2], isEqual);
+        this.policies = this.normalizePolicies(failures);
+        if (applyFailures) {
+          // Real server-reported failures win over synthetic probe failures;
+          // the next user validation replaces them.
           this.setFailingPolicies(this.policies);
+        }
+        this.policiesReady = true;
 
-          this.latestAuthId = step2.payload.authId;
-          this.$emit('update-auth-id', step2.payload.authId);
-        }).catch(() => {});
-      }).catch(() => {});
+        this.setLatestAuthId(step2);
+        return true;
+      }).then((discovered) => {
+        // If the user typed during discovery, validatePassword never ran.
+        // Validate now so Next is not stuck disabled (or wrongly enabled).
+        if (discovered && this.password.value) {
+          this.validatePassword(this.password.value);
+        }
+      }).catch(() => {}).finally(() => {
+        this.discoveryPending = false;
+        // On probe failure reveal the page with an empty checklist — AM still
+        // enforces the policy on submit via failedPolicies.
+        this.policiesReady = true;
+      });
+    },
+    /**
+     * Serializes backend round-trips (discovery probes and validateOnly checks).
+     * With authId allowlisting enabled, AM rejects a second concurrent use of
+     * the same authId, which fails validation and reloads the page.
+     * @param {Function} task function returning the promise to run
+     * @returns {Promise} settles with the outcome of the task
+     */
+    enqueue(task) {
+      // Chain onto the tail so tasks never overlap (AM rejects concurrent use
+      // of the same authId when allowlisting is enabled).
+      const run = this.requestChain.then(task);
+      // keep the chain alive regardless of the task's outcome
+      this.requestChain = run.then(() => {}, () => {});
+      return run;
     },
     /**
      * Sets required policies for PolicyPanel component
@@ -323,25 +376,20 @@ export default {
     validatePassword(password) {
       this.curPass = password;
 
-      // prevents multiple requests from happening simultaneously
+      // prevents duplicate requests for the same password
       // while ensuring the all relevant passwords are checked
       if (!this.isValidating && this.curPass !== this.lastPass) {
         this.isValidating = true;
         this.lastPass = password;
 
-        // call tree without advancing to next node
-        const { client } = useJourneyClientStore();
-        client.next(this.step)
+        // Queued behind any in-flight discovery probes — concurrent use of the
+        // same authId (with allowlisting) would reload the page mid-typing.
+        this.enqueue(() => {
+          const { client } = useJourneyClientStore();
+          return client.next(this.step);
+        })
           .then((step) => {
-            const callback = step.getCallbackOfType(callbackType.ValidatedCreatePasswordCallback);
-            const failingPolicies = callback.getFailedPolicies();
-            const normalizedFailures = this.normalizePolicies(failingPolicies);
-            this.setFailingPolicies(normalizedFailures);
-
-            // Update auth id in the event of authentication tree allowlisting
-            this.latestAuthId = step.payload.authId;
-            this.$emit('update-auth-id', step.payload.authId);
-
+            this.applyValidationResults(step);
             this.isValidating = false;
             this.validatePassword(this.curPass);
           }).catch(() => {
@@ -349,6 +397,32 @@ export default {
             window.location.reload();
           });
       }
+    },
+    /**
+     * Applies the failing policies from a validation response and updates the
+     * latest authId in the event of authentication tree allowlisting.
+     * @param {Object} step response step from the validateOnly round-trip
+     */
+    applyValidationResults(step) {
+      const callback = step.getCallbackOfType(callbackType.ValidatedCreatePasswordCallback);
+      const failingPolicies = callback.getFailedPolicies();
+      const normalizedFailures = this.normalizePolicies(failingPolicies);
+      this.setFailingPolicies(normalizedFailures);
+      this.setLatestAuthId(step);
+    },
+    /**
+     * Stores the chained authId from a response step so a later submit uses the
+     * freshest authId AM has issued (allowlisting rejects already-spent ones).
+     * Mutates the live step prop too, in case the component unmounts before the
+     * update-auth-id event is processed.
+     * @param {Object} step response step carrying the chained authId
+     */
+    setLatestAuthId(step) {
+      const { authId } = step.payload;
+      this.latestAuthId = authId;
+      // eslint-disable-next-line vue/no-mutating-props
+      this.step.payload.authId = authId;
+      this.$emit('update-auth-id', authId);
     },
     checkConfirmPasswordMatch() {
       const passwordsMatch = this.password.value.length > 0

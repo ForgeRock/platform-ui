@@ -981,10 +981,20 @@ export default {
      * this function iterates through the hiddenValue dom refs to accomplish that
      * refs carry their callback object, so no id matching against step callbacks is needed
      */
-    backendScriptsHandler() {
+    backendScriptsHandler(event) {
       this.hiddenValueCallbacksRefs.forEach(({ ref, callback }) => {
         callback.setInputValue(ref.value);
       });
+      if (event?.isTrusted) {
+        this.step.getCallbacksOfType(this.FrCallbackType.ConfirmationCallback).forEach((callback) => {
+          const defaultOption = typeof callback.getDefaultOption === 'function' ? callback.getDefaultOption() : undefined;
+          const options = typeof callback.getOptions === 'function' ? callback.getOptions() : [];
+          // Native implicit Enter honors the declared default; scripted activation preserves the initial selection.
+          if (Number.isInteger(defaultOption) && defaultOption >= 0 && defaultOption < options.length) {
+            callback.setInputValue(defaultOption);
+          }
+        });
+      }
       this.nextStep();
     },
     buildTreeForm() {
