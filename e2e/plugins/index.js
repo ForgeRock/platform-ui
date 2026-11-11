@@ -106,9 +106,7 @@ module.exports = async (on, config) => {
       domain, userName, password, isFraas,
     }) {
       const authRealm = isFraas ? 'alpha' : 'root';
-      // Will this be needed for the Cloud or will chain changes also apply there after AM image gets promoted?
-      const authMethod = isFraas ? 'authIndexType=module&authIndexValue=Application' : 'authIndexType=service&authIndexValue=Agent';
-      const response = await got(`https://${domain}/am/json/realms/${authRealm}/authenticate?${authMethod}`, {
+      const response = await got(`https://${domain}/am/json/realms/${authRealm}/authenticate?authIndexType=service&authIndexValue=Agent`, {
         method: 'POST',
         headers: {
           'X-OpenAM-Username': userName,
