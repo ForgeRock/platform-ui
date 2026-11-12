@@ -53,6 +53,8 @@ export default class ApplicationsPage {
   }
 
   static searchFor(term) {
+    // SearchInput only fires the search event on Enter keydown — typing alone
+    // never refetches the list
     ApplicationsPage.searchInput.clear().type(`${term}{enter}`);
   }
 

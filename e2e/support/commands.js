@@ -146,7 +146,10 @@ Cypress.Commands.add('loginAsAdmin', () => {
  * @returns {void}
  */
 function validateAdminSession() {
-  cy.request({
+  // IDM intermittently 503s under load; a lone failure here invalidates the whole
+  // cached session and forces a full re-login while IDM is still sick. Ride out
+  // short blips before giving up (retry only on 5xx — 401/403 must invalidate).
+  const probe = (attempt) => cy.request({
     method: 'POST',
     url: '/openidm/authentication?_action=login',
     failOnStatusCode: false,
@@ -156,10 +159,16 @@ function validateAdminSession() {
       'x-requested-with': 'XMLHttpRequest',
     },
   }).then((response) => {
-    if (response.status !== 200) {
-      throw new Error(`Session validation failed: ${response.status}`);
+    if (response.status === 200) return;
+    if (response.status >= 500 && attempt < 5) {
+      // eslint-disable-next-line cypress/no-unnecessary-waiting
+      cy.wait(5000);
+      probe(attempt + 1);
+      return;
     }
+    throw new Error(`Session validation failed: ${response.status}`);
   });
+  probe(0);
 }
 
 /**

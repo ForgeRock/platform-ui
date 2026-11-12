@@ -8,6 +8,7 @@
 
 import AdminsApiSteps from './api/AdminsApiSteps';
 import AIAgentApiSteps from './api/AIAgentApiSteps';
+import AdvancedSyncApiSteps from './api/AdvancedSyncApiSteps';
 import ApplicationApiSteps from './api/ApplicationApiSteps';
 import AssignmentApiSteps from './api/AssignmentApiSteps';
 import AssertionServersApiSteps from './api/AssertionServersApiSteps';
@@ -48,6 +49,7 @@ import UserApiSteps from './api/UserApiSteps';
 
 export default {
   admins: AdminsApiSteps,
+  advancedSync: AdvancedSyncApiSteps,
   aiAgents: AIAgentApiSteps,
   application: ApplicationApiSteps,
   applications: ApplicationApiSteps,

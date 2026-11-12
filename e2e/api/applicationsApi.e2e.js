@@ -210,6 +210,8 @@ export function getReconJobsForApp(appName, accessToken = Cypress.env('ACCESS_TO
     headers: {
       authorization: `Bearer ${accessToken}`,
     },
+    // cleanup runs in afterEach — a transient IDM 503 must not fail the test
+    failOnStatusCode: false,
   });
 }
 
@@ -227,11 +229,13 @@ export function deleteProvisionerConfig(appName, accessToken = Cypress.env('ACCE
   return cy.request({
     method: 'GET',
     url: `https://${Cypress.env('FQDN')}/openidm/config`,
+    // Cleanup must never cascade a failure — an IDM blip just leaves the configs behind
+    failOnStatusCode: false,
     headers: {
       authorization: `Bearer ${accessToken}`,
     },
   }).then((response) => {
-    const pids = (response.body.configurations ?? []).map((configuration) => configuration.pid);
+    const pids = (response.body?.configurations ?? []).map((configuration) => configuration.pid);
     const connectorPids = pids.filter((pid) => pid.startsWith('system/') && pid.includes(connectorPrefix));
     // Mappings are named system<Connector><ObjectType>_managed<Resource> /
     // managed<Resource>_system<Connector><ObjectType> (getMappingNames in

@@ -7,6 +7,7 @@
  */
 
 import createApplication, {
+  createAicApplication,
   createOAuth2Client,
   deleteApplication,
   deleteOAuth2Client,
@@ -15,6 +16,14 @@ import createApplication, {
   getReconJobsForApp,
 } from '@e2e/api/applicationsApi.e2e';
 import { deleteJob } from '@e2e/api/jobsApi.e2e';
+import {
+  createAicOAuth2Client,
+  createIDMAdminUser,
+  createIDMUser,
+  deleteAicOAuth2Client,
+  deleteIDMAdminUser,
+  deleteIDMUser,
+} from '@e2e/api/managedApi.e2e';
 import { deleteSaml2Entity } from '@e2e/api/saml2Api.e2e';
 
 export default class ApplicationApiSteps {
@@ -27,6 +36,10 @@ export default class ApplicationApiSteps {
   static createdUiAppNames = [];
 
   static trackedSamlManagedAppIds = [];
+
+  static trackedAicConnectorUserIds = [];
+
+  static trackedOwnerUserIds = [];
 
   static get applicationResourceName() {
     return Cypress.env('IS_FRAAS') ? 'alpha_application' : 'application';
@@ -245,6 +258,80 @@ export default class ApplicationApiSteps {
    */
   static trackUiCreatedApp(appName) {
     ApplicationApiSteps.createdUiAppNames.push(appName);
+  }
+
+  /**
+   * AIC-as-app recipe: seeds the openidm-admin user + OIDC client the connector
+   * authenticates as, creates a dedicated plain owner user, and creates the AIC
+   * catalog application pointing at this tenant — the whole setup derives from the
+   * tenant itself, so no external application or shared credentials are needed.
+   * The connector user, OIDC client and owner user are tracked for cleanup
+   * (deleteCreatedAicConnectorUsers / deleteCreatedOwnerUsers — the app's owners
+   * edge is a reference, so deleting the app leaves the owner user behind); the
+   * application is pushed onto createdApplicationIds.
+   * @param {string} appName - Application name
+   * @returns {Cypress.Chainable<{appId: string, connectorUserId: string, ownerId: string, ownerUserName: string}>}
+   */
+  static seedAicApplicationWithConnectorUser(appName) {
+    const ownerUserName = `e2eTestUser${Date.now()}${Math.floor(Math.random() * 1000)}`;
+    return cy.wrap(null).then(() => createIDMUser({
+      userName: ownerUserName,
+      givenName: ownerUserName,
+      sn: 'test',
+    })).then((ownerResponse) => {
+      expect(ownerResponse.status, 'create owner user').to.equal(201);
+      const ownerId = ownerResponse.body._id;
+      ApplicationApiSteps.trackedOwnerUserIds.push(ownerId);
+      return createIDMAdminUser(`zzAic${Date.now()}@example.com`).then((connectorUser) => {
+        expect(connectorUser.status, 'create connector user').to.equal(201);
+        const connectorUserId = connectorUser.body._id;
+        ApplicationApiSteps.trackedAicConnectorUserIds.push(connectorUserId);
+        return createAicOAuth2Client(connectorUserId).then((clientResponse) => {
+          expect(clientResponse.status, 'create AIC OIDC client').to.be.oneOf([200, 201]);
+          return createAicApplication({ name: appName, ownerId }).then((appResponse) => {
+            expect(appResponse.status, 'create AIC application').to.equal(201);
+            ApplicationApiSteps.trackUiCreatedApp(appName);
+            ApplicationApiSteps.createdApplicationIds.push(appResponse.body._id);
+            return {
+              appId: appResponse.body._id,
+              connectorUserId,
+              ownerId,
+              ownerUserName,
+            };
+          });
+        });
+      });
+    });
+  }
+
+  /**
+   * Deletes the OIDC clients + openidm-admin connector users created by
+   * seedAicApplicationWithConnectorUser. Both steps tolerate the resource already
+   * being gone (e.g. a UI flow under test deleted it).
+   */
+  static deleteCreatedAicConnectorUsers() {
+    const userIds = [...ApplicationApiSteps.trackedAicConnectorUserIds];
+    ApplicationApiSteps.trackedAicConnectorUserIds = [];
+    return cy.wrap(userIds).then((ids) => {
+      if (!ids.length) return null;
+      return cy.wrap(ids).each((id) => cy.wrap(null)
+        .then(() => deleteAicOAuth2Client(id))
+        .then(() => deleteIDMAdminUser(id)));
+    });
+  }
+
+  /**
+   * Deletes the plain owner users created by seedAicApplicationWithConnectorUser
+   * (application deletion only drops the owners reference, not the user). Tolerates
+   * the resource already being gone.
+   */
+  static deleteCreatedOwnerUsers() {
+    const userIds = [...ApplicationApiSteps.trackedOwnerUserIds];
+    ApplicationApiSteps.trackedOwnerUserIds = [];
+    return cy.wrap(userIds).then((ids) => {
+      if (!ids.length) return null;
+      return cy.wrap(ids).each((id) => deleteIDMUser(id, false));
+    });
   }
 
   /**
