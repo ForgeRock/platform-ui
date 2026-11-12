@@ -163,6 +163,7 @@ of the MIT license. See the LICENSE file for details. -->
               name="columnSelected"
               type="checkbox"
               :testid="`multiselect-${item.id}`"
+              :aria-label="$t('governance.certificationTask.actions.selectRow', { identifier: getRowSelectorLabel(item) })"
               :value="item.selected" />
           </template>
           <template #cell(user)="{ item }">
@@ -1570,6 +1571,21 @@ export default {
         default:
           return null;
       }
+    },
+    /**
+     * Accessible name for a row's selector checkbox: full name with the email
+     * in parentheses (matching common.userFullNameUserName), falling back to
+     * userName, user id, or item id when no profile fields exist
+     * @param {Object} item single certification item
+     * @returns {String} identifier for the selectRow aria-label
+     */
+    getRowSelectorLabel(item) {
+      const { user } = item;
+      if (user?.givenName && user?.sn && user?.userName) {
+        return this.$t('common.userFullNameUserName', { givenName: user.givenName, sn: user.sn, userName: user.userName });
+      }
+      const fullName = [user?.givenName, user?.sn].filter(Boolean).join(' ');
+      return fullName || user?.userName || user?.id || item.id;
     },
     /**
      * Select a single task for bulk actions

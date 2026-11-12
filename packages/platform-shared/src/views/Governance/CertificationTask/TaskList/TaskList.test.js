@@ -1357,6 +1357,51 @@ describe('TaskList', () => {
       expect(findByTestId(wrapper, 'multiselect-testId').exists()).toBe(true);
     });
 
+    it('gives the multiselect checkbox an accessible name (WCAG 4.1.2)', async () => {
+      CertificationApi.getCertificationTasksListByCampaign.mockImplementation(() => Promise.resolve(roleBased));
+      const { wrapper } = mountComponent({ campaignDetails: { allowBulkCertify: true } });
+      await flushPromises();
+      wrapper.vm.$data.filterData.roleBased.value = true;
+      await wrapper.vm.getItems(1);
+      await flushPromises();
+
+      const checkbox = findByTestId(wrapper, 'multiselect-testId');
+      expect(checkbox.exists()).toBe(true);
+      // Mock item has an empty user object, so the identifier falls back to the item id
+      expect(checkbox.attributes('aria-label')).toBe('Select row for testId');
+    });
+
+    it('gives the multiselect checkbox the user name and email as accessible name when available', async () => {
+      const withUser = cloneDeep(roleBased);
+      withUser.data.result[0].user = { givenName: 'Ankush', sn: 'Agarwal', userName: 'Ankush101@IGATestQA.onmicrosoft.com' };
+      CertificationApi.getCertificationTasksListByCampaign.mockImplementation(() => Promise.resolve(withUser));
+      const { wrapper } = mountComponent({ campaignDetails: { allowBulkCertify: true } });
+      await flushPromises();
+      wrapper.vm.$data.filterData.roleBased.value = true;
+      await wrapper.vm.getItems(1);
+      await flushPromises();
+
+      const checkbox = findByTestId(wrapper, 'multiselect-testId');
+      expect(checkbox.exists()).toBe(true);
+      expect(checkbox.attributes('aria-label')).toBe('Select row for Ankush Agarwal (Ankush101@IGATestQA.onmicrosoft.com)');
+    });
+
+    it('gives the multiselect checkbox a partial-profile user name without template artifacts', async () => {
+      const partialUser = cloneDeep(roleBased);
+      partialUser.data.result[0].user = { givenName: 'Ankush', userName: 'Ankush101@IGATestQA.onmicrosoft.com' };
+      CertificationApi.getCertificationTasksListByCampaign.mockImplementation(() => Promise.resolve(partialUser));
+      const { wrapper } = mountComponent({ campaignDetails: { allowBulkCertify: true } });
+      await flushPromises();
+      wrapper.vm.$data.filterData.roleBased.value = true;
+      await wrapper.vm.getItems(1);
+      await flushPromises();
+
+      const checkbox = findByTestId(wrapper, 'multiselect-testId');
+      expect(checkbox.exists()).toBe(true);
+      // No surname: the combined template is skipped, no double/leading space or 'undefined'
+      expect(checkbox.attributes('aria-label')).toBe('Select row for Ankush');
+    });
+
     it('changes tooltip text from certify to acknowledge', async () => {
       CertificationApi.getCertificationTasksListByCampaign.mockImplementation(() => Promise.resolve(roleBased));
       const { wrapper } = mountComponent();
