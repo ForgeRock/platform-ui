@@ -29,7 +29,8 @@ of the MIT license. See the LICENSE file for details. -->
             enable-collapse
             :is-collapsed="!isVisible.details"
             :account="account"
-            :read-only="readOnly" />
+            :read-only="readOnly"
+            @owner-changed="getAccount" />
           <FrAccountObjectProperties
             class="mt-3"
             @toggle-collapse="isVisible.properties = !isVisible.properties"

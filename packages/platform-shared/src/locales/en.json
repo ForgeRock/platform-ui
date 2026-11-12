@@ -2227,6 +2227,22 @@
       "deleteAccount": {
         "success": "Account deletion request successfully submitted"
       },
+      "assignOwner": {
+        "action": "Assign Owner",
+        "title": "Assign Account Owner",
+        "success": "Account owner successfully assigned"
+      },
+      "updateOwner": {
+        "action": "Update Owner",
+        "title": "Update Account Owner",
+        "success": "Account owner successfully updated"
+      },
+      "removeOwner": {
+        "action": "Remove Owner",
+        "title": "Remove Account Owner",
+        "confirm": "Are you sure you want to remove {name} as the owner of this account?",
+        "success": "Account owner successfully removed"
+      },
       "accountOwner": "Account owner",
       "errors": {
         "errorSearchingAccounts": "There was an error searching accounts"

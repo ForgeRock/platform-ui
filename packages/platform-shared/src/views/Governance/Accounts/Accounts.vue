@@ -187,6 +187,33 @@ of the MIT license. See the LICENSE file for details. -->
                         </template>
                         <template #custom-bottom-actions>
                           <BDropdownItem
+                            v-if="isAdmin && !item.user && !isMachineAccount(item)"
+                            @click="showAssignOwnerModal(item)">
+                            <FrIcon
+                              icon-class="mr-2"
+                              name="person_add">
+                              {{ i18n.global.t('governance.accounts.assignOwner.action') }}
+                            </FrIcon>
+                          </BDropdownItem>
+                          <BDropdownItem
+                            v-if="isAdmin && item.user && !isMachineAccount(item)"
+                            @click="showUpdateOwnerModal(item)">
+                            <FrIcon
+                              icon-class="mr-2"
+                              name="swap_horiz">
+                              {{ i18n.global.t('governance.accounts.updateOwner.action') }}
+                            </FrIcon>
+                          </BDropdownItem>
+                          <BDropdownItem
+                            v-if="isAdmin && item.user && !isMachineAccount(item)"
+                            @click="showRemoveOwnerConfirmModal(item)">
+                            <FrIcon
+                              icon-class="mr-2"
+                              name="person_remove">
+                              {{ i18n.global.t('governance.accounts.removeOwner.action') }}
+                            </FrIcon>
+                          </BDropdownItem>
+                          <BDropdownItem
                             v-if="item.item?.decision?.accessRequest?.grantEndDate"
                             @click="showExtendRequestModal(item)">
                             <FrIcon
@@ -225,6 +252,19 @@ of the MIT license. See the LICENSE file for details. -->
     <FrEditAccountModal
       :current-item="itemToEdit"
       @account-saved="search" />
+    <FrAssignOwnerModal
+      :current-item="itemToAssignOwner"
+      @hidden="itemToAssignOwner = null"
+      @owner-saved="search" />
+    <FrAssignOwnerModal
+      :current-item="itemToUpdateOwner"
+      is-update
+      @hidden="itemToUpdateOwner = null"
+      @owner-saved="search" />
+    <FrRemoveOwnerModal
+      :current-item="itemToRemoveOwner"
+      @hidden="itemToRemoveOwner = null"
+      @owner-removed="search" />
     <FrDeleteModal
       id="deleteAccountModal"
       :is-deleting="isDeleting"
@@ -253,6 +293,7 @@ import {
   BCard,
   BCardHeader,
   BContainer,
+  BDropdownItem,
   BImg,
   BMedia,
   BMediaBody,
@@ -291,6 +332,8 @@ import FrEditAccountModal from '@forgerock/platform-shared/src/components/govern
 import FrRiskScoreBadge from '@forgerock/platform-shared/src/components/governance/RiskScore/RiskScoreBadge';
 import EntitlementRiskScoreModal from '@forgerock/platform-shared/src/components/governance/RiskScore/EntitlementRiskScoreModal';
 import { parseRiskScore } from '@forgerock/platform-shared/src/utils/governance/riskScore';
+import FrAssignOwnerModal from '@forgerock/platform-shared/src/components/governance/LCM/Accounts/Assign/AssignOwnerModal';
+import FrRemoveOwnerModal from '@forgerock/platform-shared/src/components/governance/LCM/Accounts/Remove/RemoveOwnerModal';
 import useBvModal from '@forgerock/platform-shared/src/composables/bvModal';
 import { useUserStore } from '@forgerock/platform-shared/src/stores/user';
 import accountConstants from './utils/accountConstants';
@@ -341,6 +384,9 @@ const selectedApplications = ref([]);
 const queryAll = ref(true);
 const itemToExtendRequest = ref(null);
 const itemToEdit = ref(null);
+const itemToAssignOwner = ref(null);
+const itemToUpdateOwner = ref(null);
+const itemToRemoveOwner = ref(null);
 const itemToDelete = ref(null);
 const isDeleting = ref(false);
 const deleteRequestId = ref('');
@@ -656,6 +702,33 @@ function showEditAccountModal(item) {
 }
 
 /**
+ * Shows the modal for assigning an owner to an account.
+ * @param {Object} item Account object to assign an owner to
+ */
+function showAssignOwnerModal(item) {
+  itemToAssignOwner.value = item;
+  bvModal.value.show('assignOwnerModal');
+}
+
+/**
+ * Shows the modal for updating (replacing) an account's owner.
+ * @param {Object} item Account object to update the owner of
+ */
+function showUpdateOwnerModal(item) {
+  itemToUpdateOwner.value = item;
+  bvModal.value.show('updateOwnerModal');
+}
+
+/**
+ * Shows the confirmation modal for removing an account's owner.
+ * @param {Object} item Account object to remove the owner from
+ */
+function showRemoveOwnerConfirmModal(item) {
+  itemToRemoveOwner.value = item;
+  bvModal.value.show('removeOwnerModal');
+}
+
+/**
  * Shows the confirmation modal for deleting an account.
  * @param {Object} item Account object to delete
  */
@@ -696,6 +769,16 @@ async function deleteAccountItem() {
   } finally {
     isDeleting.value = false;
   }
+}
+
+/**
+ * Whether the account is a machine account. Machine accounts are custodian-managed
+ * and have no owner concept, so owner actions must not be offered on their rows.
+ * @param {Object} item Account object
+ * @returns {Boolean} True when the account's glossary type is machine
+ */
+function isMachineAccount(item) {
+  return item?.glossary?.idx?.['/account']?.accountType === accountConstants.ACCOUNT_TYPES.MACHINE;
 }
 
 /**

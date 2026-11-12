@@ -94,9 +94,11 @@ function mountComponent(accountType, props = {}, isAdmin = false) {
     global: {
       plugins: [Notifications],
       stubs: {
-        // the shared edit modal fetches its own data and renders its own
-        // success modal, which would shadow the delete-flow modal under test
+        // the shared edit and owner modals each fetch their own data and render
+        // their own success modal, which would shadow the delete-flow modal under test
         EditAccountModal: true,
+        AssignOwnerModal: true,
+        RemoveOwnerModal: true,
       },
       mocks: {
         $t: (t) => t,
@@ -216,6 +218,20 @@ describe('AccountsDetails', () => {
 
     expect(detailsTab.props('isCollapsed')).toBe(true);
     expect(detailsTab.find('.collapse.show').exists()).toBe(false);
+  });
+
+  it('re-fetches the account when the DetailsTab reports an owner change', async () => {
+    mountComponent();
+    await flushPromises();
+    // mountComponent assigns its own getAccountById mock, so spy after mounting;
+    // the initial load has already happened at this point
+    const getAccountByIdSpy = jest.spyOn(AccountsApi, 'getAccountById');
+    const initialCalls = getAccountByIdSpy.mock.calls.length;
+
+    wrapper.findComponent({ name: 'DetailsTab' }).vm.$emit('owner-changed');
+    await flushPromises();
+
+    expect(getAccountByIdSpy.mock.calls.length).toBe(initialCalls + 1);
   });
 
   it('defaults to Details when the removed Object Properties route is requested', async () => {

@@ -27,6 +27,13 @@ of the MIT license. See the LICENSE file for details. -->
           class="d-flex justify-content-end"
           sm="4">
           <BButton
+            v-if="canAssignOwner"
+            variant="link"
+            class="mr-3"
+            @click="showAssignOwnerModal">
+            {{ i18n.global.t('governance.accounts.assignOwner.action') }}
+          </BButton>
+          <BButton
             variant="link"
             @click="editAccountDetails">
             {{ $t('governance.accounts.modal.update') }}
@@ -78,7 +85,7 @@ of the MIT license. See the LICENSE file for details. -->
     <BCard
       v-if="isCorrelated || isMachine"
       class="mb-3">
-      <BRow>
+      <BRow class="w-100 align-items-center">
         <BCol
           v-if="!isMachine"
           sm="6"
@@ -90,6 +97,22 @@ of the MIT license. See the LICENSE file for details. -->
           sm="6"
           class="mb-2 h5">
           {{ i18n.global.t('governance.accounts.custodians') }}
+        </BCol>
+        <BCol
+          v-if="canManageOwner"
+          sm="6"
+          class="d-flex justify-content-end">
+          <BButton
+            variant="link"
+            @click="showUpdateOwnerModal">
+            {{ i18n.global.t('governance.accounts.updateOwner.action') }}
+          </BButton>
+          <BButton
+            variant="link"
+            class="ml-3"
+            @click="showRemoveOwnerModal">
+            {{ i18n.global.t('governance.accounts.removeOwner.action') }}
+          </BButton>
         </BCol>
       </BRow>
       <BRow>
@@ -151,11 +174,27 @@ of the MIT license. See the LICENSE file for details. -->
     :current-item="account"
     :is-testing="isTesting"
     @account-saved="getGlossary" />
+  <FrAssignOwnerModal
+    :current-item="itemToAssignOwner"
+    :is-testing="isTesting"
+    @hidden="itemToAssignOwner = null"
+    @owner-saved="emit('owner-changed')" />
+  <FrAssignOwnerModal
+    :current-item="itemToUpdateOwner"
+    is-update
+    :is-testing="isTesting"
+    @hidden="itemToUpdateOwner = null"
+    @owner-saved="emit('owner-changed')" />
+  <FrRemoveOwnerModal
+    :current-item="itemToRemoveOwner"
+    :is-testing="isTesting"
+    @hidden="itemToRemoveOwner = null"
+    @owner-removed="emit('owner-changed')" />
 </template>
 
 <script setup>
 import {
-  onMounted, ref, computed,
+  onMounted, ref, computed, watch,
 } from 'vue';
 import {
   capitalize, find,
@@ -167,6 +206,8 @@ import useBvModal from '@forgerock/platform-shared/src/composables/bvModal';
 import FrSpinner from '@forgerock/platform-shared/src/components/Spinner';
 import FrUserDetails from '@forgerock/platform-shared/src/components/governance/UserDetails';
 import FrEditAccountModal from '@forgerock/platform-shared/src/components/governance/LCM/Accounts/Edit/EditAccountModal';
+import FrAssignOwnerModal from '@forgerock/platform-shared/src/components/governance/LCM/Accounts/Assign/AssignOwnerModal';
+import FrRemoveOwnerModal from '@forgerock/platform-shared/src/components/governance/LCM/Accounts/Remove/RemoveOwnerModal';
 import { getAccountGlossaryAttributesData } from '@forgerock/platform-shared/src/api/governance/AccountApi';
 import { showErrorMessage } from '@forgerock/platform-shared/src/utils/notification';
 import { blankValueIndicator } from '@forgerock/platform-shared/src/utils/governance/constants';
@@ -175,6 +216,7 @@ import { getGlossarySchema } from '@forgerock/platform-shared/src/api/governance
 import dayjs from 'dayjs';
 import FrIcon from '@forgerock/platform-shared/src/components/Icon';
 import { getFormattedDateTime } from '@forgerock/platform-shared/src/utils/governance/temporalConstraints';
+import { useUserStore } from '@forgerock/platform-shared/src/stores/user';
 import { getAccountTypeVariant } from '../utils/accountUtility';
 import accountConstants from '../utils/accountConstants';
 import i18n from '@/i18n';
@@ -206,8 +248,9 @@ const props = defineProps({
   },
 });
 
-const emit = defineEmits(['toggle-collapse']);
+const emit = defineEmits(['toggle-collapse', 'owner-changed']);
 const { bvModal } = useBvModal();
+const userStore = useUserStore();
 const glossarySchema = ref([]);
 const glossaryValues = ref({});
 const accountType = ref('Default');
@@ -217,8 +260,44 @@ const displayPairs = ref([]);
 const loading = ref(true);
 const accountSubTypeObject = ref({});
 
+const isAdmin = computed(() => userStore.adminUser);
 const isCorrelated = computed(() => props.account?.user);
 const isMachine = computed(() => accountType.value.toLowerCase() === accountConstants.ACCOUNT_TYPES.MACHINE);
+// Owner management is admin-gated like the list view's owner actions, and only
+// meaningful for correlated, non-machine accounts; machine accounts show the
+// same card for custodians, which are not managed through these actions.
+const canManageOwner = computed(() => !props.readOnly && isAdmin.value && isCorrelated.value && !isMachine.value);
+// A first owner can only be assigned while the account has none; machine accounts are
+// custodian-managed (no owner concept), and the list view offers the same action for
+// unowned accounts.
+const canAssignOwner = computed(() => !props.readOnly && isAdmin.value && !isCorrelated.value && !isMachine.value);
+const itemToAssignOwner = ref(null);
+const itemToUpdateOwner = ref(null);
+const itemToRemoveOwner = ref(null);
+
+/**
+ * Shows the modal for assigning a first owner to the account.
+ */
+function showAssignOwnerModal() {
+  itemToAssignOwner.value = props.account;
+  bvModal.value.show('assignOwnerModal');
+}
+
+/**
+ * Shows the modal for updating (replacing) the account's owner.
+ */
+function showUpdateOwnerModal() {
+  itemToUpdateOwner.value = props.account;
+  bvModal.value.show('updateOwnerModal');
+}
+
+/**
+ * Shows the confirmation modal for removing the account's owner.
+ */
+function showRemoveOwnerModal() {
+  itemToRemoveOwner.value = props.account;
+  bvModal.value.show('removeOwnerModal');
+}
 
 /**
  * Returns display friendly values for glossary attributes
@@ -234,6 +313,34 @@ function getGlossaryDisplayValue(val, type) {
   }
   return val;
 }
+
+/**
+ * Builds the display object for the account's owner used by FrUserDetails.
+ * @param {Object} user - The correlated user of the account.
+ */
+function buildOwnerActor(user) {
+  return {
+    _id: user._id,
+    userName: user.userName,
+    sn: user.sn,
+    givenName: user.givenName,
+    profileImage: user.profileImage,
+    fullName: i18n.global.t('common.userFullName', {
+      givenName: user.givenName,
+      sn: user.sn,
+    }).trim(),
+  };
+}
+
+// The parent refreshes the account after an owner is updated or removed, so keep the
+// displayed owner in sync with the re-fetched account.
+watch(() => props.account.user, (user) => {
+  if (user) {
+    actors.value = [buildOwnerActor(user)];
+  } else if (!isMachine.value) {
+    actors.value = [];
+  }
+});
 
 async function getActorsInfo() {
   let actorsList = [];
@@ -298,19 +405,7 @@ async function getGlossary() {
     accountSubType.value = accountSubTypeObject.value?.text || capitalize(glossaryValues.value?.accountSubtype) || blankValueIndicator;
 
     if (isCorrelated.value) {
-      actors.value = [
-        {
-          _id: props.account.user._id,
-          userName: props.account.user.userName,
-          sn: props.account.user.sn,
-          givenName: props.account.user.givenName,
-          profileImage: props.account.user.profileImage,
-          fullName: i18n.global.t('common.userFullName', {
-            givenName: props.account.user.givenName,
-            sn: props.account.user.sn,
-          }).trim(),
-        },
-      ];
+      actors.value = [buildOwnerActor(props.account.user)];
     } else {
       actors.value = await getActorsInfo();
     }

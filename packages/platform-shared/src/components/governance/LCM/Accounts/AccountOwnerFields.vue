@@ -16,6 +16,7 @@ of the MIT license. See the LICENSE file for details. -->
       @search-change="debouncedSearch"
       @input="setUserId" />
     <FrField
+      v-if="showAccountType"
       class="mb-3"
       :value="accountType"
       :disabled="readOnly"
@@ -57,6 +58,10 @@ const props = defineProps({
   userResourceName: {
     type: String,
     default: undefined,
+  },
+  showAccountType: {
+    type: Boolean,
+    default: true,
   },
 });
 

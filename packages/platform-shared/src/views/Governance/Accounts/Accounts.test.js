@@ -5,11 +5,11 @@
  * of the MIT license. See the LICENSE file for details.
  */
 
-import { mount, flushPromises, DOMWrapper } from '@vue/test-utils';
+import { DOMWrapper, mount, flushPromises } from '@vue/test-utils';
 import { BDropdownItem } from 'bootstrap-vue';
 import { setupTestPinia } from '@forgerock/platform-shared/src/utils/testPiniaHelpers';
 import { mockModal } from '@forgerock/platform-shared/src/testing/utils/mockModal';
-import { createAppContainer } from '@forgerock/platform-shared/src/utils/testHelpers';
+import { createAppContainer, findByRole, toggleActionsMenu } from '@forgerock/platform-shared/src/utils/testHelpers';
 import * as AccountApi from '@forgerock/platform-shared/src/api/governance/AccountApi';
 import * as AccessRequestApi from '@forgerock/platform-shared/src/api/governance/AccessRequestApi';
 import * as CommonsApi from '@forgerock/platform-shared/src/api/governance/CommonsApi';
@@ -26,7 +26,7 @@ jest.mock('@forgerock/platform-shared/src/api/CdnApi', () => ({
 
 CommonsApi.getIgaAccessRequest = jest.fn().mockResolvedValue({ data: {} });
 
-const createData = (params = {}, totalCount = 100) => {
+const createData = (params = {}, totalCount = 100, { withUser = true, accountType = 'default' } = {}) => {
   const { pageNumber = 0, pageSize = 10 } = params;
   const searchQuery = '';
   const sampleData = [];
@@ -37,22 +37,27 @@ const createData = (params = {}, totalCount = 100) => {
         keys: {
           accountId: `account-id-${i}`,
         },
+        item: {
+          decision: {
+            accessRequest: {},
+          },
+        },
         application: {
           id: `application-id-${i}`,
           name: `${searchQuery} application name ${i}`,
           templateName: 'templateName',
           icon: 'test',
         },
-        user: {
+        user: withUser ? {
           id: '123',
           userName: 'jDoe',
           givenName: 'John',
           sn: 'Doe',
-        },
+        } : null,
         glossary: {
           idx: {
             '/account': {
-              accountType: 'default',
+              accountType,
             },
           },
         },
@@ -70,17 +75,13 @@ const createData = (params = {}, totalCount = 100) => {
 };
 
 describe('Accounts Unit', () => {
-  function mountComponent({ admin = true } = {}) {
-    mockModal();
+  function mountComponentOptions({ admin = true } = {}) {
     setupTestPinia({
       user: admin
         ? { idmRoles: ['adminUser'], idmUIAdminRoles: ['adminUser'] }
         : { idmRoles: [], idmUIAdminRoles: [] },
     });
-    // #app is the teleport target of the row actions menu (ActionsMenu)
-    const container = createAppContainer();
-    const wrapper = mount(Accounts, {
-      attachTo: container,
+    return {
       global: {
         // Accounts.vue relies on the app's global BootstrapVue plugin for
         // BDropdownItem; register it so the custom row actions resolve
@@ -99,13 +100,37 @@ describe('Accounts Unit', () => {
           },
         },
       },
+    };
+  }
+
+  function mountComponent(options = {}) {
+    mockModal();
+    return mount(Accounts, mountComponentOptions(options));
+  }
+
+  // Mounts attached to a #app container so the actions menu (which teleports
+  // to #app when open) can be found in the document for DOM queries.
+  function mountAttached(options = {}) {
+    document.body.innerHTML = '';
+    mockModal();
+    const wrapper = mount(Accounts, {
+      attachTo: createAppContainer(),
+      ...mountComponentOptions(options),
     });
-    return wrapper;
+    return { wrapper, domWrapper: new DOMWrapper(document.body) };
   }
 
   const standardAccountMocks = () => {
     AccountApi.getAccounts = jest.fn()
       .mockResolvedValueOnce(Promise.resolve(createData()))
+      .mockResolvedValueOnce(Promise.resolve(createData({ pageSize: 0 }, 10)))
+      .mockResolvedValueOnce(Promise.resolve(createData({ pageSize: 0 }, 5)))
+      .mockResolvedValueOnce(Promise.resolve(createData({ pageSize: 0 }, 3)));
+  };
+
+  const standardMachineAccountMocks = () => {
+    AccountApi.getAccounts = jest.fn()
+      .mockResolvedValueOnce(Promise.resolve(createData({}, 100, { withUser: false, accountType: 'machine' })))
       .mockResolvedValueOnce(Promise.resolve(createData({ pageSize: 0 }, 10)))
       .mockResolvedValueOnce(Promise.resolve(createData({ pageSize: 0 }, 5)))
       .mockResolvedValueOnce(Promise.resolve(createData({ pageSize: 0 }, 3)));
@@ -287,32 +312,28 @@ describe('Accounts Unit', () => {
     });
 
     it('offers the edit action to admin users', async () => {
-      const wrapper = mountComponent();
+      const { wrapper, domWrapper } = mountAttached();
       standardAccountMocks();
       await flushPromises();
 
       // the row menu renders its items only once opened (they teleport into #app)
-      await wrapper.find('[data-testid="actions-"] button').trigger('click');
-      await flushPromises();
+      await toggleActionsMenu(domWrapper);
 
       // the edit item renders its icon ligature ("edit") before the label
-      const bodyWrapper = new DOMWrapper(document.body);
-      const editItems = bodyWrapper.findAll('[role="menuitem"]').filter((item) => item.text().includes('Edit'));
+      const editItems = domWrapper.findAll('[role="menuitem"]').filter((item) => item.text().includes('Edit'));
       expect(editItems).toHaveLength(1);
       // drop the teleported menu before the next test queries document.body
       wrapper.unmount();
     });
 
     it('does not offer the edit action to non-admin users, matching the delete option', async () => {
-      const wrapper = mountComponent({ admin: false });
+      const { wrapper, domWrapper } = mountAttached({ admin: false });
       standardAccountMocks();
       await flushPromises();
 
-      await wrapper.find('[data-testid="actions-"] button').trigger('click');
-      await flushPromises();
+      await toggleActionsMenu(domWrapper);
 
-      const bodyWrapper = new DOMWrapper(document.body);
-      const editItems = bodyWrapper.findAll('[role="menuitem"]').filter((item) => item.text().includes('Edit'));
+      const editItems = domWrapper.findAll('[role="menuitem"]').filter((item) => item.text().includes('Edit'));
       expect(editItems).toHaveLength(0);
       const actionsCell = wrapper.findComponent({ name: 'ActionsCell' });
       expect(actionsCell.props('deleteOption')).toBe(false);
@@ -450,5 +471,173 @@ describe('Accounts Unit', () => {
     const wrapper = mountComponent();
     expect(wrapper.findComponent({ name: 'AddAccountModal' }).exists()).toBe(true);
     expect(wrapper.findComponent({ name: 'EditAccountModal' }).exists()).toBe(true);
+    expect(wrapper.findComponent({ name: 'AssignOwnerModal' }).exists()).toBe(true);
+    expect(wrapper.findComponent({ name: 'RemoveOwnerModal' }).exists()).toBe(true);
+  });
+
+  describe('Assign owner action', () => {
+    const accountWithoutOwnerMocks = () => {
+      AccountApi.getAccounts = jest.fn()
+        .mockResolvedValueOnce(Promise.resolve(createData({}, 100, { withUser: false })))
+        .mockResolvedValueOnce(Promise.resolve(createData({ pageSize: 0 }, 10)))
+        .mockResolvedValueOnce(Promise.resolve(createData({ pageSize: 0 }, 5)))
+        .mockResolvedValueOnce(Promise.resolve(createData({ pageSize: 0 }, 3)));
+    };
+
+    it('offers the update and remove owner actions only for accounts with a user', async () => {
+      const { domWrapper } = mountAttached();
+      standardAccountMocks();
+      await flushPromises();
+
+      await toggleActionsMenu(domWrapper);
+      // first account has a user: no Assign Owner action in the menu
+      expect(findByRole(domWrapper, 'menuitem', 'Assign Owner')).toBeUndefined();
+      // and the Update Owner and Remove Owner actions are shown instead
+      expect(findByRole(domWrapper, 'menuitem', 'Update Owner')).toBeDefined();
+      expect(findByRole(domWrapper, 'menuitem', 'Remove Owner')).toBeDefined();
+    });
+
+    it('shows the assign owner action for unowned accounts', async () => {
+      const { wrapper, domWrapper } = mountAttached();
+      accountWithoutOwnerMocks();
+      await flushPromises();
+
+      await toggleActionsMenu(domWrapper);
+      const assignOwnerItem = findByRole(domWrapper, 'menuitem', 'Assign Owner');
+      expect(assignOwnerItem).toBeDefined();
+      // unowned account: no Update Owner or Remove Owner actions in the menu
+      expect(findByRole(domWrapper, 'menuitem', 'Update Owner')).toBeUndefined();
+      expect(findByRole(domWrapper, 'menuitem', 'Remove Owner')).toBeUndefined();
+
+      assignOwnerItem.trigger('click');
+      await flushPromises();
+
+      expect(wrapper.vm.itemToAssignOwner).toEqual(expect.objectContaining({ id: 'id-0' }));
+    });
+
+    it('hidden assign modal clears the selection', async () => {
+      const wrapper = mountComponent();
+      standardAccountMocks();
+      await flushPromises();
+
+      wrapper.vm.showAssignOwnerModal(wrapper.vm.accounts[0]);
+      await wrapper.vm.$nextTick();
+      expect(wrapper.vm.itemToAssignOwner).toEqual(expect.objectContaining({ id: 'id-0' }));
+
+      const assignModal = wrapper.findComponent({ name: 'AssignOwnerModal' });
+      await assignModal.findComponent({ name: 'BModal' }).vm.$emit('hidden');
+      await wrapper.vm.$nextTick();
+
+      expect(wrapper.vm.itemToAssignOwner).toBeNull();
+    });
+
+    it('hides all owner actions for machine accounts, matching the details page', async () => {
+      const { wrapper, domWrapper } = mountAttached();
+      // machine accounts are custodian-managed with no owner concept
+      standardMachineAccountMocks();
+      await flushPromises();
+
+      await toggleActionsMenu(domWrapper);
+
+      const menuItems = domWrapper.findAll('[role="menuitem"]').map((item) => item.text());
+      expect(menuItems.some((text) => text.includes('Assign Owner'))).toBe(false);
+      expect(menuItems.some((text) => text.includes('Update Owner'))).toBe(false);
+      expect(menuItems.some((text) => text.includes('Remove Owner'))).toBe(false);
+      wrapper.unmount();
+    });
+  });
+
+  describe('Update owner action', () => {
+    it('opens the update owner modal for accounts with a user', async () => {
+      const { wrapper, domWrapper } = mountAttached();
+      standardAccountMocks();
+      await flushPromises();
+
+      await toggleActionsMenu(domWrapper);
+      const updateOwnerItem = findByRole(domWrapper, 'menuitem', 'Update Owner');
+      expect(updateOwnerItem).toBeDefined();
+
+      updateOwnerItem.trigger('click');
+      await flushPromises();
+
+      expect(wrapper.vm.itemToUpdateOwner).toEqual(expect.objectContaining({ id: 'id-0' }));
+    });
+
+    it('hidden update modal clears the selection', async () => {
+      const wrapper = mountComponent();
+      standardAccountMocks();
+      await flushPromises();
+
+      wrapper.vm.showUpdateOwnerModal(wrapper.vm.accounts[0]);
+      await wrapper.vm.$nextTick();
+      expect(wrapper.vm.itemToUpdateOwner).toEqual(expect.objectContaining({ id: 'id-0' }));
+
+      // two AssignOwnerModal instances are mounted; the update modal is the second
+      const updateModal = wrapper.findAllComponents({ name: 'AssignOwnerModal' })[1].findComponent({ name: 'BModal' });
+      await updateModal.vm.$emit('hidden');
+      await wrapper.vm.$nextTick();
+
+      expect(wrapper.vm.itemToUpdateOwner).toBeNull();
+    });
+  });
+
+  describe('Remove owner action', () => {
+    it('shows the remove owner action for accounts with a user', async () => {
+      const { wrapper, domWrapper } = mountAttached();
+      standardAccountMocks();
+      await flushPromises();
+
+      await toggleActionsMenu(domWrapper);
+      const removeOwnerItem = findByRole(domWrapper, 'menuitem', 'Remove Owner');
+      expect(removeOwnerItem).toBeDefined();
+
+      removeOwnerItem.trigger('click');
+      await flushPromises();
+
+      expect(wrapper.vm.itemToRemoveOwner).toEqual(expect.objectContaining({ id: 'id-0' }));
+    });
+
+    it('shows the remove owner confirmation modal for the selected account', async () => {
+      const wrapper = mountComponent();
+      standardAccountMocks();
+      await flushPromises();
+
+      const showSpy = jest.spyOn(wrapper.vm.bvModal.value, 'show');
+      wrapper.vm.showRemoveOwnerConfirmModal(wrapper.vm.accounts[0]);
+      await wrapper.vm.$nextTick();
+
+      expect(wrapper.vm.itemToRemoveOwner).toEqual(expect.objectContaining({ id: 'id-0' }));
+      expect(showSpy).toHaveBeenCalledWith('removeOwnerModal');
+    });
+
+    it('hidden confirmation modal clears the selection', async () => {
+      const wrapper = mountComponent();
+      standardAccountMocks();
+      await flushPromises();
+
+      wrapper.vm.showRemoveOwnerConfirmModal(wrapper.vm.accounts[0]);
+      await wrapper.vm.$nextTick();
+      expect(wrapper.vm.itemToRemoveOwner).toEqual(expect.objectContaining({ id: 'id-0' }));
+
+      const removeModal = wrapper.findComponent({ name: 'RemoveOwnerModal' });
+      await removeModal.findComponent({ name: 'BModal' }).vm.$emit('hidden');
+      await wrapper.vm.$nextTick();
+
+      expect(wrapper.vm.itemToRemoveOwner).toBeNull();
+    });
+
+    it('does not offer the owner actions to non-admin users, matching edit and delete', async () => {
+      const { wrapper, domWrapper } = mountAttached({ admin: false });
+      standardAccountMocks();
+      await flushPromises();
+
+      await toggleActionsMenu(domWrapper);
+
+      const menuItems = domWrapper.findAll('[role="menuitem"]').map((item) => item.text());
+      expect(menuItems.some((text) => text.includes('Assign Owner'))).toBe(false);
+      expect(menuItems.some((text) => text.includes('Update Owner'))).toBe(false);
+      expect(menuItems.some((text) => text.includes('Remove Owner'))).toBe(false);
+      wrapper.unmount();
+    });
   });
 });
