@@ -35,6 +35,12 @@ function setup(props) {
   });
 }
 
+afterEach(() => {
+  if (wrapper?.unmount) {
+    wrapper.unmount();
+  }
+});
+
 describe('TaskDetailsModal', () => {
   it('sets aria-label combining subtitle and task name when provided', () => {
     wrapper = setup();
@@ -115,5 +121,46 @@ describe('TaskDetailsModal', () => {
     const labels = wrapper.findAll('.font-weight-bold');
     const labelTexts = labels.map((l) => l.text());
     expect(labelTexts).not.toContain('common.completedBy');
+  });
+
+  it('names the scrollable modal body when it overflows so its tab stop has a purpose', async () => {
+    wrapper = setup();
+    const modalComponent = wrapper.findComponent({ name: 'BModal' });
+    const body = wrapper.find('.modal-body');
+    // Force overflow so Chrome would expose the body as a focusable scroller
+    Object.defineProperty(body.element, 'scrollHeight', { value: 800, configurable: true });
+    Object.defineProperty(body.element, 'clientHeight', { value: 300, configurable: true });
+    await modalComponent.vm.$emit('shown');
+    await wrapper.vm.$nextTick();
+    expect(body.attributes('tabindex')).toBe('0');
+    expect(body.attributes('role')).toBe('region');
+    expect(body.attributes('aria-labelledby')).toBe('TaskDetailsModalTitle');
+  });
+
+  it('leaves the modal body untouched when its content fits (no scroll, no stop)', async () => {
+    wrapper = setup();
+    const modalComponent = wrapper.findComponent({ name: 'BModal' });
+    const body = wrapper.find('.modal-body');
+    Object.defineProperty(body.element, 'scrollHeight', { value: 200, configurable: true });
+    Object.defineProperty(body.element, 'clientHeight', { value: 300, configurable: true });
+    await modalComponent.vm.$emit('shown');
+    await wrapper.vm.$nextTick();
+    expect(body.attributes('tabindex')).toBeUndefined();
+    expect(body.attributes('role')).toBeUndefined();
+    expect(body.attributes('aria-labelledby')).toBeUndefined();
+  });
+
+  it('mounts hidden and survives window resize, programmatic show, and unmount', async () => {
+    // Tasks.vue mounts this modal with visible=false (shown programmatically);
+    // viewport changes while hidden must not crash the modal
+    wrapper = mount(TaskDetailsModal, {
+      global: { mocks: { $t: (t) => t } },
+      props: { taskDetails: TASK_DETAILS, visible: false },
+    });
+    window.dispatchEvent(new Event('resize'));
+    await wrapper.vm.$nextTick();
+    await wrapper.setProps({ visible: true });
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find('.modal-body').exists()).toBe(true);
   });
 });

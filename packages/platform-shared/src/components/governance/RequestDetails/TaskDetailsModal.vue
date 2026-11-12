@@ -4,6 +4,7 @@ This software may be modified and distributed under the terms
 of the MIT license. See the LICENSE file for details. -->
 <template>
   <BModal
+    ref="modal"
     :aria-label="`${$t('governance.requestModal.titles.taskDetails')}: ${taskDetails?.name}`"
     :ok-title="$t('common.done')"
     id="TaskDetailsModal"
@@ -14,6 +15,7 @@ of the MIT license. See the LICENSE file for details. -->
     size="lg"
     :visible="visible"
     :static="visible"
+    @shown="toggleBodyRegionByOverflow"
     @hidden="$emit('hidden')">
     <template #modal-header="{ close }">
       <div class="w-100 d-flex align-items-start">
@@ -21,7 +23,9 @@ of the MIT license. See the LICENSE file for details. -->
           <small class="mb-0">
             {{ $t('governance.requestModal.titles.taskDetails') }}
           </small>
-          <h2 class="h5 modal-title text-capitalize">
+          <h2
+            id="TaskDetailsModalTitle"
+            class="h5 modal-title text-capitalize">
             {{ taskDetails.name }}
           </h2>
         </div>
@@ -159,6 +163,8 @@ import {
 } from 'bootstrap-vue';
 import FrIcon from '@forgerock/platform-shared/src/components/Icon';
 import FrUserGroupList from '@forgerock/platform-shared/src/components/UserGroupList/UserGroupList';
+import { useEventListener } from '@vueuse/core';
+import { ref } from 'vue';
 import { detailTypes } from '../../../utils/governance/AccessRequestUtils';
 
 defineProps({
@@ -171,6 +177,30 @@ defineProps({
     default: false,
   },
 });
+
+const modal = ref(null);
+
+/**
+ * Chrome makes overflowing scroll containers keyboard-focusable without any
+ * tabindex (IAM-11310); keep that stop (keyboard scrolling, and removing it
+ * fails axe's scrollable-region-focusable) but give it a role and name.
+ */
+function toggleBodyRegionByOverflow() {
+  const body = modal.value?.$refs?.body;
+  if (!body) return;
+  if (body.scrollHeight <= body.clientHeight) {
+    body.removeAttribute('tabindex');
+    body.removeAttribute('role');
+    body.removeAttribute('aria-labelledby');
+    return;
+  }
+  body.setAttribute('tabindex', '0');
+  body.setAttribute('role', 'region');
+  body.setAttribute('aria-labelledby', 'TaskDetailsModalTitle');
+}
+
+// Window resize/zoom re-triggers Chrome's scroller focusability.
+useEventListener(window, 'resize', toggleBodyRegionByOverflow);
 </script>
 
 <style lang="scss" scoped>
