@@ -91,6 +91,22 @@ describe('setFeatureFlags', () => {
     });
     expect(state.gatewayConfigServiceEnabled).toBe(false);
   });
+
+  it('sets protectedResourcesEnabled when VUE_APP_ENABLE_PROTECTED_RESOURCES is true', () => {
+    const state = { protectedResourcesEnabled: false };
+    shared.mutations.setFeatureFlags(state, {
+      VUE_APP_ENABLE_PROTECTED_RESOURCES: 'true',
+    });
+    expect(state.protectedResourcesEnabled).toBe(true);
+  });
+
+  it('does not set protectedResourcesEnabled when the flag is false', () => {
+    const state = { protectedResourcesEnabled: false };
+    shared.mutations.setFeatureFlags(state, {
+      VUE_APP_ENABLE_PROTECTED_RESOURCES: 'false',
+    });
+    expect(state.protectedResourcesEnabled).toBe(false);
+  });
 });
 
 describe('should handle relative paths for FRaaS urls', () => {

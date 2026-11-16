@@ -72,6 +72,7 @@ const defaultState = {
   enablePingRecognizeServices: false,
   devAppTemplatesEnabled: false,
   secretMappingsEnabled: false,
+  protectedResourcesEnabled: false,
 };
 
 const mutations = {
@@ -300,6 +301,10 @@ const mutations = {
 
     if (env.VUE_APP_ENABLE_PING_RECOGNIZE_SERVICES?.toString() === 'true') {
       state.enablePingRecognizeServices = true;
+    }
+
+    if (env.VUE_APP_ENABLE_PROTECTED_RESOURCES?.toString() === 'true') {
+      state.protectedResourcesEnabled = true;
     }
   },
   setIdmWorkflowEnabled(state, val) {
