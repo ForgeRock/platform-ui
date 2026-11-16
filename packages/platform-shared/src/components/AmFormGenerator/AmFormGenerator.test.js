@@ -44,7 +44,7 @@ const value = {
   tokenLifetime: 60,
 };
 
-function setup(props = {}) {
+function setup(props = {}, options = {}) {
   return mount(AmFormGenerator, {
     global: {
       plugins: [i18n],
@@ -54,6 +54,7 @@ function setup(props = {}) {
       value,
       ...props,
     },
+    ...options,
   });
 }
 
@@ -151,6 +152,22 @@ describe('AmFormGenerator', () => {
       expect(wrapper.findComponent(FrKeyValueField).exists()).toBe(false);
       expect(findByTestId(wrapper, 'fr-field-clientId').exists()).toBe(true);
     });
+  });
+
+  it('renders the slot instead of the generated field when a matching named slot is provided', () => {
+    const wrapper = setup({}, { slots: { clientId: '<div id="test-slot"></div>' } });
+
+    // Slot content take precedence over field
+    const slot = wrapper.find('#test-slot');
+    const field = findByTestId(wrapper, 'fr-field-clientId');
+    expect(slot.exists()).toBeTruthy();
+    expect(field.exists()).toBeFalsy();
+
+    // Fields without a slot still render
+    const enabled = findByTestId(wrapper, 'fr-field-enabled');
+    const tokenLifetime = findByTestId(wrapper, 'fr-field-tokenLifetime');
+    expect(enabled.exists()).toBeTruthy();
+    expect(tokenLifetime.exists()).toBeTruthy();
   });
 
   describe('@actions', () => {

@@ -46,6 +46,7 @@
     "EditProvider": "Edit Provider",
     "EditProvisioner": "Edit Provisioner",
     "EditReportTemplate": "Report Template",
+    "EditRecognizeEnvironment": "Edit Recognize Environment",
     "EditResource": "Edit Resource",
     "EditScope": "Edit Scope",
     "EditServerCluster": "Edit Server Cluster",
@@ -110,6 +111,8 @@
     "pageTitle": "Platform Admin - {page}",
     "PasswordPolicy": "Password Policy",
     "PingOneIntegrations": "PingOne Integrations",
+    "PingOneRecognize": "PingOne Recognize",
+    "PingOneRecognizeDevice": "PingOne Recognize Device",
     "ProcessInstanceDetail": "Process Instance",
     "Promotion": "Promotion",
     "PromotionAuthentication": "Promotion Authentication",
@@ -203,6 +206,7 @@
     "oauth2Provider": "OAuth2 Provider",
     "oauthClients": "OAuth2 Clients",
     "pingOneIntegrations": "PingOne Integrations",
+    "pingOneRecognize": "PingOne Recognize",
     "provider": "Email Provider",
     "provisioners": "Provisioners",
     "provisioningRole": "External Role",
@@ -6565,6 +6569,45 @@
         "loadError": "An error occurred while loading PingOne integrations"
       },
       "pingOneIntegration": "PingOne Integration"
+    },
+    "pingOneRecognize": {
+      "title": "PingOne Recognize",
+      "description": "Connect to a PingOne Recognize Environment.",
+      "newEnvironmentButton": "New PingOne Recognize Environment",
+      "addEnvironmentModalTitle": "New PingOne Recognize Environment",
+      "addFirstEnvironmentText": "Add your first PingOne Recognize Environment to get started.",
+      "noEnvironmentsText": "No PingOne Recognize Environments configured yet",
+      "noSearchResults": "No PingOne Recognize Environments found.",
+      "noResultsHelp": "Try a new search in the box above.",
+      "serviceDisabledTitle": "PingOne Recognize is disabled",
+      "serviceDisabledSubtitle": "Enable PingOne Recognize to configure and use PingOne Recognize Environments.",
+      "enableService": "Enable PingOne Recognize",
+      "environment": "PingOne Recognize Environment",
+      "saveAndTest": "Save and Test Connection",
+      "testConnectionModalTitle": "Test Results",
+      "connectionFailed": "Connection failed",
+      "connectionSuccess": "Connection success",
+      "connectionTestResult": "Connection test result",
+      "connectionError": "Invalid configuration provided",
+      "connectionCreationError": "Connection attempt failed",
+      "outboundHeading": "Recognize service configuration",
+      "inboundHeading": "Configure in your recognize tenant",
+      "customerName": "Customer Name",
+      "authenticationServiceUrl": "Authentication Service URL",
+      "serverApiUrl": "Server API URL",
+      "jwkUri": "JWK URI",
+      "errors": {
+        "loadError": "An error occurred while loading PingOne Recognize Environments",
+        "creationError": "An error occurred while creating the PingOne Recognize Environment",
+        "deleteError": "An error occurred while deleting the PingOne Recognize Environment",
+        "saveError": "An error occurred while saving the PingOne Recognize Environment",
+        "enableError": "An error occurred while enabling the PingOne Recognize service"
+      },
+      "success": {
+        "environmentDeleted": "PingOne Recognize Environment deleted successfully",
+        "saveSuccess": "PingOne Recognize Environment saved successfully",
+        "serviceEnabled": "PingOne Recognize Environment enabled successfully"
+      }
     }
   },
   "identityVerification": {
@@ -6761,7 +6804,9 @@
       "deviceBinding": "Device Binding",
       "deviceBindingDescription": "Configure device binding used to associate trusted devices with user identities.",
       "androidKeyAttestation": "Android Key Attestation",
-      "androidKeyAttestationDescription": "Validate Android device integrity during authentication."
+      "androidKeyAttestationDescription": "Validate Android device integrity during authentication.",
+      "pingOneRecognizeDevice": "PingOne Recognize Device",
+      "pingOneRecognizeDeviceDescription": "Configure encryption for stored PingOne Recognize Device data."
     }
   },
   "pushAuthentication": {
@@ -6887,5 +6932,21 @@
     "tabCompleted": "Completed",
     "tabDefinitions": "Definitions",
     "title": "Workflow Processes"
+  },
+  "pingOneRecognizeDevice": {
+    "title": "PingOne Recognize Device",
+    "description": "Configure encryption for stored PingOne Recognize Device data.",
+    "emptyState": {
+      "title": "PingOne Recognize Device is not enabled",
+      "description": "Enable PingOne Recognize Device service to configure encryption for PingOne Recognize Device data"
+    },
+    "enableService": "Enable PingOne Recognize Device",
+    "enableSuccess": "PingOne Recognize Device enabled successfully.",
+    "enableError": "Error enabling PingOne Recognize Device.",
+    "saveSuccess": "PingOne Recognize Device settings saved successfully.",
+    "saveError": "Error saving PingOne Recognize Device settings.",
+    "loadError": "Error loading PingOne Recognize Device settings.",
+    "deleteSuccess": "PingOne Recognize Device deleted successfully.",
+    "deleteError": "Error deleting PingOne Recognize Device."
   }
 }

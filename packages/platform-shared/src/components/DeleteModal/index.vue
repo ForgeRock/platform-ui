@@ -131,3 +131,8 @@ export default {
   },
 };
 </script>
+<style lang="scss" scoped>
+.btn-link.text-danger:hover {
+    color: $danger !important;
+}
+</style>

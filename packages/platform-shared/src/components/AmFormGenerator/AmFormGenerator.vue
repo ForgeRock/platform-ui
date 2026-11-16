@@ -6,8 +6,11 @@ of the MIT license. See the LICENSE file for details. -->
   <template
     v-for="property in schema"
     :key="property.key">
+    <slot
+      v-if="slots[property.key]"
+      :name="property.key" />
     <FrKeyValueField
-      v-if="property.type === 'object'"
+      v-else-if="property.type === 'object'"
       class="mb-4"
       is-html
       :name="property.key"
@@ -39,7 +42,10 @@ of the MIT license. See the LICENSE file for details. -->
 </template>
 
 <script setup>
-import { provide } from 'vue';
+import {
+  provide,
+  useSlots,
+} from 'vue';
 import FrField from '@forgerock/platform-shared/src/components/Field';
 import FrKeyValueField from '@forgerock/platform-shared/src/components/KeyValueField/KeyValueField';
 import {
@@ -47,6 +53,8 @@ import {
   getSelectFieldOptions,
 } from '@forgerock/platform-shared/src/utils/amSchemaUtils';
 import { sanitize } from '@forgerock/platform-shared/src/utils/sanitizerConfig';
+
+const slots = useSlots();
 
 /**
  * Prepares an AM schema label for safe v-html rendering with correct entity display.
@@ -70,17 +78,17 @@ function sanitizeLabel(label) {
 provide('showClearField', false);
 
 defineProps({
-  /** Processed AM schema array produced by createAmForm. Each entry must have a `key` property. */
+  // Processed AM schema array produced by createAmForm.
   schema: {
     type: Array,
     required: true,
   },
-  /** Current field values keyed by schema key. Supports v-model via Vue 2 compat value/input contract. */
+  // Current field values keyed by schema key.
   value: {
     type: Object,
     required: true,
   },
-  /** Suppresses required validation — useful when the fields rendered is used inside a larger validated form. */
+  // Suppresses required validation
   disableRequiredValidation: {
     type: Boolean,
     required: false,

@@ -69,6 +69,7 @@ const defaultState = {
   templateBuilderEnabled: false,
   enableSamlSigningCheckbox: false,
   enableMonitoringUI: false,
+  enablePingRecognizeServices: false,
   devAppTemplatesEnabled: false,
   secretMappingsEnabled: false,
 };
@@ -295,6 +296,10 @@ const mutations = {
 
     if (env.VUE_APP_ENABLE_SECRET_MAPPINGS?.toString() === 'true') {
       state.secretMappingsEnabled = true;
+    }
+
+    if (env.VUE_APP_ENABLE_PING_RECOGNIZE_SERVICES?.toString() === 'true') {
+      state.enablePingRecognizeServices = true;
     }
   },
   setIdmWorkflowEnabled(state, val) {
