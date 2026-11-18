@@ -4196,6 +4196,10 @@
         "name": "OAuth2 Trusted JWT Issuer",
         "description": "Script to dynamically retrieve the details of an issuer during the JWT profile for authorization grant."
       },
+      "OAUTH2_TOKEN_EXCHANGE_ENFORCEMENT": {
+        "name": "OAuth2 Token Exchange Enforcement",
+        "description": "Script to allow or reject an OAuth 2.0 token exchange request based on the presented tokens and request context."
+      },
       "OAUTH2_EVALUATE_SCOPE": {
         "name": "OAuth2 Evaluate Scope",
         "description": "Script to change scopes are evaluated and retrieved for OAuth 2.0 access token introspection."
