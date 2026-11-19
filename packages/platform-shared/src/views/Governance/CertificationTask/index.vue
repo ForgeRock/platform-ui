@@ -27,6 +27,7 @@ of the MIT license. See the LICENSE file for details. -->
       <div class="border-top position-relative">
         <template v-if="!isGroupByAccount">
           <BTabs
+            v-bv-tabs-a11y
             :nav-class="['fr-tabs', 'pl-4', { 'd-none': hideTabs}]"
             data-testid="certification-tasklist-tabs"
             lazy>
@@ -62,6 +63,7 @@ of the MIT license. See the LICENSE file for details. -->
               :title="$t('governance.certificationTask.certificationTabs.ownAccess')">
               <BTabs
                 v-if="ownAccessSubTabs.length > 1"
+                v-bv-tabs-a11y
                 nav-class="fr-tabs pl-3"
                 data-testid="cert-own-access-subtabs"
                 lazy>
@@ -152,6 +154,7 @@ import {
   BTabs,
   BTab,
 } from 'bootstrap-vue';
+import bvTabsA11y from '@forgerock/platform-shared/src/directives/bvTabsA11y';
 import {
   getCertificationDetails,
   getInProgressTasksByCampaign,
@@ -183,6 +186,9 @@ export default {
     FrField,
     FrTaskList,
     FrTaskListGroupBy,
+  },
+  directives: {
+    'bv-tabs-a11y': bvTabsA11y,
   },
   props: {
     isAdmin: {
@@ -451,6 +457,10 @@ export default {
   .certification-task-container {
     background-color: var(--bg-white);
     min-height: 100vh;
+  }
+  /* Anchors have no href (see v-bv-tabs-a11y) — restore the pointer cursor. */
+  .certification-task-container :deep(.fr-tabs .nav-link) {
+    cursor: pointer;
   }
   .group-by-position {
     position: absolute;

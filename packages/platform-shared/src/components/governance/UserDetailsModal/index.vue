@@ -9,6 +9,7 @@ of the MIT license. See the LICENSE file for details. -->
     body-class="p-0"
     content-class="border-0"
     :id="modalId"
+    :static="isTest"
     no-close-on-backdrop
     ok-only
     ok-variant="outline-primary"
@@ -47,6 +48,7 @@ of the MIT license. See the LICENSE file for details. -->
       </BButtonClose>
     </template>
     <BTabs
+      v-bv-tabs-a11y
       class="card-tabs-vertical"
       pills
       vertical>
@@ -93,6 +95,7 @@ import {
   BMedia,
   BImg,
 } from 'bootstrap-vue';
+import bvTabsA11y from '@forgerock/platform-shared/src/directives/bvTabsA11y';
 import FrIcon from '@forgerock/platform-shared/src/components/Icon';
 import FrUserDetailsTab from './UserDetailsTab';
 import FrEntitlementsTab from './EntitlementsTab';
@@ -127,6 +130,9 @@ export default {
     FrRolesTab,
     FrUserDetailsTab,
   },
+  directives: {
+    'bv-tabs-a11y': bvTabsA11y,
+  },
   methods: {
     fixDialogAccessibleName,
   },
@@ -156,6 +162,11 @@ export default {
       type: String,
       default: 'GovernanceUserDetailsModal',
     },
+    // Render the modal in static mode (inline, no teleport). Set true in unit tests.
+    isTest: {
+      type: Boolean,
+      default: false,
+    },
     onlyDetails: {
       type: Boolean,
       default: false,
@@ -171,3 +182,9 @@ export default {
   },
 };
 </script>
+<style lang="scss" scoped>
+  /* Anchors have no href (see v-bv-tabs-a11y) — restore the pointer cursor. */
+  :deep(.nav-pills .nav-link) {
+    cursor: pointer;
+  }
+</style>

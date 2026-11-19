@@ -10,7 +10,7 @@ import { setupTestPinia } from '@forgerock/platform-shared/src/utils/testPiniaHe
 import * as CertificationApi from '@forgerock/platform-shared/src/api/governance/CertificationApi';
 import * as AgentApi from '@forgerock/platform-shared/src/api/governance/AgentApi';
 import * as CommonsApi from '@forgerock/platform-shared/src/api/governance/CommonsApi';
-import { findByTestId } from '@forgerock/platform-shared/src/utils/testHelpers';
+import { findByTestId, findAllByTestId, runA11yTest } from '@forgerock/platform-shared/src/utils/testHelpers';
 import Notifications from '@kyvg/vue3-notification';
 import { mockModal } from '@forgerock/platform-shared/src/testing/utils/mockModal';
 import CertificationTask from './index';
@@ -524,8 +524,7 @@ describe('CertificationTask', () => {
       await flushPromises();
 
       expect(findByTestId(wrapper, 'cert-own-access-tab').exists()).toBe(true);
-      // the outer tabs are lazy — sub-tab content renders on activation, so assert on
-      // the computed that drives the sub-tabs rather than the DOM
+      // Lazy tabs render content only on activation, so assert on the computed.
       expect(findByTestId(wrapper, 'cert-own-access-subtabs').exists()).toBe(false);
       expect(wrapper.vm.ownAccessSubTabs.map((tab) => tab.key)).toEqual(['accounts', 'entitlements', 'roles']);
     });
@@ -579,6 +578,125 @@ describe('CertificationTask', () => {
 
       await flushPromises();
       expect(goToBackUrlSpy).toHaveBeenCalled();
+    });
+  });
+
+  describe('@a11y', () => {
+    /**
+     * Mounts the page with the campaign shape from the WCAG 1.3.2 finding
+     * (IAM-11344): four tabs — entitlements, roles, entitlement composition,
+     * role composition — with the Roles tab second of four.
+     */
+    async function mountWithFindingTabs() {
+      CertificationApi.getCertificationDetails.mockImplementation(() => Promise.resolve({
+        data: {
+          targetFilter: {
+            type: [
+              'entitlementGrant',
+              'roleMembership',
+              'entitlement',
+              'role',
+            ],
+          },
+        },
+      }));
+      wrapper = mountComponent();
+      // Attach so axe resolves aria-controls IDREFs (fails on a detached tree).
+      document.body.appendChild(wrapper.element);
+      await flushPromises();
+      // BV reassigns generated pane ids a tick after mount.
+      await wrapper.vm.$nextTick();
+      return wrapper;
+    }
+
+    afterEach(() => {
+      if (wrapper) {
+        wrapper.unmount();
+        wrapper = null;
+      }
+    });
+
+    it('renders tab anchors without href or role so each tab label is announced once', async () => {
+      wrapper = await mountWithFindingTabs();
+
+      const anchors = wrapper.findAll('a.nav-link');
+      expect(anchors).toHaveLength(4);
+      for (let index = 0; index < anchors.length; index += 1) {
+        expect(anchors.at(index).attributes('href')).toBeUndefined();
+        expect(anchors.at(index).attributes('aria-hidden')).toBe('true');
+      }
+    });
+
+    it('keeps the active tab in the tab order via roving tabindex on the li', async () => {
+      wrapper = await mountWithFindingTabs();
+
+      const items = wrapper.findAll('li[role="tab"]');
+      expect(items).toHaveLength(4);
+      expect(items.at(0).attributes('aria-selected')).toBe('true');
+      expect(items.at(0).attributes('tabindex')).toBe('0');
+      for (let index = 1; index < items.length; index += 1) {
+        expect(items.at(index).attributes('aria-selected')).toBe('false');
+        expect(items.at(index).attributes('tabindex')).toBe('-1');
+      }
+    });
+
+    it('preserves the ARIA tabs structure for the finding scenario (Roles, 2 of 4)', async () => {
+      wrapper = await mountWithFindingTabs();
+
+      expect(wrapper.find('[role="tablist"]').exists()).toBe(true);
+
+      const rolesItem = wrapper.findAll('li[role="tab"]').at(1);
+      expect(rolesItem.text()).toBe(wrapper.vm.$t('common.roles'));
+      expect(rolesItem.attributes('aria-posinset')).toBe('2');
+      expect(rolesItem.attributes('aria-setsize')).toBe('4');
+
+      const rolesPaneId = rolesItem.attributes('aria-controls');
+      const rolesPane = wrapper.find(`[role="tabpanel"]#${rolesPaneId}`);
+      expect(rolesPane.exists()).toBe(true);
+      // the pane is labelled by the anchor's id, which stays on the
+      // aria-hidden anchor (the li has the role; the anchor is the name host)
+      const rolesAnchor = rolesItem.find('a');
+      expect(rolesPane.attributes('aria-labelledby')).toBe(rolesAnchor.attributes('id'));
+      expect(rolesAnchor.attributes('aria-hidden')).toBe('true');
+    });
+
+    it('has no accessibility violations in the tabs region', async () => {
+      wrapper = await mountWithFindingTabs();
+
+      // Scoped to tabs: rest of the page has pre-existing, out-of-scope findings.
+      await runA11yTest(wrapper.find('[role="tablist"]').element);
+    });
+
+    it('renders own-access sub-tab anchors without href so labels announce once (not link + tab)', async () => {
+      CertificationApi.getCertificationDetails.mockImplementation(() => Promise.resolve({
+        data: {
+          allowSelfCertification: false,
+          targetFilter: {
+            type: ['accountGrant', 'entitlementGrant', 'roleMembership'],
+          },
+        },
+      }));
+      CertificationApi.getCertificationTasksListByCampaign.mockImplementation(() => Promise.resolve({
+        data: { totalCount: 3 },
+      }));
+      wrapper = mountComponent();
+      document.body.appendChild(wrapper.element);
+      await flushPromises();
+
+      // Activate the own-access tab (data-testid lands on its pane, so find its
+      // button by title) so its lazy BTabs — and the directive — mount.
+      await wrapper.findAll('li[role="tab"]')
+        .filter((item) => item.text() === 'governance.certificationTask.certificationTabs.ownAccess')[0]
+        .find('a')
+        .trigger('click');
+      await wrapper.vm.$nextTick();
+
+      const items = findAllByTestId(wrapper, 'cert-own-access-subtabs')[0].findAll('li[role="tab"]');
+      expect(items.length).toBeGreaterThanOrEqual(2);
+      for (let index = 0; index < items.length; index += 1) {
+        expect(items.at(index).find('a').attributes('href')).toBeUndefined();
+      }
+      expect(items.at(0).attributes('tabindex')).toBe('0');
     });
   });
 });
