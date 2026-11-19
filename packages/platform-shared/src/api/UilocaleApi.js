@@ -16,8 +16,17 @@ const uilocaleEndpoint = '/config/uilocale';
  * @param {String} packageNames comma-separated list of packages to obtain the overrides for
  * @returns translation override files
  */
-export function getTranslationOverrideByLocale(locale, packageNames = 'shared') {
-  return generateIdmApi(null, false).get(`${uilocaleEndpoint}/${locale}?_fields=${packageNames}`);
+export function getTranslationOverrideByLocale(locale, packageNames = 'shared', useAnonymousHeaders = false) {
+  const headers = useAnonymousHeaders
+    ? {
+      headers: {
+        'X-OpenIDM-NoSession': true,
+        'X-OpenIDM-Username': 'anonymous',
+        'X-OpenIDM-Password': 'anonymous',
+      },
+    }
+    : null;
+  return generateIdmApi(headers, false).get(`${uilocaleEndpoint}/${locale}?_fields=${packageNames}`);
 }
 
 /**

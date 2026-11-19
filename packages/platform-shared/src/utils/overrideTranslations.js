@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2021-2025 ForgeRock. All rights reserved.
+ * Copyright (c) 2021-2026 ForgeRock. All rights reserved.
  *
  * This software may be modified and distributed under the terms
  * of the MIT license. See the LICENSE file for details.
@@ -47,9 +47,9 @@ function mergeMessages(i18n, locale, overrides) {
  * @param {String} packageNames the packages to override translations in (enduser, login, admin, shared)
  * @returns promise containing message override information if present, and an empty object if not.
  */
-function getTranslationOverridesForLocale(locale, packageNames) {
+function getTranslationOverridesForLocale(locale, packageNames, useAnonymousHeaders = false) {
   return new Promise((resolve) => {
-    getTranslationOverrideByLocale(locale, packageNames).then((res) => {
+    getTranslationOverrideByLocale(locale, packageNames, useAnonymousHeaders).then((res) => {
       if (res) {
         delete res.data._id;
       }
@@ -70,15 +70,15 @@ function getTranslationOverridesForLocale(locale, packageNames) {
  * @param {String} packageNames the packages to override translations in (enduser, login, admin, shared)
  * @returns promise containing message override information for main locale and fallback locale
  */
-export function getTranslationOverrides(locale, fallbackLocales, packageNames) {
+export function getTranslationOverrides(locale, fallbackLocales, packageNames, useAnonymousHeaders = false) {
   return new Promise((resolve) => {
     // get config translations for main locale
-    const localePromise = getTranslationOverridesForLocale(locale, packageNames);
+    const localePromise = getTranslationOverridesForLocale(locale, packageNames, useAnonymousHeaders);
 
     const fallbackPromises = [];
     // get config translation for fallback locale
     fallbackLocales.forEach((fallbackLocale) => {
-      fallbackPromises.push(getTranslationOverridesForLocale(fallbackLocale, packageNames));
+      fallbackPromises.push(getTranslationOverridesForLocale(fallbackLocale, packageNames, useAnonymousHeaders));
     });
 
     // returns array of objects containing locale and messages retrieved from config
@@ -97,7 +97,7 @@ export function getTranslationOverrides(locale, fallbackLocales, packageNames) {
  * @param {String} packageName the package to override translations in (enduser, login)
  * @returns a resolved promise, after the translations have been overridden for main locale and fallback locale
  */
-export function overrideTranslations(i18n, packageName) {
+export function overrideTranslations(i18n, packageName, useAnonymousHeaders = false) {
   const { locale, fallbackLocale } = i18n.global;
 
   // i18n fallback locale can be an array of strings or a single string
@@ -113,7 +113,7 @@ export function overrideTranslations(i18n, packageName) {
     }
   }
 
-  return getTranslationOverrides(locale, fallbackLocalesToUse, `${packageName},shared`).then((res) => {
+  return getTranslationOverrides(locale, fallbackLocalesToUse, `${packageName},shared`, useAnonymousHeaders).then((res) => {
     res.forEach((override) => {
       if (override.messages.shared) mergeMessages(i18n, override.locale, override.messages.shared);
       if (override.messages[packageName]) mergeMessages(i18n, override.locale, override.messages[packageName]);

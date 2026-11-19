@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2021-2025 ForgeRock. All rights reserved.
+ * Copyright (c) 2021-2026 ForgeRock. All rights reserved.
  *
  * This software may be modified and distributed under the terms
  * of the MIT license. See the LICENSE file for details.
@@ -375,5 +375,43 @@ describe('overrideTranslations with different fallbackLocales positions', () => 
 
     await overrideTranslations(i18n, 'login');
     expect(i18n.global.messages.de.testMessage).toBe('message 3');
+  });
+});
+
+describe('anonymous headers for no-session requests', () => {
+  let i18n;
+  let getSpy;
+
+  beforeEach(() => {
+    // Main locale must not be 'en' — overrideTranslations only fetches fallback
+    // locales when the primary locale differs from 'en'
+    i18n = createI18n({
+      locale: 'en-US',
+      fallbackLocale: 'en',
+      messages: {
+        'en-US': { testMessage: 'message 1' },
+        en: { testMessage: 'message 2' },
+      },
+    });
+    getSpy = jest.spyOn(UilocaleApi, 'getTranslationOverrideByLocale')
+      .mockResolvedValue({ data: {} });
+  });
+
+  afterEach(() => {
+    getSpy.mockRestore();
+  });
+
+  it('passes useAnonymousHeaders true through to the API when requested', async () => {
+    await overrideTranslations(i18n, 'admin', true);
+
+    expect(getSpy).toHaveBeenCalledWith('en-US', 'admin,shared', true);
+    expect(getSpy).toHaveBeenCalledWith('en', 'admin,shared', true);
+  });
+
+  it('does not use anonymous headers by default', async () => {
+    await overrideTranslations(i18n, 'admin');
+
+    expect(getSpy).toHaveBeenCalledWith('en-US', 'admin,shared', false);
+    expect(getSpy).toHaveBeenCalledWith('en', 'admin,shared', false);
   });
 });

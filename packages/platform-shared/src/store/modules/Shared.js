@@ -46,6 +46,7 @@ const defaultState = {
   helixEnvironmentUrl: '',
   idmBaseURL: '',
   idmOnly: false,
+  idmLocalizationEnabled: false,
   igaApiUrl: null,
   igaOrchestrationApiUrl: null,
   isAirGapped: false,
@@ -302,6 +303,10 @@ const mutations = {
 
     if (env.VUE_APP_ENABLE_ACCOUNTS?.toString() === 'true') {
       state.accountsEnabled = true;
+    }
+
+    if (env.VUE_APP_IDM_LOCALIZATION?.toString() === 'true') {
+      state.idmLocalizationEnabled = true;
     }
 
     if (env.VUE_APP_ENABLE_PING_RECOGNIZE_SERVICES?.toString() === 'true') {

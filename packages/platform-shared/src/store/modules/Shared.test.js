@@ -107,6 +107,28 @@ describe('setFeatureFlags', () => {
     });
     expect(state.protectedResourcesEnabled).toBe(false);
   });
+
+  it('sets idmLocalizationEnabled when VUE_APP_IDM_LOCALIZATION is true', () => {
+    const state = { idmLocalizationEnabled: false };
+    shared.mutations.setFeatureFlags(state, {
+      VUE_APP_IDM_LOCALIZATION: 'true',
+    });
+    expect(state.idmLocalizationEnabled).toBe(true);
+  });
+
+  it('does not set idmLocalizationEnabled when VUE_APP_IDM_LOCALIZATION is absent', () => {
+    const state = { idmLocalizationEnabled: false };
+    shared.mutations.setFeatureFlags(state, {});
+    expect(state.idmLocalizationEnabled).toBe(false);
+  });
+
+  it('does not set idmLocalizationEnabled when VUE_APP_IDM_LOCALIZATION is false', () => {
+    const state = { idmLocalizationEnabled: false };
+    shared.mutations.setFeatureFlags(state, {
+      VUE_APP_IDM_LOCALIZATION: 'false',
+    });
+    expect(state.idmLocalizationEnabled).toBe(false);
+  });
 });
 
 describe('setBaseURLs gatewayConfigBaseURL', () => {
