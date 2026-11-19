@@ -25,9 +25,16 @@ export default class EndUserApiSteps {
     });
   }
 
-  static loginAsEndUser() {
+  /**
+   * Log the registered enduser in through the login journey.
+   * @param {boolean} assertGreeting - Pass false when the test asserts the
+   *   logged-in state itself (e.g. a localized Profile page), to skip the
+   *   greeting-heading check whose 4s contains() timeout flakes on slow
+   *   login→SPA handoffs.
+   */
+  static loginAsEndUser(assertGreeting = true) {
     const { username, password, firstName } = EndUserApiSteps.registeredUser;
-    cy.loginAsEnduser(username, password, true, undefined, firstName);
+    cy.loginAsEnduser(username, password, assertGreeting, undefined, firstName);
   }
 
   static registerViaJourney(journey, userData = {}) {

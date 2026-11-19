@@ -32,6 +32,14 @@ if (!Cypress.spec.relative.endsWith('.feature')) {
 }
 
 Cypress.on('window:before:load', (window) => {
-  Object.defineProperty(window.navigator, 'language', { value: Cypress.env('LOCALE') });
-  Object.defineProperty(window.navigator, 'languages', { value: Cypress.env('LOCALESLIST') });
+  if (Cypress.env('LOCALESLIST')) {
+    Object.defineProperty(window.navigator, 'language', { value: Cypress.env('LOCALESLIST')[0] });
+    Object.defineProperty(window.navigator, 'languages', {
+      configurable: true,
+      value: Cypress.env('LOCALESLIST'),
+    });
+  } else {
+    Object.defineProperty(window.navigator, 'language', { value: Cypress.env('LOCALE') });
+    Object.defineProperty(window.navigator, 'languages', { value: Cypress.env('LOCALESLIST') });
+  }
 });

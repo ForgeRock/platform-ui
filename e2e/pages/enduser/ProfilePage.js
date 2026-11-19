@@ -15,6 +15,34 @@ export default class ProfilePage extends BaseEnduserPage {
     ProfilePage.editPersonalInfoButton.should('be.visible');
   }
 
+  /**
+   * Visit the profile page without asserting the "Edit Personal Info" button
+   * label — for localization tests where the button renders in the language
+   * resolved by the browser-preference fallback chain, not English. Waits for
+   * the sidebar (only present in the logged-in SPA) and retries the visit
+   * once if the first boot stalls.
+   */
+  static visitUnasserted() {
+    const realm = Cypress.env('IS_FRAAS') ? 'alpha' : 'root';
+    const url = `${Cypress.config().baseUrl}/enduser/?realm=${realm}#/profile`;
+    cy.visit(url);
+    cy.get('body').then(($body) => {
+      if ($body.find('[data-testid="fr-sidebar-nav"]').length) return;
+      // First boot stalled (or bounced) — reload and wait out the full boot.
+      cy.visit(url);
+      cy.get('[data-testid="fr-sidebar-nav"]', { timeout: 45000 }).should('be.visible');
+    });
+  }
+
+  /**
+   * The "Edit Personal Info" button rendered with the given label text —
+   * the language-fallback tests assert the seeded translation sentinel.
+   * @param {string} label - Expected visible label
+   */
+  static editPersonalInfoButtonWithLabel(label) {
+    return cy.findByRole('button', { name: label }, { timeout: 20000 });
+  }
+
   // ── Profile card ──────────────────────────────────────────────────────────────
 
   static get editPersonalInfoButton() {

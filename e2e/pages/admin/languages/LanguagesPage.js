@@ -89,4 +89,30 @@ export default class LanguagesPage extends BaseAdminPage {
   static lastUpdatedCell(localeCode) {
     return LanguagesPage.languageRow(localeCode).find('td').eq(3);
   }
+
+  /**
+   * The "…" actions trigger inside the given locale row. Languages.vue does
+   * not pass a testId to FrActionsCell, so every row renders the bare
+   * `actions-` testid (same as the event-hooks step-definition usage).
+   * @param {string} localeCode - Locale code, e.g. 'fr'
+   */
+  static actionsCellButton(localeCode) {
+    return LanguagesPage.languageRow(localeCode).find('[data-testid="actions-"]');
+  }
+
+  /**
+   * The status badge in the given locale row ("Active" or "Inactive").
+   * @param {string} localeCode - Locale code, e.g. 'fr'
+   */
+  static statusBadge(localeCode) {
+    return LanguagesPage.languageRow(localeCode).find('.status-badge');
+  }
+
+  /**
+   * The "Default" badge inside the given locale row's name cell.
+   * @param {string} localeCode - Locale code, e.g. 'fr'
+   */
+  static defaultBadge(localeCode) {
+    return LanguagesPage.languageRow(localeCode).contains('.badge', 'Default');
+  }
 }

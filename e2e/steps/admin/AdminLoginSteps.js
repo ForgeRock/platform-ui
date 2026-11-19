@@ -15,4 +15,18 @@ export default class LoginSteps {
   static loginCached() {
     cy.loginAsAdminCached();
   }
+
+  /**
+   * Restore the admin session after an enduser phase that set the
+   * browser-preference override (Cypress.env('LOCALESLIST')). The override
+   * must be cleared BEFORE the cached login: with it still active the admin
+   * app boots in the fallback locale (inactive preferences → tenant default)
+   * and English-text assertions fail.
+   */
+  static loginCachedInDefaultLocale() {
+    cy.then(() => {
+      Cypress.env('LOCALESLIST', undefined);
+    });
+    cy.loginAsAdminCached();
+  }
 }

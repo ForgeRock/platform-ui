@@ -118,4 +118,41 @@ export default class EditLanguagePage extends BaseAdminPage {
   static get exportMenuItem() {
     return cy.get('ul[role="menu"]').contains('[role="menuitem"]', /export/i);
   }
+
+  // The Import item inside the open actions menu
+  static get importMenuItem() {
+    return cy.get('ul[role="menu"]').contains('[role="menuitem"]', /import/i);
+  }
+
+  /**
+   * The import modal opened from the editor. Languages.vue hosts it as
+   * `languageEditImportModal`; its title reads "Import <Language> (<locale>)".
+   */
+  static get importModal() {
+    return cy.get('.modal').filter(':visible').findByRole('heading', { name: /^Import .+\(.+\)$/ });
+  }
+
+  // The hidden file input inside the import modal
+  static get importFileInput() {
+    return cy.get('.modal').filter(':visible').find('input[type="file"]');
+  }
+
+  // The Import confirm button in the modal footer
+  static get importConfirmButton() {
+    return cy.get('.modal').filter(':visible').find('.modal-footer').findByRole('button', { name: /^Import$/i });
+  }
+
+  // The search input for translation keys in the editor toolbar. Its
+  // accessible name comes from the placeholder (the aria-label sits on a
+  // plain div wrapper with no role).
+  static get keySearchInput() {
+    return cy.findByPlaceholderText('Search keys or values');
+  }
+
+  /**
+   * The success toast rendered by vue-notification (Import successful, etc.).
+   */
+  static get successToast() {
+    return cy.get('.vue-notification-wrapper', { timeout: DEBOUNCED_STATE_TIMEOUT });
+  }
 }

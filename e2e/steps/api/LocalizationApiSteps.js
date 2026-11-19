@@ -86,6 +86,48 @@ export default class LocalizationApiSteps {
   }
 
   /**
+   * Re-seed a locale only when its current record matches the leftover state
+   * a previous test attempt may have abandoned: after a Cypress retry the
+   * earlier attempt's afterEach cleanup has not run (it runs only after the
+   * final attempt) and a mid-run kill can leave even the final state unrestored.
+   * The Make Default / Deactivate menu items only exist for non-default and
+   * active locales, so a leaked mutation blocks the retried attempt's UI
+   * steps. Seeds `healBody` when the record's values at the given dot paths
+   * (e.g. '_meta.status') all equal `leakedValues`; otherwise leaves the
+   * record untouched.
+   * @param {string} locale
+   * @param {Object<string, *>} leakedValues - Dot paths mapped to the values
+   *   identifying the leftover state
+   * @param {Object} healBody - Full record body to seed when leaked
+   */
+  static seedOverridesIfCurrent(locale, leakedValues, healBody) {
+    return getOverrides(locale).then((response) => {
+      if (response.status !== 200) return response;
+      const leaked = Object.entries(leakedValues).every(([path, value]) => Cypress._.get(response.body, path) === value);
+      if (leaked) {
+        return LocalizationApiSteps.seedOverrides(locale, healBody);
+      }
+      return response;
+    });
+  }
+
+  /**
+   * Assert a locale record was persisted with the given values.
+   * @param {string} locale - Locale code or 'defaultLocaleCode'
+   * @param {Object<string, string>} pathValueMap - Lodash dot paths
+   *   (e.g. 'shared.common.save') mapped to their expected values
+   */
+  static assertOverrideValues(locale, pathValueMap) {
+    return getOverrides(locale).then((response) => {
+      expect(response.status).to.eq(200);
+      Object.entries(pathValueMap).forEach(([path, expected]) => {
+        expect(Cypress._.get(response.body, path), `uilocale/${locale}:${path}`).to.eq(expected);
+      });
+      return response;
+    });
+  }
+
+  /**
    * Track a locale created through the UI (e.g. the Add Language flow) so
    * cleanup deletes it. Complements snapshotOverride, which handles locales
    * seeded by the suite itself.
@@ -115,5 +157,75 @@ export default class LocalizationApiSteps {
         LocalizationApiSteps.existingOverrides = {};
         LocalizationApiSteps.createdLocales = [];
       });
+  }
+
+  /**
+   * Reset the browser-preference override (navigator.languages) the suite
+   * set via Cypress.env('LOCALESLIST'). Environment state, not tenant state —
+   * lives here rather than in each test because a test failing mid-way with
+   * the override active would otherwise poison the next test's admin boot.
+   */
+  static clearBrowserPreferenceOverride() {
+    cy.then(() => {
+      Cypress.env('LOCALESLIST', undefined);
+      Cypress.env('LOCALE', undefined);
+    });
+  }
+
+  /**
+   * Make the enduser SPA resolve its locale from the given browser
+   * preference chain (applied on every window load by support/index.js).
+   * @param {string[]} locales - navigator.languages preference list, e.g. ['fr', 'de']
+   */
+  static setBrowserPreferenceOverride(locales) {
+    cy.then(() => {
+      Cypress.env('LOCALESLIST', locales);
+    });
+  }
+
+  /**
+   * Seed the browser-preference fallback fixture: fr, de and es records each
+   * carrying the given shared.pages.profile.editPersonalInfo sentinel, plus
+   * the defaultLocaleCode record. All snapshots run first, so cleanup
+   * restores the pre-run tenant state in afterEach.
+   * @param {Object<string, string>} localeSentinels - Locale codes mapped to
+   *   their editPersonalInfo sentinel, e.g. { fr: '...', de: '...', es: '...' }
+   * @param {string|null} defaultLocale - Locale to make the tenant default,
+   *   or null to snapshot defaultLocaleCode only (the test under test flips
+   *   the default through the UI)
+   */
+  static seedFallbackLocales(localeSentinels, defaultLocale) {
+    Object.entries(localeSentinels).forEach(([locale, sentinel]) => {
+      LocalizationApiSteps.seedOverrides(locale, {
+        _meta: { status: true },
+        shared: { pages: { profile: { editPersonalInfo: sentinel } } },
+      });
+    });
+    if (defaultLocale) {
+      LocalizationApiSteps.seedOverrides('defaultLocaleCode', { defaultLocale });
+    } else {
+      // Snapshot only: cleanup restores the pre-run value.
+      LocalizationApiSteps.snapshotOverride('defaultLocaleCode');
+    }
+  }
+
+  /**
+   * Heal cross-attempt tenant-state leaks before the Make-Default fallback
+   * test's UI steps: a retried test's earlier attempt leaves its own
+   * mutations behind (cleanup runs only after the final attempt, and a
+   * churn-killed cleanup can leak even the final state). The Make Default
+   * and Deactivate menu items only exist for non-default and active locales,
+   * so their preconditions are re-established via API — only where leaked.
+   * @param {string} defaultLocale - Default-locale value identifying the
+   *   leaked state (seeded by this suite), e.g. 'es'
+   * @param {string} localeSentinel - fr editPersonalInfo sentinel to re-seed
+   *   alongside the re-activated fr status
+   */
+  static healFallbackPreconditions(defaultLocale, localeSentinel) {
+    LocalizationApiSteps.seedOverridesIfCurrent('defaultLocaleCode', { defaultLocale }, { defaultLocale: 'en' });
+    LocalizationApiSteps.seedOverridesIfCurrent('fr', { '_meta.status': false }, {
+      _meta: { status: true },
+      shared: { pages: { profile: { editPersonalInfo: localeSentinel } } },
+    });
   }
 }

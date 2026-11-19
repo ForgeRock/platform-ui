@@ -345,14 +345,34 @@ Cypress.Commands.add(
     // Wait for the spinner div to disappear
     cy.findByRole('status', { timeout: 10000 }).should('not.exist');
 
-    // Every third Login user is asked about preferences on the default Login Journey
-    cy.get('body').then(($body) => {
-      // Check if "Please select your preferences" screen appears
-      if ($body.find('h1:contains("Please select your preferences")').length > 0) {
-        // Confirm the preferences
-        cy.findByRole('button', { name: /Next/i }).click();
-      }
-    });
+    // Every third Login user is asked about preferences on the default Login
+    // Journey. The screen renders only after the step's XHR lands and Vue
+    // re-renders — later than the spinner clear — so a one-shot body check
+    // races it, finds nothing, and the caller's next cy.visit aborts the
+    // journey mid-flight (no session; the app's silent OAuth then bounces to
+    // a fresh login form). Poll until the interstitial shows (then confirm
+    // it) or the journey redirects out of the login app.
+    const handlePreferencesInterstitial = (retries = 20) => {
+      cy.url({ log: false }).then((url) => {
+        if (!url.includes('/am/XUI')) return;
+        cy.get('body', { log: false }).then(($body) => {
+          if ($body.find('h1:contains("Please select your preferences")').length > 0) {
+            // Confirm the preferences, then keep polling until the journey's
+            // final authenticate roundtrip redirects out of the login app —
+            // the caller's next cy.visit would otherwise abort it mid-flight
+            cy.findByRole('button', { name: /Next/i }).click();
+            if (retries > 0) {
+              // eslint-disable-next-line cypress/no-unnecessary-waiting
+              cy.wait(500, { log: false }).then(() => handlePreferencesInterstitial(retries - 1));
+            }
+          } else if (retries > 0) {
+            // eslint-disable-next-line cypress/no-unnecessary-waiting
+            cy.wait(500, { log: false }).then(() => handlePreferencesInterstitial(retries - 1));
+          }
+        });
+      });
+    };
+    handlePreferencesInterstitial();
 
     if (sucessLogin) {
       // Lighthouse CI: Relaxed validation (any heading), Regular E2E: Strict validation (greeting text)
