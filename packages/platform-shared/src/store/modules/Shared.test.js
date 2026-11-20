@@ -109,6 +109,48 @@ describe('setFeatureFlags', () => {
   });
 });
 
+describe('setBaseURLs gatewayConfigBaseURL', () => {
+  let windowSpy;
+
+  beforeEach(() => {
+    windowSpy = jest.spyOn(window, 'window', 'get');
+  });
+
+  afterEach(() => {
+    windowSpy.mockRestore();
+  });
+
+  it('derives /gateway on the origin of an absolute IDM URL, stripping its path', () => {
+    const state = {};
+    shared.mutations.setBaseURLs(state, {
+      VUE_APP_IDM_URL: 'https://tenant.example.com/openidm',
+    });
+    expect(state.idmBaseURL).toBe('https://tenant.example.com/openidm');
+    expect(state.gatewayConfigBaseURL).toBe('https://tenant.example.com/gateway');
+  });
+
+  it('resolves a relative IDM URL against window.location.href before deriving /gateway', () => {
+    const state = {};
+    windowSpy.mockImplementation(() => ({
+      location: {
+        href: 'https://my.fancy.domain.com/platform/',
+      },
+    }));
+    shared.mutations.setBaseURLs(state, {
+      VUE_APP_IDM_URL: '/openidm',
+    });
+    expect(state.idmBaseURL).toBe('https://my.fancy.domain.com/openidm');
+    expect(state.gatewayConfigBaseURL).toBe('https://my.fancy.domain.com/gateway');
+  });
+
+  it('does not touch gatewayConfigBaseURL when no IDM URL is configured (stays at its default/previous value)', () => {
+    const state = { idmBaseURL: '', gatewayConfigBaseURL: 'https://stale.example.com/gateway' };
+    shared.mutations.setBaseURLs(state, {});
+    expect(state.idmBaseURL).toBe('');
+    expect(state.gatewayConfigBaseURL).toBe('https://stale.example.com/gateway');
+  });
+});
+
 describe('should handle relative paths for FRaaS urls', () => {
   let windowSpy;
 

@@ -449,6 +449,12 @@
     "deleteSuccess": "Android Key Attestation deleted successfully.",
     "deleteError": "Error deleting Android Key Attestation."
   },
+  "gateways": {
+    "configSets": {
+      "errorTooManyItems": "The config set collection exceeds the 10,000-item read bound; the list cannot be sorted client-side.",
+      "errorOffsetWithCursor": "Internal error: paging offset cannot be combined with the server paging cursor."
+    }
+  },
   "authentication": {
     "errorRetrievingAuthServices": "There was an error retrieving authentication services.",
     "errorRetrievingTemplatesData": "There was an error retrieving templates data.",

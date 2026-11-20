@@ -230,6 +230,22 @@ export function generateFraasEnvironmentApi(requestOverride = {}) {
 
   return axios.create(requestDetails);
 }
+
+/**
+ * Generates a Gateway Config API Axios instance for the gateway-config-service.
+ * @param {object} [requestOverride] Axios request config overrides
+ * @returns {AxiosInstance}
+ */
+export function generateGatewayConfigApi(requestOverride = {}) {
+  const requestDetails = {
+    baseURL: store.state.SharedStore.gatewayConfigBaseURL,
+    headers: {},
+    ...requestOverride,
+  };
+
+  return axios.create(requestDetails);
+}
+
 /**
  * Generates a FRaaS monitoring API Axios instance
  * @param {object} requestOverride Takes an object of AXIOS parameters that can be used to either add

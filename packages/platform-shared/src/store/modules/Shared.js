@@ -15,6 +15,7 @@ const defaultState = {
   analyticsURL: '',
   aiAgentsEnabled: false,
   analyticsReportsAiAssistantEnabled: false,
+  gatewayConfigBaseURL: '',
   gatewayConfigServiceEnabled: false,
   idmWorkflowEnabled: false,
   idmWorkflowConfigEnabled: false,
@@ -100,6 +101,10 @@ const mutations = {
 
     if (env.VUE_APP_IDM_URL) {
       state.idmBaseURL = getFQDN(env.VUE_APP_IDM_URL);
+      // The gateway-config-service is always mounted at /gateway on the tenant
+      // root, so the IDM path is stripped; origin + /gateway is the base for
+      // both the axios instance and the AppAuthHelper resource-server key.
+      state.gatewayConfigBaseURL = `${new URL(state.idmBaseURL).origin}/gateway`;
     }
 
     if (env.VUE_APP_ANALYTICS_API_URL) {

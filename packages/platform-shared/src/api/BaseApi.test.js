@@ -12,6 +12,7 @@ import {
   generateHelixApi,
   generateIgaApi,
   generateIdmApi,
+  generateGatewayConfigApi,
   getCdnBaseURL,
 } from './BaseApi';
 
@@ -222,6 +223,47 @@ describe('BaseApi', () => {
       expect(axios.create).toBeCalledWith({
         baseURL: store.state.SharedStore.helixEnvironmentUrl,
         headers: 'overrideHeader',
+      });
+    });
+  });
+
+  describe('generateGatewayConfigApi', () => {
+    const axiosCreateMock = () => jest.fn(() => ({
+      interceptors: {
+        request: { use: jest.fn() },
+        response: { use: jest.fn() },
+      },
+    }));
+
+    beforeEach(() => {
+      store.state.SharedStore.gatewayConfigBaseURL = 'https://tenant.example.com/gateway';
+    });
+
+    it('targets /gateway on the tenant origin from the SharedStore base URL', () => {
+      axios.create = axiosCreateMock();
+      generateGatewayConfigApi();
+      expect(axios.create).toBeCalledWith({
+        baseURL: 'https://tenant.example.com/gateway',
+        headers: {},
+      });
+    });
+
+    it("sets no Authorization header so AppAuthHelper's XHR proxy attaches and renews the token", () => {
+      axios.create = axiosCreateMock();
+      generateGatewayConfigApi();
+      expect(axios.create).toBeCalledWith({
+        baseURL: 'https://tenant.example.com/gateway',
+        headers: {},
+      });
+      expect(axios.create.mock.results[0].value.interceptors.request.use).not.toHaveBeenCalled();
+    });
+
+    it('applies the requestOverride param', () => {
+      axios.create = axiosCreateMock();
+      generateGatewayConfigApi({ headers: { 'If-Match': '"7"' } });
+      expect(axios.create).toBeCalledWith({
+        baseURL: 'https://tenant.example.com/gateway',
+        headers: { 'If-Match': '"7"' },
       });
     });
   });
