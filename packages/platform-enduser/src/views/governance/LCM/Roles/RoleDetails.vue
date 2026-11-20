@@ -109,8 +109,8 @@ of the MIT license. See the LICENSE file for details. -->
       :title="progressModalTitle"
       @close="closeProgressModal"
       @retry="retryProgressStep"
-      @continue="submitRoleRequest"
-      @submit-anyway="submitRoleRequest"
+      @continue="confirmSave"
+      @submit-anyway="confirmSave"
       @update:threshold="similarityThreshold = $event"
       @recheck="runSimilarityStep" />
   </BContainer>
@@ -143,13 +143,14 @@ import useBvModal from '@forgerock/platform-shared/src/composables/bvModal';
 import {
   filter, forEach, isUndefined, map,
 } from 'lodash';
-import { getApiErrorMessage, showErrorMessage } from '@forgerock/platform-shared/src/utils/notification';
+import { showErrorMessage } from '@forgerock/platform-shared/src/utils/notification';
 import useBreadcrumb from '@forgerock/platform-shared/src/composables/breadcrumb';
 import { getPrivileges } from '@forgerock/platform-shared/src/api/governance/PermissionsApi';
 import { useUserStore } from '@forgerock/platform-shared/src/stores/user';
 import { getSchema } from '@forgerock/platform-shared/src/api/SchemaApi';
-import { getRoleDataById, getRoleSimilarity } from '@forgerock/platform-shared/src/api/governance/RoleApi';
+import { getRoleDataById } from '@forgerock/platform-shared/src/api/governance/RoleApi';
 import { requestAction } from '@forgerock/platform-shared/src/api/governance/AccessRequestApi';
+import useRoleSimilaritySaveFlow from '@forgerock/platform-shared/src/composables/governance/roleSimilaritySaveFlow';
 import FrEntitlementsTab from '@forgerock/platform-shared/src/components/governance/LCM/Roles/EntitlementsTab';
 import FrMembersTab from '@forgerock/platform-shared/src/components/governance/LCM/Roles/MembersTab';
 import FrDetailsTab from '@forgerock/platform-shared/src/components/governance/LCM/Roles/RoleDetailsTabs/DetailsTab';
@@ -167,7 +168,6 @@ const { userId } = useUserStore();
 const roleId = ref(route.params.roleId);
 const roleStatus = ref(route.params.roleStatus);
 const isLoading = ref(null);
-const isSaving = ref(null);
 const role = ref({});
 const roleSchema = ref(null);
 const entitlements = ref([]);
@@ -181,25 +181,7 @@ const successMessage = ref('');
 const successHeading = ref('');
 const createRolePermission = ref(false);
 const modifyRolePermission = ref(false);
-const similarRoles = ref([]);
 const isTesting = ref(false);
-// Similarity threshold percentage for the check; 50 is the backend's default
-const DEFAULT_SIMILARITY_THRESHOLD = 50;
-const similarityThreshold = ref(DEFAULT_SIMILARITY_THRESHOLD);
-const isSimilarityChecking = ref(false);
-const pendingSaveAction = ref(null);
-const pendingSaveIsPublishDraftRequest = ref(false);
-const progressSteps = ref({
-  similarity: { state: 'pending', note: '' },
-  submit: { state: 'pending', note: '' },
-});
-const progressOutcome = ref('');
-const canReviewSimilarRoles = ref(false);
-const isSubmittingRequest = ref(false);
-// The modal can be dismissed mid-check (Esc/backdrop/Cancel while not
-// submitting); this flag stops the in-flight step's continuation from
-// submitting or re-opening the review for a canceled save
-const saveFlowActive = ref(false);
 
 const isReadOnly = computed(() => {
   if (roleId.value === 'new') return !createRolePermission.value;
@@ -314,9 +296,11 @@ function showSuccessModal() {
 /**
  * Build the request payload for saving the role.
  * @param {Object} roleFormData - The role form data to save.
+ * @param {String} action - The action to perform for the role update request.
+ * @param {Boolean} isPublishDraftRequest - Whether the request is to publish a draft role.
  * @returns {Object} The request payload, along with the request type and success message.
  */
-function buildRoleSavePayload(roleFormData) {
+function buildRoleSavePayload(roleFormData, action, isPublishDraftRequest) {
   const {
     name, description, justifications,
   } = roleFormData.role;
@@ -335,7 +319,7 @@ function buildRoleSavePayload(roleFormData) {
   let requestType = 'createRole';
   let successText = i18n.global.t('governance.administer.roles.successCreate');
   successHeading.value = '';
-  if (pendingSaveIsPublishDraftRequest.value && roleStatus.value === 'draft') {
+  if (isPublishDraftRequest && roleStatus.value === 'draft') {
     requestType = 'publishRole';
     payload.role.roleId = roleId.value;
     successText = i18n.global.t('governance.administer.roles.successPublish');
@@ -347,7 +331,7 @@ function buildRoleSavePayload(roleFormData) {
       successHeading.value = i18n.global.t('governance.administer.roles.successDraftSaved');
     }
     successText = i18n.global.t('governance.administer.roles.successUpdate');
-  } else if (pendingSaveAction.value === 'save') {
+  } else if (action === 'save') {
     // "Save as Draft" on a new role is a save, not a request
     successHeading.value = i18n.global.t('governance.administer.roles.successDraftSaved');
     successText = i18n.global.t('governance.administer.roles.successDraftCreate');
@@ -356,157 +340,53 @@ function buildRoleSavePayload(roleFormData) {
 }
 
 /**
- * Perform the request submission step and route to the success modal.
+ * Perform the request submission step (the composable's submitAction) and
+ * return the note shown on the modal's done step.
+ * @param {Object} saveRequest - The argument captured at save-button click:
+ *   { action, isPublishDraftRequest }.
+ * @returns {String} The done-step note.
  */
-async function submitRoleRequest() {
-  isSubmittingRequest.value = true;
-  progressSteps.value.submit = { state: 'active', note: '' };
-  try {
-    const { payload, requestType, successText } = buildRoleSavePayload(formData.value);
-    successMessage.value = successText;
-    const { data } = await requestAction(requestType, pendingSaveAction.value, null, payload);
-    if (!saveFlowActive.value) return;
-    requestId.value = data.id;
-    progressSteps.value.submit = {
-      state: 'done',
-      note: i18n.global.t('governance.administer.roles.requestProgress.noteRequestCreated', { requestId: data.id }),
-    };
-    progressOutcome.value = 'success';
-    bvModal.value.hide('role-request-progress-modal');
-    showSuccessModal();
-  } catch (error) {
-    if (!saveFlowActive.value) return;
-    progressSteps.value.submit = {
-      state: 'error',
-      note: i18n.global.t('governance.administer.roles.requestProgress.noteSubmitFailed'),
-    };
-    progressOutcome.value = 'error';
-    showErrorMessage(error, i18n.global.t('errors.savingObject', { object: 'role' }));
-  } finally {
-    isSubmittingRequest.value = false;
-    isSaving.value = false;
-  }
+async function submitRoleRequest(saveRequest) {
+  const { action, isPublishDraftRequest } = saveRequest || {};
+  const { payload, requestType, successText } = buildRoleSavePayload(formData.value, action, isPublishDraftRequest);
+  successMessage.value = successText;
+  const { data } = await requestAction(requestType, action, null, payload);
+  requestId.value = data.id;
+  return i18n.global.t('governance.administer.roles.requestProgress.noteRequestCreated', { requestId: data.id });
 }
 
-/**
- * Whether the similarity check should run: the backend rejects the call with
- * "Entitlements must be provided for this endpoint." when the role has no
- * entitlements to compare, so a role without them skips the check entirely.
- */
-function roleHasEntitlementsToCompare() {
-  return map(formData.value.entitlements, 'id').length > 0;
-}
+const saveFlow = useRoleSimilaritySaveFlow({
+  getEntitlementIds: () => map(formData.value.entitlements, 'id'),
+  getExcludeRoleId: () => (roleId.value !== 'new' ? roleId.value : null),
+  openModal: () => bvModal.value.show('role-request-progress-modal'),
+  closeModal: () => bvModal.value.hide('role-request-progress-modal'),
+  submitAction: submitRoleRequest,
+  onSuccess: showSuccessModal,
+});
+const {
+  similarRoles,
+  isSimilarityChecking,
+  isSubmittingRequest,
+  isSaving,
+  canReviewSimilarRoles,
+  progressOutcome,
+  similarityThreshold,
+  progressSteps,
+  startSaveFlow,
+  runSimilarityStep,
+  retryProgressStep,
+  confirmSave,
+  closeProgressModal,
+} = saveFlow;
 
 /**
- * Run the similarity check step at the current threshold (50% on a fresh save
- * flow; adjustable via the modal's slider before a re-check). Both create and
- * update compare the working session's entitlement list — for an update that's
- * the unsaved form data, so the check reflects what is about to be submitted;
- * the role being edited is excluded via excludeRoleId so it can't match
- * itself. The save always holds at the review step once the check completes,
- * matches or not; the user confirms submission via the Submit button.
- */
-async function runSimilarityStep() {
-  isSimilarityChecking.value = true;
-  progressSteps.value.similarity = { state: 'active', note: '' };
-  try {
-    let similarRolesResult = [];
-    if (roleHasEntitlementsToCompare()) {
-      const payload = {
-        entitlements: map(formData.value.entitlements, 'id'),
-        threshold: similarityThreshold.value,
-        limit: 10,
-      };
-      if (roleId.value !== 'new') {
-        // Exclude the role being edited so it can't match its own entitlements
-        payload.excludeRoleId = roleId.value;
-      }
-      similarRolesResult = (await getRoleSimilarity(payload)).data?.result || [];
-    }
-    if (!saveFlowActive.value) return;
-    similarRoles.value = similarRolesResult;
-    progressSteps.value.similarity = {
-      state: 'done',
-      note: similarRolesResult.length
-        ? i18n.global.t('governance.administer.roles.requestProgress.noteSimilarFound', { count: similarRolesResult.length })
-        : i18n.global.t('governance.administer.roles.requestProgress.noteNoSimilar'),
-    };
-    canReviewSimilarRoles.value = true;
-  } catch (error) {
-    if (!saveFlowActive.value) return;
-    // If the backend still rejects the check because the role has no
-    // entitlements to compare, treat the check as passed rather than failed.
-    // Matches the backend message verbatim — a wording change flips this into a
-    // check failure (pinned by the "no-entitlements backend error" test below).
-    if (getApiErrorMessage(error, '').includes('Entitlements must be provided')) {
-      similarRoles.value = [];
-      progressSteps.value.similarity = {
-        state: 'done',
-        note: i18n.global.t('governance.administer.roles.requestProgress.noteNoSimilar'),
-      };
-      canReviewSimilarRoles.value = true;
-      return;
-    }
-    progressSteps.value.similarity = {
-      state: 'error',
-      note: i18n.global.t('governance.administer.roles.requestProgress.noteCheckFailed'),
-    };
-    progressOutcome.value = 'error';
-  } finally {
-    isSimilarityChecking.value = false;
-  }
-}
-
-/**
- * Retry from the progress modal: re-run only the failed step, reusing
- * results from steps that already completed.
- */
-async function retryProgressStep() {
-  progressOutcome.value = '';
-  if (progressSteps.value.similarity.state === 'error') {
-    await runSimilarityStep();
-  } else if (progressSteps.value.submit.state === 'error') {
-    await submitRoleRequest();
-  }
-}
-
-/**
- * Close the progress modal from Cancel/Done without submitting, and reset the
- * save flow so the header save buttons are re-enabled for another attempt.
- */
-function closeProgressModal() {
-  saveFlowActive.value = false;
-  bvModal.value.hide('role-request-progress-modal');
-  isSaving.value = false;
-  canReviewSimilarRoles.value = false;
-  progressOutcome.value = '';
-  progressSteps.value = {
-    similarity: { state: 'pending', note: '' },
-    submit: { state: 'pending', note: '' },
-  };
-}
-
-/**
- * Handle a Save/Save as Draft click: open the progress modal and run the
- * similarity check step, then continue based on the check result.
+ * Handle a Save/Save as Draft/Publish click: run the similarity check in the
+ * progress modal, then continue based on the check result.
  * @param {String} action - The action to perform for the role update request.
  * @param {Boolean} isPublishDraftRequest - Whether the request is to publish a draft role.
  */
-async function saveRoleData(action = 'publish', isPublishDraftRequest = false) {
-  isSaving.value = true;
-  saveFlowActive.value = true;
-  pendingSaveAction.value = action;
-  pendingSaveIsPublishDraftRequest.value = isPublishDraftRequest;
-  similarRoles.value = [];
-  canReviewSimilarRoles.value = false;
-  progressOutcome.value = '';
-  similarityThreshold.value = DEFAULT_SIMILARITY_THRESHOLD;
-  progressSteps.value = {
-    similarity: { state: 'pending', note: '' },
-    submit: { state: 'pending', note: '' },
-  };
-  bvModal.value.show('role-request-progress-modal');
-  await runSimilarityStep();
+function saveRoleData(action = 'publish', isPublishDraftRequest = false) {
+  return startSaveFlow({ action, isPublishDraftRequest });
 }
 
 /**

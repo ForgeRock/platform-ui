@@ -278,6 +278,56 @@ describe('RoleRequestProgressModal', () => {
     expect(await runA11yTest(wrapper)).toHaveNoViolations();
   });
 
+  describe('save mode (single-step direct saves)', () => {
+    const saveMode = { mode: 'save' };
+
+    it('renders only the similarity step, with no submit step', () => {
+      const wrapper = mountComponent({ ...saveMode, stepState: checkDoneSteps, canContinue: true });
+      const stepLabels = wrapper.findAll('.fr-request-progress__label');
+      expect(stepLabels).toHaveLength(1);
+      expect(stepLabels[0].text()).toContain('Checking for role similarity');
+    });
+
+    it('labels the confirm and submit-anyway buttons Save instead of Submit', () => {
+      const reviewWrapper = mountComponent({ ...saveMode, stepState: checkDoneSteps, canContinue: true });
+      expect(reviewWrapper.find('[data-testid="progress-modal-continue-button"]').text()).toBe('Save');
+      const errorWrapper = mountComponent({
+        ...saveMode,
+        stepState: checkFailedSteps,
+        outcome: 'error',
+      });
+      expect(errorWrapper.find('[data-testid="progress-modal-submit-anyway-button"]').text()).toBe('Save');
+    });
+
+    it('shows the save-worded banners on success and similarity failure', () => {
+      const successWrapper = mountComponent({ ...saveMode, stepState: checkDoneSteps, outcome: 'success' });
+      expect(successWrapper.find('[data-testid="progress-modal-banner"]').text()).toBe('Your role was saved successfully.');
+      const errorWrapper = mountComponent({
+        ...saveMode,
+        stepState: checkFailedSteps,
+        outcome: 'error',
+      });
+      expect(errorWrapper.find('[data-testid="progress-modal-banner"]').text())
+        .toBe("We couldn't verify similar roles, so nothing was saved. Retry the check, save anyway, or cancel.");
+    });
+
+    it('announces the saved state to screen readers on success', () => {
+      const wrapper = mountComponent({ ...saveMode, stepState: checkDoneSteps, outcome: 'success' });
+      expect(wrapper.find('[data-testid="progress-modal-live-region"]').text()).toBe('Role saved');
+    });
+
+    it('has no accessibility violations holding at the review in save mode', async () => {
+      const wrapper = mountComponent({
+        ...saveMode,
+        stepState: checkDoneSteps,
+        canContinue: true,
+        similarRoles,
+        threshold: 50,
+      });
+      expect(await runA11yTest(wrapper)).toHaveNoViolations();
+    });
+  });
+
   describe('threshold re-check controls', () => {
     it('shows the threshold slider and Re-check button while holding at the review', () => {
       const wrapper = mountComponent({

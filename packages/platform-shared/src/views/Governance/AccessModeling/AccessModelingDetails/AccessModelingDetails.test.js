@@ -24,6 +24,11 @@ jest.mock('vue-router', () => ({
   useRouter: () => ({ push: mockPush }),
 }));
 
+jest.mock('@forgerock/platform-shared/src/composables/bvModal', () => ({
+  __esModule: true,
+  default: () => ({ bvModal: { value: { hide: jest.fn(), show: jest.fn() } } }),
+}));
+
 jest.mock('@forgerock/platform-shared/src/composables/breadcrumb', () => ({
   __esModule: true,
   default: () => ({ setBreadcrumb: mockSetBreadcrumb }),
@@ -50,6 +55,7 @@ const mockDeleteRole = jest.fn();
 const mockCreateRole = jest.fn();
 const mockModifyRole = jest.fn();
 const mockGetMemberDistribution = jest.fn();
+const mockGetRoleSimilarity = jest.fn();
 
 jest.mock('@forgerock/platform-shared/src/api/governance/RoleApi', () => ({
   getRoleDataById: (...args) => mockGetRoleDataById(...args),
@@ -58,6 +64,7 @@ jest.mock('@forgerock/platform-shared/src/api/governance/RoleApi', () => ({
   createRole: (...args) => mockCreateRole(...args),
   modifyRole: (...args) => mockModifyRole(...args),
   getMemberDistribution: (...args) => mockGetMemberDistribution(...args),
+  getRoleSimilarity: (...args) => mockGetRoleSimilarity(...args),
 }));
 
 const mockRequestAction = jest.fn();
@@ -160,6 +167,9 @@ async function mountComponent(roleOverride = {}) {
   mockCreateRole.mockResolvedValue({ data: { role: { id: 'new-role-22' } } });
   mockModifyRole.mockResolvedValue({});
   mockRequestAction.mockResolvedValue({ data: { id: 'req-1' } });
+  // The save flow holds at the review step; the similarity check finds no
+  // matches by default
+  mockGetRoleSimilarity.mockResolvedValue({ data: { result: [] } });
 
   const wrapper = shallowMount(AccessModelingDetails, {
     global: {
@@ -233,10 +243,22 @@ describe('AccessModelingDetails.vue', () => {
     expect(content).toContain('"name": "Finance Role"');
   });
 
-  it('saves role updates through modifyRole', async () => {
+  it('saves role updates through modifyRole after the similarity check confirms', async () => {
     const wrapper = await mountComponent();
 
-    await wrapper.vm.saveRole();
+    await wrapper.vm.saveRoleWithCheck();
+    await flushPromises();
+    // The check runs against the role's working entitlement list, excluding the
+    // role itself, and holds at the review step before saving
+    expect(mockGetRoleSimilarity).toHaveBeenCalledWith({
+      entitlements: ['e1'],
+      threshold: 50,
+      limit: 10,
+      excludeRoleId: 'role-1',
+    });
+    expect(mockModifyRole).not.toHaveBeenCalled();
+
+    await wrapper.vm.confirmSave();
     await flushPromises();
 
     expect(mockModifyRole).toHaveBeenCalledTimes(1);
@@ -255,10 +277,53 @@ describe('AccessModelingDetails.vue', () => {
     expect(mockDisplayNotification).toHaveBeenCalled();
   });
 
-  it('publishes role through requestAction', async () => {
+  it('does not save when the modal is canceled at the review step', async () => {
     const wrapper = await mountComponent();
 
-    await wrapper.vm.publishRole();
+    await wrapper.vm.saveRoleWithCheck();
+    await flushPromises();
+    await wrapper.vm.closeProgressModal();
+    await flushPromises();
+
+    expect(mockGetRoleSimilarity).toHaveBeenCalled();
+    expect(mockModifyRole).not.toHaveBeenCalled();
+  });
+
+  it('holds at the review when the check finds similar roles and saves on confirm', async () => {
+    const wrapper = await mountComponent();
+    // Set after mount: mountComponent installs the default no-matches mock
+    mockGetRoleSimilarity.mockResolvedValue({
+      data: {
+        result: [{
+          id: 'similar-1',
+          name: 'Existing Role',
+          status: 'active',
+          jaccard: 0.65,
+          totalShared: 2,
+        }],
+      },
+    });
+
+    await wrapper.vm.saveRoleWithCheck();
+    await flushPromises();
+
+    expect(wrapper.vm.similarRoles).toHaveLength(1);
+    expect(wrapper.vm.canReviewSimilarRoles).toBe(true);
+    expect(mockModifyRole).not.toHaveBeenCalled();
+
+    await wrapper.vm.confirmSave();
+    await flushPromises();
+    expect(mockModifyRole).toHaveBeenCalledTimes(1);
+  });
+
+  it('publishes role through requestAction after the similarity check confirms', async () => {
+    const wrapper = await mountComponent();
+
+    await wrapper.vm.publishRoleWithCheck();
+    await flushPromises();
+    expect(mockRequestAction).not.toHaveBeenCalled();
+
+    await wrapper.vm.confirmSave();
     await flushPromises();
 
     expect(mockRequestAction).toHaveBeenCalledWith(
@@ -274,12 +339,22 @@ describe('AccessModelingDetails.vue', () => {
     );
   });
 
-  it('creates draft role and redirects to new role details', async () => {
+  it('creates draft role through the similarity check and redirects to the new role', async () => {
     const wrapper = await mountComponent({
       role: { status: 'candidate' },
     });
 
-    await wrapper.vm.createDraftRole();
+    await wrapper.vm.createDraftRoleWithCheck();
+    await flushPromises();
+    expect(mockGetRoleSimilarity).toHaveBeenCalledWith({
+      entitlements: ['e1'],
+      threshold: 50,
+      limit: 10,
+      excludeRoleId: 'role-1',
+    });
+    expect(mockCreateRole).not.toHaveBeenCalled();
+
+    await wrapper.vm.confirmSave();
     await flushPromises();
 
     expect(mockCreateRole).toHaveBeenCalledTimes(1);
@@ -291,6 +366,33 @@ describe('AccessModelingDetails.vue', () => {
         tab: 'details',
       },
     });
+  });
+
+  it('keeps implicit relationship saves going straight through the check', async () => {
+    const wrapper = await mountComponent();
+
+    // Auto-save on entitlement change: no modal flow, no similarity call
+    await wrapper.vm.updateRoleRelationships('entitlements', 'add', [{ id: 'e1' }, { id: 'e2' }]);
+    await flushPromises();
+
+    expect(mockGetRoleSimilarity).not.toHaveBeenCalled();
+    expect(mockModifyRole).toHaveBeenCalled();
+    const payload = mockModifyRole.mock.calls[0][2];
+    expect(payload.role.entitlements.sort()).toEqual(['e1', 'e2']);
+  });
+
+  it('skips the similarity check and saves directly when the role has no entitlements', async () => {
+    const wrapper = await mountComponent({
+      role: { entitlements: [] },
+    });
+
+    await wrapper.vm.saveRoleWithCheck();
+    await flushPromises();
+    expect(mockGetRoleSimilarity).not.toHaveBeenCalled();
+
+    await wrapper.vm.confirmSave();
+    await flushPromises();
+    expect(mockModifyRole).toHaveBeenCalledTimes(1);
   });
 
   it('deletes role and routes to AccessModeling list', async () => {

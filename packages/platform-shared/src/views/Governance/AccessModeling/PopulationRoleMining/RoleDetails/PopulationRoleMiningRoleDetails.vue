@@ -18,7 +18,7 @@ of the MIT license. See the LICENSE file for details. -->
             variant="primary"
             data-testid="move-to-draft-button"
             :disabled="isSaving"
-            @click="moveToDraft">
+            @click="moveToDraftWithCheck">
             <FrIcon
               icon-class="mr-2"
               name="add">
@@ -72,6 +72,23 @@ of the MIT license. See the LICENSE file for details. -->
             </dl>
           </BCollapse>
         </BCard>
+        <FrRoleRequestProgressModal
+          :is-testing="isTesting"
+          :step-state="progressSteps"
+          :similar-roles="similarRoles"
+          :outcome="progressOutcome"
+          :is-submitting="isSubmittingRequest"
+          :can-continue="canReviewSimilarRoles"
+          :threshold="similarityThreshold"
+          :is-checking="isSimilarityChecking"
+          mode="save"
+          :title="$t('governance.administer.roles.requestProgress.title')"
+          @close="closeProgressModal"
+          @retry="retryProgressStep"
+          @continue="confirmSave"
+          @submit-anyway="confirmSave"
+          @update:threshold="similarityThreshold = $event"
+          @recheck="runSimilarityStep" />
 
         <BTabs
           content-class="mt-3"
@@ -149,6 +166,8 @@ import { useRoute, useRouter } from 'vue-router';
 import FrIcon from '@forgerock/platform-shared/src/components/Icon';
 import FrSpinner from '@forgerock/platform-shared/src/components/Spinner';
 import useBreadcrumb from '@forgerock/platform-shared/src/composables/breadcrumb';
+import useBvModal from '@forgerock/platform-shared/src/composables/bvModal';
+import useRoleSimilaritySaveFlow from '@forgerock/platform-shared/src/composables/governance/roleSimilaritySaveFlow';
 import { blankValueIndicator } from '@forgerock/platform-shared/src/utils/governance/constants';
 import {
   createRole,
@@ -159,6 +178,7 @@ import {
 } from '@forgerock/platform-shared/src/api/governance/RoleMiningSessionApi';
 import { showErrorMessage, displayNotification } from '@forgerock/platform-shared/src/utils/notification';
 import { getRoleStatusVariant } from '@forgerock/platform-shared/src/utils/governance/accessModeling';
+import FrRoleRequestProgressModal from '@forgerock/platform-shared/src/components/governance/LCM/Roles/RoleRequestProgressModal';
 import { v4 as uuid } from 'uuid';
 import RoleEntitlementsTable from './RoleEntitlementsTable';
 import RoleIdentityOverview from './RoleIdentityOverview';
@@ -177,12 +197,14 @@ const roleDetailsPage = 'governance.accessModeling.populationRoleMining.roleDeta
 const route = useRoute();
 const router = useRouter();
 const { setBreadcrumb } = useBreadcrumb();
+const { bvModal } = useBvModal();
 
 const role = ref(null);
 const session = ref(null);
 const isLoading = ref(false);
 const isSaving = ref(false);
 const permissions = ref({});
+const isTesting = ref(false);
 // Session Context sits above the role name, collapsed by default
 const showSessionContext = ref(false);
 // unique tooltip target id for the Shared by Some tab label
@@ -242,6 +264,20 @@ const supportingEntitlements = computed(() => roleEntitlementsByTier('common_not
 function parseRoleEntitlements(entitlements) {
   if (Array.isArray(entitlements)) return entitlements.filter(Boolean);
   return (entitlements ?? '').split(' ').filter(Boolean);
+}
+
+/**
+ * The composition entitlement IDs the draft will carry and the similarity
+ * check will compare. Only role-defining (composition) entitlements define the
+ * draft; supporting-access entitlements are informational and stay out.
+ * entitlementMetadata carries the IDs in structured form; the entitlements
+ * field (an array of IDs, or a space-joined string on older sessions) is the
+ * fallback.
+ */
+function getCompositionEntitlementIds() {
+  return compositionEntitlements.value.length
+    ? compositionEntitlements.value.map((entitlement) => entitlement.entId)
+    : parseRoleEntitlements(role.value?.entitlements);
 }
 
 const groupId = computed(() => role.value?.popBasedJustificationMetadata?.communityId ?? blankValueIndicator);
@@ -319,15 +355,8 @@ async function loadSession() {
  * Sending schema-conformant fields explicitly creates the draft without that copy step.
  */
 async function moveToDraft() {
-  isSaving.value = true;
   try {
-    // Only role-defining (composition) entitlements define the draft; supporting-access
-    // entitlements are informational and stay out. entitlementMetadata carries the IDs in
-    // structured form; the entitlements field (an array of IDs, or a space-joined string
-    // on older sessions) is the fallback.
-    const compositionEntitlementIds = compositionEntitlements.value.length
-      ? compositionEntitlements.value.map((entitlement) => entitlement.entId)
-      : parseRoleEntitlements(role.value.entitlements);
+    const compositionEntitlementIds = getCompositionEntitlementIds();
     const { data } = await createRole({
       role: {
         name: role.value.name,
@@ -350,9 +379,40 @@ async function moveToDraft() {
     });
   } catch (error) {
     showErrorMessage(error, i18n.global.t('errors.savingObject', { object: i18n.global.t('common.role') }));
-  } finally {
-    isSaving.value = false;
   }
+}
+
+const draftRoleFlow = useRoleSimilaritySaveFlow({
+  getEntitlementIds: () => getCompositionEntitlementIds(),
+  // Exclude the candidate this draft is created from so it can't match its
+  // own entitlements in the results
+  getExcludeRoleId: () => route.params.roleId,
+  openModal: () => bvModal.value.show('role-request-progress-modal'),
+  closeModal: () => bvModal.value.hide('role-request-progress-modal'),
+  saveAction: () => moveToDraft(),
+  isSavingRef: isSaving,
+});
+const {
+  similarRoles,
+  isSimilarityChecking,
+  isSubmittingRequest,
+  canReviewSimilarRoles,
+  progressOutcome,
+  similarityThreshold,
+  progressSteps,
+  startSaveFlow,
+  runSimilarityStep,
+  retryProgressStep,
+  confirmSave,
+  closeProgressModal,
+} = draftRoleFlow;
+
+/**
+ * Create Draft Role click: run the similarity check in the progress modal,
+ * then create the draft once the user confirms.
+ */
+function moveToDraftWithCheck() {
+  return startSaveFlow(undefined, { isRequestFlow: false });
 }
 
 onMounted(() => {

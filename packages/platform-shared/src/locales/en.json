@@ -2303,9 +2303,12 @@
           "continue": "Continue",
           "retry": "Retry",
           "successBanner": "Your role request was submitted successfully.",
+          "savedBanner": "Your role was saved successfully.",
           "errorSimilarityBanner": "We couldn't verify similar roles, so nothing was submitted. Retry the check, submit anyway, or cancel the request.",
+          "errorSimilaritySaveBanner": "We couldn't verify similar roles, so nothing was saved. Retry the check, save anyway, or cancel.",
           "errorSubmitBanner": "The similarity check passed, but the request didn't reach the workflow. You can retry — the check result is still valid.",
           "announceSubmitted": "Request submitted",
+          "announceSaved": "Role saved",
           "announceSubmitting": "Similarity check complete. Submitting role request",
           "announceError": "Role request submission failed"
         }

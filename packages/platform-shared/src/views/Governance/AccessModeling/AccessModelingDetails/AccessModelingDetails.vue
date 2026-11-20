@@ -234,14 +234,14 @@ of the MIT license. See the LICENSE file for details. -->
             variant="outline-secondary"
             class="save-button"
             :disabled="!isFormChanged || isSaving"
-            @click="saveRole">
+            @click="saveRoleWithCheck()">
             {{ $t('common.save') }}
           </BButton>
           <BButton
             v-if="status === 'draft'"
             :disabled="isSaving"
             variant="primary"
-            @click="publishRole()">
+            @click="publishRoleWithCheck()">
             <FrIcon
               icon-class="mr-2"
               name="publish">
@@ -252,7 +252,7 @@ of the MIT license. See the LICENSE file for details. -->
             v-else-if="status === 'candidate'"
             :disabled="isSaving"
             variant="primary"
-            @click="createDraftRole()">
+            @click="createDraftRoleWithCheck()">
             <FrIcon
               icon-class="mr-2"
               name="publish">
@@ -267,6 +267,23 @@ of the MIT license. See the LICENSE file for details. -->
         :translated-item-type="$t('common.role')"
         :custom-message="$t('common.deleteRole')"
         @delete-item="deleteItem" />
+      <FrRoleRequestProgressModal
+        :is-testing="isTesting"
+        :step-state="progressSteps"
+        :similar-roles="similarRoles"
+        :outcome="progressOutcome"
+        :is-submitting="isSubmittingRequest"
+        :can-continue="canReviewSimilarRoles"
+        :threshold="similarityThreshold"
+        :is-checking="isSimilarityChecking"
+        :mode="progressModalMode"
+        :title="progressModalTitle"
+        @close="closeProgressModal"
+        @retry="retryProgressStep"
+        @continue="confirmSave"
+        @submit-anyway="confirmSave"
+        @update:threshold="similarityThreshold = $event"
+        @recheck="runSimilarityStep" />
     </div>
     <FrRequestSubmitSuccessModal
       :request-id="requestId"
@@ -314,7 +331,9 @@ import {
 } from '@forgerock/platform-shared/src/api/governance/RoleApi';
 import { requestAction } from '@forgerock/platform-shared/src/api/governance/AccessRequestApi';
 import { getRoleStatusVariant, getRoleDateText } from '@forgerock/platform-shared/src/utils/governance/accessModeling';
+import useRoleSimilaritySaveFlow from '@forgerock/platform-shared/src/composables/governance/roleSimilaritySaveFlow';
 import FrDeleteModal from '@forgerock/platform-shared/src/components/DeleteModal';
+import FrRoleRequestProgressModal from '@forgerock/platform-shared/src/components/governance/LCM/Roles/RoleRequestProgressModal';
 import FrRequestSubmitSuccessModal from '@forgerock/platform-shared/src/components/governance/LCM/RequestSubmitSuccessModal';
 import { downloadFile } from '@forgerock/platform-shared/src/utils/downloadFile';
 import FrRecommendations from './AccessModelingTabs/Recommendations';
@@ -356,6 +375,7 @@ const entitlementSchema = ref({});
 const userSearchQuery = ref('');
 const entitlementSearchQuery = ref('');
 const requestId = ref('');
+const isTesting = ref(false);
 
 const lastUpdated = computed(() => getRoleDateText(role.value?.role?.metadata?.modifiedDate));
 const allEntitlementData = computed(() => entitlementList.value.concat(candidateEntitlementList.value));
@@ -618,36 +638,36 @@ function updateColumnList(updatedColumnList) {
 }
 
 /**
- * Save the request to publish a role.
+ * Submit the publish access request (the save flow's submitAction). The
+ * publish payload is built from the role's current state; relationships may
+ * carry pending entitlement/member updates captured at button click.
+ * @param {Object} relationships - Pending entitlement/member updates.
+ * @returns {String} The done-step note shown in the progress modal.
  */
-async function publishRole() {
-  isSaving.value = true;
-
+async function submitPublishRole(relationships = {}) {
   const { id, roleStatus, ...object } = role.value.role;
   const payload = {
     role: {
       roleId: id,
       status,
-      object,
+      object: {
+        ...object,
+        ...(relationships?.entitlements ? { entitlements: relationships.entitlements } : {}),
+        ...(relationships?.addedRoleMembers ? { addedRoleMembers: relationships.addedRoleMembers } : {}),
+      },
       glossary: role.value.glossary,
     },
   };
-  try {
-    const { data } = await requestAction('publishRole', 'publish', null, payload);
-    requestId.value = data.id;
-    showSuccessModal();
-  } catch (error) {
-    showErrorMessage(error, i18n.global.t('errors.savingObject', { object: 'role' }));
-  } finally {
-    isSaving.value = false;
-  }
+  const { data } = await requestAction('publishRole', 'publish', null, payload);
+  requestId.value = data.id;
+  return i18n.global.t('governance.administer.roles.requestProgress.noteRequestCreated', { requestId: data.id });
 }
 
 /**
- * Save the request as a draft role.
+ * Create a draft role from a candidate (the save flow's saveAction), then
+ * navigate to it.
  */
 async function createDraftRole() {
-  isSaving.value = true;
   const { id, name } = role.value.role;
   const payload = {
     role: {
@@ -662,21 +682,24 @@ async function createDraftRole() {
     displayNotification('success', i18n.global.t('governance.accessModeling.draftSuccess'));
   } catch (error) {
     showErrorMessage(error, i18n.global.t('errors.savingObject', { object: 'role' }));
-  } finally {
-    isSaving.value = false;
-    if (newRoleId) {
-      router.push({
-        name: 'AccessModelingDetails',
-        params: {
-          status: 'draft',
-          roleId: newRoleId,
-          tab: 'details',
-        },
-      });
-    }
+  }
+  if (newRoleId) {
+    router.push({
+      name: 'AccessModelingDetails',
+      params: {
+        status: 'draft',
+        roleId: newRoleId,
+        tab: 'details',
+      },
+    });
   }
 }
 
+/**
+ * Save the role via a direct modifyRole call (the save flow's saveAction).
+ * @param {Object} relationships - Pending entitlement/member updates captured
+ *   at save time; falls back to the role object's own lists.
+ */
 async function saveRole(relationships = {}) {
   const {
     name, description, justifications, entitlements, addedRoleMembers,
@@ -698,17 +721,79 @@ async function saveRole(relationships = {}) {
     } || {},
   };
   delete payload.role.metadata;
-  isSaving.value = true;
   try {
     await modifyRole(roleId, status, payload);
     displayNotification('success', i18n.global.t('governance.accessModeling.roleDetails.saveSuccess'));
     await getRole();
   } catch (error) {
     showErrorMessage(error, i18n.global.t('errors.savingObject', { object: 'role' }));
-  } finally {
-    isSaving.value = false;
   }
 }
+
+// Explicit saves/publishes run the similarity check first via the shared save
+// flow; implicit saves (entitlement/member/justification changes auto-save)
+// keep going straight through, for parity with the LCM flow
+const saveFlow = useRoleSimilaritySaveFlow({
+  // The working entitlement list from the role object — the same list the save
+  // payload sends, so the check reflects what is about to be saved
+  getEntitlementIds: () => role.value?.role?.entitlements || [],
+  getExcludeRoleId: () => roleId,
+  openModal: () => bvModal.value.show('role-request-progress-modal'),
+  closeModal: () => bvModal.value.hide('role-request-progress-modal'),
+  // 'draft' marks the candidate→draft creation; anything else is a modifyRole
+  // save carrying pending relationships
+  saveAction: (saveArg) => (saveArg === 'draft' ? createDraftRole() : saveRole(saveArg)),
+  submitAction: (relationships) => submitPublishRole(relationships),
+  onSuccess: showSuccessModal,
+  isSavingRef: isSaving,
+});
+const {
+  similarRoles,
+  isSimilarityChecking,
+  isSubmittingRequest,
+  canReviewSimilarRoles,
+  progressOutcome,
+  similarityThreshold,
+  progressSteps,
+  modalMode: progressModalMode,
+  startSaveFlow,
+  runSimilarityStep,
+  retryProgressStep,
+  confirmSave,
+  closeProgressModal,
+} = saveFlow;
+
+/**
+ * Run the similarity check in the progress modal, then save via modifyRole
+ * once the user confirms.
+ * @param {Object} relationships - Pending entitlement/member updates.
+ */
+function saveRoleWithCheck(relationships = {}) {
+  return startSaveFlow(relationships, { isRequestFlow: false });
+}
+
+/**
+ * Run the similarity check in the progress modal, then submit the publish
+ * request once the user confirms.
+ * @param {Object} relationships - Pending entitlement/member updates.
+ */
+function publishRoleWithCheck(relationships = {}) {
+  return startSaveFlow(relationships, { isRequestFlow: true });
+}
+
+/**
+ * Run the similarity check in the progress modal, then create the draft role
+ * once the user confirms. The candidate role is excluded from the results so
+ * it can't match its own entitlements.
+ */
+function createDraftRoleWithCheck() {
+  return startSaveFlow('draft', { isRequestFlow: false });
+}
+
+// Draft Role creation makes a new role; the other explicit saves update one
+const progressModalTitle = computed(() => (status === 'candidate'
+  ? i18n.global.t('governance.administer.roles.requestProgress.title')
+  : i18n.global.t('governance.administer.roles.requestProgress.updateTitle')));
 
 /**
  * Queries the entitlements that belong to the given role
@@ -717,6 +802,17 @@ async function saveRole(relationships = {}) {
 async function updateRoleRelationships(type, operation, data) {
   if (operation === 'load') return; // Role LCM functionality
   const relationshipData = {};
+  // Implicit saves skip the similarity check (explicit saves only, matching
+  // LCM); they manage the shared busy ref directly since the save flow doesn't
+  // drive them
+  const implicitSave = async () => {
+    isSaving.value = true;
+    try {
+      await saveRole(relationshipData);
+    } finally {
+      isSaving.value = false;
+    }
+  };
   if (type === 'entitlements') {
     let roleEntitlements = role.value.role.entitlements || [];
     map(data, (entitlement) => {
@@ -731,16 +827,16 @@ async function updateRoleRelationships(type, operation, data) {
       }
     });
     relationshipData.entitlements = uniq(roleEntitlements);
-    saveRole(relationshipData);
+    await implicitSave();
   } else if (type === 'members') {
     if (operation === 'add') {
       relationshipData.addedRoleMembers = uniq((role.value.role.addedRoleMembers || []).concat(map(data, (member) => (member.id || member._id))));
-      saveRole(relationshipData);
+      await implicitSave();
     } else if (operation === 'remove') {
       const idsToRemove = map(data, 'id');
       const newMembers = filter((role.value.role.addedRoleMembers || []), (member) => idsToRemove.indexOf(member) < 0);
       relationshipData.addedRoleMembers = newMembers;
-      saveRole(relationshipData);
+      await implicitSave();
     }
   } else if (type === 'justifications') {
     if (!role.value.role.justifications) {

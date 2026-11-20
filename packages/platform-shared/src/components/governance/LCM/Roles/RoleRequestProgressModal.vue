@@ -191,7 +191,7 @@ of the MIT license. See the LICENSE file for details. -->
           :disabled="isChecking"
           data-testid="progress-modal-submit-anyway-button"
           @click="$emit('submit-anyway')">
-          {{ $t('common.submit') }}
+          {{ confirmLabel }}
         </BButton>
         <BButton
           variant="primary"
@@ -215,7 +215,7 @@ of the MIT license. See the LICENSE file for details. -->
           :disabled="isSubmitting || isChecking"
           data-testid="progress-modal-continue-button"
           @click="$emit('continue')">
-          {{ $t('common.submit') }}
+          {{ confirmLabel }}
         </BButton>
       </template>
       <template v-else>
@@ -244,6 +244,11 @@ of the MIT license. See the LICENSE file for details. -->
  * success the parent proceeds to the request-submitted modal; on error the
  * user can retry the failed step.
  * @component RoleRequestProgressModal
+ * @prop {String} mode - 'request' renders both steps (similarity check, then
+ *   request submission — the LCM/publish flow where the parent submits an
+ *   access request while the modal is open). 'save' renders only the
+ *   similarity step, for direct saves (modifyRole/createRole) where the
+ *   parent performs the save itself after the modal closes.
  * @prop {Object} stepState - State machine for the two steps:
  *   { similarity: { state: 'pending'|'active'|'done'|'error', note: String },
  *     submit: { state: 'pending'|'active'|'done'|'error', note: String } }
@@ -290,6 +295,11 @@ import FrSpinner from '@forgerock/platform-shared/src/components/Spinner';
 import i18n from '@/i18n';
 
 const props = defineProps({
+  mode: {
+    type: String,
+    default: 'request',
+    validator: (value) => ['request', 'save'].includes(value),
+  },
   stepState: {
     type: Object,
     default: () => ({
@@ -350,37 +360,46 @@ function toggleSimilarRoles() {
   showSimilarRoles.value = !showSimilarRoles.value;
 }
 
-const steps = computed(() => [
-  {
+const steps = computed(() => {
+  const similarityStep = {
     key: 'similarity',
     label: i18n.global.t('governance.administer.roles.requestProgress.stepSimilarity'),
     state: props.stepState.similarity.state,
     note: props.stepState.similarity.note,
-  },
-  {
-    key: 'submit',
-    // Pending shows what will happen later; active shows what is happening now
-    label: props.stepState.submit.state === 'active'
-      ? i18n.global.t('governance.administer.roles.requestProgress.stepSubmitActive')
-      : i18n.global.t('governance.administer.roles.requestProgress.stepSubmit'),
-    state: props.stepState.submit.state,
-    note: props.stepState.submit.note,
-  },
-]);
+  };
+  // Direct saves submit after the modal closes, so there is no submission step
+  // to render
+  if (props.mode === 'save') return [similarityStep];
+  return [
+    similarityStep,
+    {
+      key: 'submit',
+      // Pending shows what will happen later; active shows what is happening now
+      label: props.stepState.submit.state === 'active'
+        ? i18n.global.t('governance.administer.roles.requestProgress.stepSubmitActive')
+        : i18n.global.t('governance.administer.roles.requestProgress.stepSubmit'),
+      state: props.stepState.submit.state,
+      note: props.stepState.submit.note,
+    },
+  ];
+});
 
 const liveAnnouncement = computed(() => {
-  const { similarity, submit } = props.stepState;
+  const { similarity } = props.stepState;
   if (props.outcome === 'success') {
-    return i18n.global.t('governance.administer.roles.requestProgress.announceSubmitted');
+    return i18n.global.t(props.mode === 'save'
+      ? 'governance.administer.roles.requestProgress.announceSaved'
+      : 'governance.administer.roles.requestProgress.announceSubmitted');
   }
   if (similarity.state === 'active') {
     return i18n.global.t('governance.administer.roles.requestProgress.stepSimilarity');
   }
-  if (similarity.state === 'done' && submit.state === 'active') {
-    return i18n.global.t('governance.administer.roles.requestProgress.announceSubmitting');
+  if (similarity.state === 'error' || props.outcome === 'error') {
+    return i18n.global.t('governance.administer.roles.requestProgress.noteCheckFailed');
   }
-  if (props.outcome === 'error') {
-    return i18n.global.t('governance.administer.roles.requestProgress.announceError');
+  if (props.mode === 'save') return '';
+  if (props.stepState.submit.state === 'active') {
+    return i18n.global.t('governance.administer.roles.requestProgress.announceSubmitting');
   }
   return '';
 });
@@ -390,12 +409,22 @@ const liveAnnouncement = computed(() => {
 const isSimilarityError = computed(() => props.stepState.similarity.state === 'error'
   && props.stepState.submit.state !== 'error');
 
+// Direct saves: the confirm buttons say "Save" — the flow calls modifyRole /
+// createRole itself rather than submitting an access request
+const confirmLabel = computed(() => (props.mode === 'save'
+  ? i18n.global.t('common.save')
+  : i18n.global.t('common.submit')));
+
 const outcomeMessage = computed(() => {
   if (props.outcome === 'success') {
-    return i18n.global.t('governance.administer.roles.requestProgress.successBanner');
+    return i18n.global.t(props.mode === 'save'
+      ? 'governance.administer.roles.requestProgress.savedBanner'
+      : 'governance.administer.roles.requestProgress.successBanner');
   }
   if (isSimilarityError.value) {
-    return i18n.global.t('governance.administer.roles.requestProgress.errorSimilarityBanner');
+    return i18n.global.t(props.mode === 'save'
+      ? 'governance.administer.roles.requestProgress.errorSimilaritySaveBanner'
+      : 'governance.administer.roles.requestProgress.errorSimilarityBanner');
   }
   return i18n.global.t('governance.administer.roles.requestProgress.errorSubmitBanner');
 });

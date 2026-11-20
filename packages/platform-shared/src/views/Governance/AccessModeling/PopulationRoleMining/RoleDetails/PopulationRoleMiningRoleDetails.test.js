@@ -29,7 +29,6 @@ jest.mock('@forgerock/platform-shared/src/composables/bvModal', () => ({
   __esModule: true,
   default: () => ({ bvModal: { value: { hide: jest.fn(), show: jest.fn() } } }),
 }));
-
 const roleDetailsPage = 'governance.accessModeling.populationRoleMining.roleDetailsPage';
 
 const session = {
@@ -106,6 +105,8 @@ describe('PopulationRoleMiningRoleDetails', () => {
       data: { user: [{ key: 'city', displayName: 'City' }] },
     });
     RoleApi.getRoleDataById.mockResolvedValue({ data: { result: users, totalHits: 44 } });
+    // The draft flow's similarity check finds no matches by default
+    RoleApi.getRoleSimilarity.mockResolvedValue({ data: { result: [] } });
     wrapper = mount(PopulationRoleMiningRoleDetails, {
       attachTo: app,
       global: {
@@ -312,10 +313,22 @@ describe('PopulationRoleMiningRoleDetails', () => {
     expect(wrapper.find('[data-testid="move-to-draft-button"]').exists()).toBe(false);
   });
 
-  it('creates the draft role from schema-conformant fields and navigates to it', async () => {
+  it('creates the draft role from schema-conformant fields after the similarity check confirms and navigates to it', async () => {
     RoleApi.createRole.mockResolvedValue({ data: { role: { id: 'new-draft-1' } } });
     await mountComponent();
     await wrapper.find('[data-testid="move-to-draft-button"]').trigger('click');
+    await flushPromises();
+    // The check runs first, comparing the composition entitlements and
+    // excluding the candidate role itself
+    expect(RoleApi.getRoleSimilarity).toHaveBeenCalledWith({
+      entitlements: ['app1/Roles/SourceOneUsers'],
+      threshold: 50,
+      limit: 10,
+      excludeRoleId: 'role-1',
+    });
+    expect(RoleApi.createRole).not.toHaveBeenCalled();
+
+    await wrapper.vm.confirmSave();
     await flushPromises();
     // The mined-only fields (roleType, sessionId, memberIds, popBasedJustificationMetadata)
     // must not be sent - the backend rejects them on draft creation. Only role-defining
@@ -338,6 +351,46 @@ describe('PopulationRoleMiningRoleDetails', () => {
     expect(displayNotification).toHaveBeenCalled();
   });
 
+  it('does not create the draft when the modal is canceled at the review step', async () => {
+    await mountComponent();
+    await wrapper.find('[data-testid="move-to-draft-button"]').trigger('click');
+    await flushPromises();
+    await wrapper.vm.closeProgressModal();
+    await flushPromises();
+
+    expect(RoleApi.getRoleSimilarity).toHaveBeenCalled();
+    expect(RoleApi.createRole).not.toHaveBeenCalled();
+    expect(routerPush).not.toHaveBeenCalled();
+  });
+
+  it('holds at the review when the check finds similar roles, then creates the draft on confirm', async () => {
+    RoleApi.createRole.mockResolvedValue({ data: { role: { id: 'new-draft-1b' } } });
+    await mountComponent();
+    // Set after mount: mountComponent installs the default no-matches mock
+    RoleApi.getRoleSimilarity.mockResolvedValue({
+      data: {
+        result: [{
+          id: 'similar-1',
+          name: 'Existing Role',
+          status: 'active',
+          jaccard: 0.6,
+          totalShared: 1,
+        }],
+      },
+    });
+    await wrapper.find('[data-testid="move-to-draft-button"]').trigger('click');
+    await flushPromises();
+
+    expect(wrapper.vm.similarRoles).toHaveLength(1);
+    expect(wrapper.vm.canReviewSimilarRoles).toBe(true);
+    expect(RoleApi.createRole).not.toHaveBeenCalled();
+
+    await wrapper.vm.confirmSave();
+    await flushPromises();
+    expect(RoleApi.createRole).toHaveBeenCalledTimes(1);
+    expect(routerPush).toHaveBeenCalled();
+  });
+
   it('falls back to the entitlements string and omits a null confidence when creating the draft', async () => {
     RoleApi.createRole.mockResolvedValue({ data: { role: { id: 'new-draft-2' } } });
     await mountComponent({
@@ -354,6 +407,8 @@ describe('PopulationRoleMiningRoleDetails', () => {
       },
     });
     await wrapper.find('[data-testid="move-to-draft-button"]').trigger('click');
+    await flushPromises();
+    await wrapper.vm.confirmSave();
     await flushPromises();
     // Without tier metadata every entitlement counts as composition (the fallback cannot
     // distinguish tiers, so nothing is dropped)
@@ -382,6 +437,8 @@ describe('PopulationRoleMiningRoleDetails', () => {
       },
     });
     await wrapper.find('[data-testid="move-to-draft-button"]').trigger('click');
+    await flushPromises();
+    await wrapper.vm.confirmSave();
     await flushPromises();
     expect(RoleApi.createRole).toHaveBeenCalledWith({
       role: {
