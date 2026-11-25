@@ -38,6 +38,7 @@ of the MIT license. See the LICENSE file for details. -->
       </BButtonClose>
     </template>
     <BTabs
+      v-bv-tabs-a11y
       class="card-tabs-vertical"
       pills
       vertical>
@@ -91,7 +92,14 @@ import FrGlossaryDisplayForm from '@forgerock/platform-shared/src/components/gov
 import FrUserGroupList from '@forgerock/platform-shared/src/components/UserGroupList/UserGroupList';
 import FrIcon from '@forgerock/platform-shared/src/components/Icon';
 import { computed } from 'vue';
+import bvTabsA11y from '@forgerock/platform-shared/src/directives/bvTabsA11y';
 import FrApplicationsTab from './ApplicationTab/ApplicationTab';
+
+defineOptions({
+  directives: {
+    'bv-tabs-a11y': bvTabsA11y,
+  },
+});
 
 const props = defineProps({
   displayData: {

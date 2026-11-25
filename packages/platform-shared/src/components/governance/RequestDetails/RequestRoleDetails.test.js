@@ -8,6 +8,7 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import * as RoleApi from '@forgerock/platform-shared/src/api/governance/RoleApi';
 import * as GlossaryUtils from '@forgerock/platform-shared/src/utils/governance/glossary';
+import { runA11yTest } from '@forgerock/platform-shared/src/utils/testHelpers';
 import i18n from '@/i18n';
 import RequestRoleDetails from './RequestRoleDetails';
 
@@ -98,6 +99,31 @@ describe('RequestRoleDetails', () => {
       await flushPromises();
       const tabs = wrapper.findAll('li.nav-item');
       expect(tabs.some((t) => t.text().includes('Members'))).toBe(true);
+    });
+  });
+
+  describe('@a11y', () => {
+    it('tabs carry semantics on the li with a named anchor, and the region has no violations', async () => {
+      const wrapper = mountComponent();
+      await flushPromises();
+      document.body.appendChild(wrapper.element);
+
+      const items = wrapper.findAll('li[role="tab"]');
+      expect(items.length).toBeGreaterThanOrEqual(2);
+      items.forEach((item) => {
+        const anchor = item.find('a');
+        // li owns the tab role and is named by the anchor's BV-managed id
+        expect(item.attributes('aria-labelledby')).toBe(anchor.attributes('id'));
+        // anchor is out of the accessibility tree with no duplicated semantics
+        expect(anchor.attributes('aria-hidden')).toBe('true');
+        expect(anchor.attributes('role')).toBeUndefined();
+        expect(anchor.attributes('aria-selected')).toBeUndefined();
+      });
+      const active = wrapper.find('li[aria-selected="true"]');
+      expect(active.attributes('tabindex')).toBe('0');
+
+      await runA11yTest(wrapper.find('ul.nav').element);
+      wrapper.element.remove();
     });
   });
 });

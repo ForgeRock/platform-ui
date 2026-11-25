@@ -15,8 +15,7 @@
  *    anchor stops rendering as a link.
  * 2. Promote the `<li>` to the accessible tab: role="tab", roving tabindex,
  *    aria-selected and set/pos — the label then has exactly one semantic host
- *    in the accessibility tree (verified against Joe Boon's NVDA session on
- *    this ticket).
+ *    in the accessibility tree.
  * 3. Hide the anchor from the accessibility tree (aria-hidden) while keeping
  *    its BV-managed attributes intact — moving `id`/`aria-controls` off the
  *    anchor breaks the pane's aria-labelledby wiring, since Vue only re-writes
@@ -31,6 +30,9 @@
  * @param {HTMLElement} host - The BTabs root element.
  */
 const TAB_ATTRS = ['aria-selected', 'aria-controls', 'aria-setsize', 'aria-posinset'];
+// An aria-hidden anchor carrying tab semantics still creates ambiguity for
+// screen readers — strip these once the li carries them.
+const ANCHOR_ATTRS_TO_STRIP = ['role', 'aria-selected', 'aria-setsize', 'aria-posinset'];
 
 function patchBvTabAnchors(host) {
   // Can't key on [role="tab"]: Vue only re-applies vdom attrs that changed, so
@@ -45,12 +47,20 @@ function patchBvTabAnchors(host) {
     // The li owns focus now; an untabbable anchor also keeps axe's
     // nested-interactive rule happy (li[role=tab] must not contain focusables).
     anchor.removeAttribute('tabindex');
-    // Skip li promotion until BV has rendered the anchor's semantic attrs —
+    // Skip promotion until BV has rendered the anchor's semantic attrs —
     // a partial patch would write empty values; the observer re-runs us.
-    if (!anchor.getAttribute('aria-selected')) {
+    // Already-promoted lis re-enter here with a stripped anchor (no
+    // aria-selected) after BV re-renders it: keep syncing any attrs BV has
+    // (re)written — e.g. aria-controls appears only once the pane renders —
+    // and only the roving tabindex needs the li's own state.
+    const promoted = item.dataset.bvTabsA11y === 'true';
+    if (!promoted && !anchor.getAttribute('aria-selected')) {
       return;
     }
-    const selected = anchor.getAttribute('aria-selected') === 'true';
+    const anchorSelected = anchor.getAttribute('aria-selected');
+    const selected = anchorSelected !== null
+      ? anchorSelected === 'true'
+      : item.getAttribute('aria-selected') === 'true';
     item.setAttribute('role', 'tab');
     item.setAttribute('tabindex', selected ? '0' : '-1');
     TAB_ATTRS.forEach((attr) => {
@@ -59,6 +69,13 @@ function patchBvTabAnchors(host) {
         item.setAttribute(attr, value);
       }
     });
+    // The anchor text is aria-hidden, so it cannot name the li — point the li
+    // at the anchor's BV-managed id instead (named references to aria-hidden
+    // elements still resolve, same as the pane's aria-labelledby).
+    if (anchor.id) {
+      item.setAttribute('aria-labelledby', anchor.id);
+    }
+    ANCHOR_ATTRS_TO_STRIP.forEach((attr) => anchor.removeAttribute(attr));
     if (!item.dataset.bvTabsA11y) {
       // BV binds its keydown handler on the anchor; forward key events from
       // the <li> so arrow-key nav still works when focus is on the <li>.

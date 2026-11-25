@@ -5,6 +5,7 @@ of the MIT license. See the LICENSE file for details. -->
 <template>
   <BTabs
     v-if="roleRequestData"
+    v-bv-tabs-a11y
     v-model="tabIndex">
     <BTab :title="$t('governance.certificationTask.roleDetails')">
       <BRow
@@ -94,6 +95,7 @@ import {
   filter, map, omit, uniq,
 } from 'lodash';
 import useBvModal from '@forgerock/platform-shared/src/composables/bvModal';
+import bvTabsA11y from '@forgerock/platform-shared/src/directives/bvTabsA11y';
 import { showErrorMessage } from '@forgerock/platform-shared/src/utils/notification';
 import { getGlossarySchema } from '@forgerock/platform-shared/src/utils/governance/glossary';
 import { getSchema } from '@forgerock/platform-shared/src/api/SchemaApi';
@@ -104,6 +106,12 @@ import FrEntitlementsTab from '@forgerock/platform-shared/src/components/governa
 import FrMembersTab from '@forgerock/platform-shared/src/components/governance/LCM/Roles/MembersTab';
 import i18n from '@/i18n';
 import store from '@/store';
+
+defineOptions({
+  directives: {
+    'bv-tabs-a11y': bvTabsA11y,
+  },
+});
 
 const props = defineProps({
   item: {

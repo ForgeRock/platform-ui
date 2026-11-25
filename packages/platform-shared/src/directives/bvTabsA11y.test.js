@@ -52,6 +52,31 @@ describe('bvTabsA11y directive', () => {
     });
   });
 
+  it('names each li via aria-labelledby pointing at the anchor id', () => {
+    // li[role=tab] without a name reads as bare "tab" — aria-labelledby fixes it
+    const host = createTestTabs();
+    bvTabsA11y.mounted(host);
+
+    host.querySelectorAll('li[role="tab"]').forEach((item) => {
+      const anchor = item.querySelector('a');
+      expect(item.getAttribute('aria-labelledby')).toBe(anchor.id);
+    });
+  });
+
+  it('strips duplicated tab semantics from the anchors', () => {
+    // role/aria-selected/set/pos on the aria-hidden anchor duplicate the li
+    // semantics and create ambiguity — remove them.
+    const host = createTestTabs();
+    bvTabsA11y.mounted(host);
+
+    host.querySelectorAll('a.nav-link').forEach((anchor) => {
+      expect(anchor.hasAttribute('role')).toBe(false);
+      expect(anchor.hasAttribute('aria-selected')).toBe(false);
+      expect(anchor.hasAttribute('aria-setsize')).toBe(false);
+      expect(anchor.hasAttribute('aria-posinset')).toBe(false);
+    });
+  });
+
   it('moves tab semantics to the li so each label has one semantic host', () => {
     const host = createTestTabs();
     bvTabsA11y.mounted(host);
@@ -90,6 +115,50 @@ describe('bvTabsA11y directive', () => {
     // the id stays on the (aria-hidden) anchor so the pane reference is intact
     expect(document.getElementById('pane-1__BV_tab_button__').getAttribute('aria-hidden')).toBe('true');
     host.remove();
+  });
+
+  it('keeps li semantics current when BV regenerates a promoted anchor without attrs', () => {
+    // BV rewrites attributes whose vdom values changed and won't restore
+    // removed ones: after a tab switch the regenerated anchor may come back
+    // without role/aria-selected while the li is already promoted. The roving
+    // tabindex must still track BV's selection via the observer/updated pass.
+    const host = createTestTabs();
+    bvTabsA11y.mounted(host);
+
+    // Promote tab 2 manually (as a prior pass would have): mark + semantics,
+    // and clear tab 1's selection as a real tab switch would have.
+    const firstItem = host.querySelectorAll('li.nav-item')[0];
+    firstItem.setAttribute('aria-selected', 'false');
+    firstItem.setAttribute('tabindex', '-1');
+    const secondItem = host.querySelectorAll('li.nav-item')[1];
+    secondItem.dataset.bvTabsA11y = 'true';
+    secondItem.setAttribute('role', 'tab');
+    secondItem.setAttribute('aria-selected', 'true');
+    secondItem.setAttribute('tabindex', '0');
+    secondItem.setAttribute('aria-labelledby', 'pane-2__BV_tab_button__');
+
+    // BV re-renders ALL anchors stripped of the attrs we removed (vdom never
+    // re-adds them), and toggles selection to tab 2 via tabindex only.
+    host.querySelectorAll('li').forEach((item, index) => {
+      const anchor = item.querySelector('a');
+      anchor.removeAttribute('role');
+      anchor.removeAttribute('aria-selected');
+      anchor.setAttribute('tabindex', index === 1 ? '0' : '-1');
+      anchor.setAttribute('href', '#');
+    });
+
+    bvTabsA11y.updated(host);
+
+    const items = host.querySelectorAll('li[role="tab"]');
+    expect(items).toHaveLength(4);
+    const active = host.querySelector('li[aria-selected="true"]');
+    expect(active).toBe(secondItem);
+    expect(secondItem.getAttribute('tabindex')).toBe('0');
+    host.querySelectorAll('li[role="tab"]').forEach((item) => {
+      if (item !== secondItem) {
+        expect(item.getAttribute('tabindex')).toBe('-1');
+      }
+    });
   });
 
   it('re-applies the patch on updated after activation re-renders anchors', () => {
