@@ -343,7 +343,8 @@ export const removeNullPasswords = (values, schemaProperties) => Object.entries(
  * Restores placeholder fields to their original object form (e.g. { "$string": "&{...}" }) before a PUT.
  * Mirrors AM's revertPlaceholdersToOriginalValue — when createAmForm flattens a placeholder value to
  * its display string, it stashes the original object on the schema entry. This function restores it so
- * AM receives the correct typed placeholder object rather than a plain string.
+ * AM receives the correct typed placeholder object rather than a plain string. If the field has been
+ * cleared, the cleared value is preserved instead of restoring the placeholder.
  * @param {Object} values - The current form values.
  * @param {Array} formSchema - The processed schema array produced by createAmForm.
  * @returns {Object} A new values object with placeholder fields restored to their original objects.
@@ -351,7 +352,7 @@ export const removeNullPasswords = (values, schemaProperties) => Object.entries(
 const restorePlaceholderValues = (values, formSchema) => {
   const restored = { ...values };
   formSchema.forEach(({ key, originalValue }) => {
-    if (originalValue !== undefined) {
+    if (originalValue !== undefined && doesValueContainPlaceholder(values[key])) {
       restored[key] = originalValue;
     }
   });

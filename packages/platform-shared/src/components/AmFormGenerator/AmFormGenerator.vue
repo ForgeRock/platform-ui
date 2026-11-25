@@ -18,6 +18,7 @@ of the MIT license. See the LICENSE file for details. -->
       :description="sanitize(property.description)"
       :value="value[property.key]"
       :value-options="property.valueOptions"
+      :can-enter-placeholders="canEnterPlaceholders"
       :validation="{
         required: !disableRequiredValidation && property.required,
         ...property.validation,
@@ -33,6 +34,7 @@ of the MIT license. See the LICENSE file for details. -->
       :label="sanitizeLabel(property.title)"
       :description="sanitize(property.description)"
       :options="getSelectFieldOptions(property)"
+      :can-enter-placeholders="canEnterPlaceholders"
       :validation="{
         required: !disableRequiredValidation && property.required,
         ...property.validation,
@@ -43,9 +45,10 @@ of the MIT license. See the LICENSE file for details. -->
 
 <script setup>
 import {
-  provide,
   useSlots,
+  watch,
 } from 'vue';
+import { getActivePinia } from 'pinia';
 import FrField from '@forgerock/platform-shared/src/components/Field';
 import FrKeyValueField from '@forgerock/platform-shared/src/components/KeyValueField/KeyValueField';
 import {
@@ -53,6 +56,9 @@ import {
   getSelectFieldOptions,
 } from '@forgerock/platform-shared/src/utils/amSchemaUtils';
 import { sanitize } from '@forgerock/platform-shared/src/utils/sanitizerConfig';
+import { useEsvInputStore } from '@forgerock/platform-shared/src/stores/esvInput';
+import { loadEsvInputData } from '@forgerock/platform-shared/src/services/esvInputService';
+import store from '@/store';
 
 const slots = useSlots();
 
@@ -74,9 +80,6 @@ function sanitizeLabel(label) {
   return decode(sanitize(decode(label)));
 }
 
-// AM-style placeholder fields are displayed as read-only text — no clear button
-provide('showClearField', false);
-
 defineProps({
   // Processed AM schema array produced by createAmForm.
   schema: {
@@ -94,7 +97,22 @@ defineProps({
     required: false,
     default: false,
   },
+  canEnterPlaceholders: {
+    type: Boolean,
+    default: false,
+  },
 });
 
 defineEmits(['input']);
+
+const esvInputStore = store.state.isFraas && getActivePinia() ? useEsvInputStore() : {};
+
+// Lazy load ESVs when placeholder input dropdown is clicked
+watch(() => esvInputStore.listInUse, (listInUse, previousValue) => {
+  if (listInUse && listInUse !== previousValue) {
+    loadEsvInputData(esvInputStore.supportedTypes);
+    esvInputStore.listInUse = false;
+  }
+});
+
 </script>
