@@ -6,13 +6,48 @@
  * to such license between the licensee and ForgeRock AS.
  */
 
-import { generateJourneyURL } from '../../utils/journeyUtils';
+import { generateJourneyURL, generateRawJourneyURL } from '../../utils/journeyUtils';
 import { JOURNEYS } from '../../support/constants';
 import JourneyPage from '../../pages/login/JourneyPage';
 
 export default class LoginSteps {
   static loginAsDefaultEnduser() {
     return cy.wrap(null).then(() => cy.loginAsEnduser(Cypress.env('endUserName'), Cypress.env('endUserPassword'), false));
+  }
+
+  /**
+   * Loads the given journey's sign-in page, optionally clearing browser
+   * state first (anonymous first visit vs. re-initiating with an active
+   * session — mustRun semantics make the sign-in form show again regardless).
+   * @param {String} journeyName journey (tree) name as deployed
+   * @param {Object} [options]
+   * @param {Boolean} [options.anonymously=false] clear browser state before loading
+   */
+  static visitJourney(journeyName, { anonymously = false } = {}) {
+    if (anonymously) {
+      cy.logout();
+    }
+    cy.intercept('GET', '/openidm/ui/theme/**').as('getTheme');
+    cy.visit(generateRawJourneyURL(journeyName));
+    cy.wait('@getTheme', { timeout: 10000 });
+  }
+
+  /**
+   * Fills the already-rendered sign-in form and submits, without touching
+   * cookies or storage — the mustRun re-login keeps the session alive.
+   * @param {String} userName username to type
+   * @param {String} password password to type
+   */
+  static fillCredentialsAndSubmit(userName, password) {
+    cy.findByRole('textbox', { name: 'User Name' }).should('be.visible').type(userName, { force: true });
+    cy.findAllByLabelText(/Password/i).first().should('be.visible').type(password, { force: true });
+    cy.findByRole('button', { name: /Next/i }).click();
+  }
+
+  /** Asserts the login app rendered the username/password sign-in form. */
+  static assertLoginFormShown() {
+    cy.findByRole('textbox', { name: 'User Name', timeout: 10000 }).should('be.visible');
+    cy.findAllByLabelText(/Password/i).first().should('be.visible');
   }
 
   /**

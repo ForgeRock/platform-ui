@@ -31,6 +31,10 @@ export default class DuplicateJourneyModal {
     return DuplicateJourneyModal.dialog.findByRole('button', { name: 'Save' });
   }
 
+  static get mustRunCheckbox() {
+    return DuplicateJourneyModal.dialog.findByRole('checkbox', { name: 'Run journey for all users regardless of current session.' });
+  }
+
   static get cancelButton() {
     return DuplicateJourneyModal.dialog.findByRole('button', { name: 'Cancel' });
   }
