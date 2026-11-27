@@ -23,6 +23,12 @@ before(() => {
 
 after(() => {
   if (Cypress.spec.relative.includes('logout-warning-before-exp')) {
+    if (!Cypress.env('endUserId')) {
+      // All scenarios can be tag-filtered out (nightly runs only @nightly-tagged tests,
+      // this feature has none) — Background never ran, so no user was created and
+      // deleteIDMUser(undefined) would 404 and fail the after hook
+      return;
+    }
     if (!Cypress.env('ACCESS_TOKEN')) {
       cy.loginAsAdminCachedForCucumber();
     }
