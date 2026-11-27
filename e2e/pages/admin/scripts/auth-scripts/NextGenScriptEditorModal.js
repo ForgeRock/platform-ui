@@ -76,4 +76,9 @@ export default class NextGenScriptEditorModal {
   static get expandedSidePanelItems() {
     return NextGenScriptEditorModal.sidePanel.find('.collapse.show .list-group-item');
   }
+
+  // ESV panel: two BListGroup groups (Variables then Secrets), collapsed by default
+  static get esvGroupHeaders() {
+    return NextGenScriptEditorModal.sidePanel.find('.list-group-flush > .list-group-item');
+  }
 }
