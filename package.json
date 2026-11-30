@@ -108,7 +108,7 @@
     "form-data": "4.0.6",
     "glob@npm:>=10": "10.5.0",
     "htmlparser2": "9.1.0",
-    "ip-address": "10.3.1",
+    "ip-address": "10.7.4",
     "istanbul-lib-instrument": "5.2.0",
     "js-yaml": "4.3.2",
     "linkify-it": "5.0.2",
