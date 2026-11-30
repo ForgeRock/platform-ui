@@ -2770,10 +2770,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@faker-js/faker@npm:9.8.0":
-  version: 9.8.0
-  resolution: "@faker-js/faker@npm:9.8.0"
-  checksum: c5d44043205ad6a05eda294adb08470eed8a5e26f68ae91df6ad10848ed2cbe7dfeadf197452e39fadda06475a0e457e2a44b41b494a42d465b7533179fd121a
+"@faker-js/faker@npm:10.5.0":
+  version: 10.5.0
+  resolution: "@faker-js/faker@npm:10.5.0"
+  checksum: 8f9beff2475ee57e83abd0a0e450c9587638c49d012e56fbf86e6a56bbcaef340eabd83d868b339c37163cea90e3aca33f585f3078f7126f90d7417ce903b5e7
   languageName: node
   linkType: hard
 
@@ -12477,7 +12477,7 @@ __metadata:
     "@babel/eslint-parser": 7.22.9
     "@badeball/cypress-cucumber-preprocessor": 24.0.1
     "@bahmutov/cypress-esbuild-preprocessor": 2.2.3
-    "@faker-js/faker": 9.8.0
+    "@faker-js/faker": 10.5.0
     "@forgerock/journey-client": 2.3.1
     "@forgerock/platform-shared": 1.0.0
     "@forgerock/protect": 2.3.1
