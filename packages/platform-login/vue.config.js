@@ -7,7 +7,6 @@
 
 const path = require('path');
 const dotenv = require('dotenv');
-const webpack = require('webpack');
 const CopyWebpackPlugin = require('copy-webpack-plugin');
 
 function generateTheme() {
