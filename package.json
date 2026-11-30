@@ -30,7 +30,7 @@
     "got": "11.8.5",
     "imap": "^0.8.19",
     "lodash": "4.18.1",
-    "nodemailer": "8.0.5",
+    "nodemailer": "10.1.4",
     "text-encoding-polyfill": "0.6.7"
   },
   "devDependencies": {
