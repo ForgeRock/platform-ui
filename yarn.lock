@@ -2939,7 +2939,7 @@ __metadata:
     jshint: 2.13.4
     juice: 8.0.0
     lodash: 4.18.1
-    markdown-it: 14.2.0
+    markdown-it: 14.3.3
     oidcsessioncheck: 2.0.0-alpha.0
     pinia: 2.1.6
     playwright-webkit: 1.34
@@ -3213,7 +3213,7 @@ __metadata:
     jspdf-autotable: 5.0.7
     ldap-filter: 0.3.3
     lodash: 4.18.1
-    markdown-it: 14.2.0
+    markdown-it: 14.3.3
     markdown-it-anchor: 9.2.0
     material-icons: 1.10.4
     pinia: 2.1.6
@@ -17020,19 +17020,19 @@ __metadata:
   languageName: node
   linkType: hard
 
-"markdown-it@npm:14.2.0":
-  version: 14.2.0
-  resolution: "markdown-it@npm:14.2.0"
+"markdown-it@npm:14.3.3":
+  version: 14.3.3
+  resolution: "markdown-it@npm:14.3.3"
   dependencies:
     argparse: ^2.0.1
-    entities: ^4.4.0
-    linkify-it: ^5.0.1
+    entities: ^4.5.0
+    linkify-it: ^5.0.2
     mdurl: ^2.0.0
     punycode.js: ^2.3.1
     uc.micro: ^2.1.0
   bin:
     markdown-it: bin/markdown-it.mjs
-  checksum: 693269ccf502a461f13ffed54f6d47c05e1a2ceb0c31bfb0edcba5e54cb1e6000444b712fab1857493e43cfdded5d5d91f05dcb63a4db7a6990788340266b749
+  checksum: 45e34ef755aca74d26cb35920b1b27d8fdfdc9ba42811658647735728670342d2cf771a2c54ea107679c3c5c7bead9d9a072313e357072c47bbc160aa94aca6e
   languageName: node
   linkType: hard
 
