@@ -217,6 +217,13 @@ of the MIT license. See the LICENSE file for details. -->
               :id="item.ent_id || item.id" />
           </div>
         </template>
+        <template #cell(riskScore)="{ item }">
+          <FrRiskScoreBadge
+            v-if="showRiskScore"
+            :risk-score="item.riskScore"
+            :entity="riskScoreEntity"
+            @open-modal="riskModalItem = item" />
+        </template>
         <template #row-details="{ item }">
           <slot
             name="row-details"
@@ -364,6 +371,13 @@ of the MIT license. See the LICENSE file for details. -->
       :grant="accountModalGrant"
       :modal-id="accountModalId"
       @hidden="accountModalGrant = null" />
+    <EntitlementRiskScoreModal
+      v-if="riskModalItem"
+      :parsed-score="parseRiskScore(riskModalItem.riskScore)"
+      :display-name="riskModalDisplayName"
+      :entity="riskScoreEntity"
+      :entity-descriptor="riskModalItem.application?.name || ''"
+      @close="riskModalItem = null" />
     <FrFloatingActionBar
       v-if="!showRemoveButton"
       :buttons="actionBarButtons"
@@ -408,6 +422,9 @@ import NotificationMixin from '@forgerock/platform-shared/src/mixins/Notificatio
 import { formatConstraintDate, getFormattedDateTime } from '@forgerock/platform-shared/src/utils/governance/temporalConstraints';
 import FrRecommendationIcon from '@forgerock/platform-shared/src/components/governance/Recommendations/RecommendationIcon';
 import { getPredictionDisplayInfo } from '@forgerock/platform-shared/src/utils/governance/prediction';
+import FrRiskScoreBadge from '@forgerock/platform-shared/src/components/governance/RiskScore/RiskScoreBadge';
+import EntitlementRiskScoreModal from '@forgerock/platform-shared/src/components/governance/RiskScore/EntitlementRiskScoreModal';
+import { parseRiskScore } from '@forgerock/platform-shared/src/utils/governance/riskScore';
 import FrAccountModal from '../ObjectModals/AccountModal';
 import FrGovAssignResourceModal from '../GovAssignResourceModal';
 import FrRevokeRequestModal from '../RevokeRequestModal';
@@ -444,6 +461,8 @@ export default {
     FrSpinner,
     FrUserEntitlementModal,
     FrRecommendationIcon,
+    FrRiskScoreBadge,
+    EntitlementRiskScoreModal,
   },
   mixins: [
     NotificationMixin,
@@ -529,6 +548,12 @@ export default {
       type: Boolean,
       default: false,
     },
+    // Renders the risk score badge column when a riskScore field is supplied
+    // in `fields` and the row data carries the riskScore block
+    showRiskScore: {
+      type: Boolean,
+      default: false,
+    },
     showJustification: {
       type: Boolean,
       default: true,
@@ -591,6 +616,7 @@ export default {
       itemsToRevoke: [],
       itemToRequest: [],
       itemToExtendRequest: null,
+      riskModalItem: null,
       roleBasedAssignment: this.$t('pages.assignment.roleBased'),
       ruleBasedAssignment: this.$t('pages.assignment.ruleBased'),
       searchQuery: '',
@@ -622,7 +648,7 @@ export default {
         'row-details', 'cell(selected)', 'cell(accountName)', 'cell(appName)',
         'cell(entitlementNameAppName)', 'cell(entitlementName)', 'cell(roleName)',
         'cell(status)', 'cell(timeConstraint)', 'cell(assignment)',
-        'cell(prediction)', 'cell(actions)',
+        'cell(prediction)', 'cell(riskScore)', 'cell(actions)',
       ]);
       return Object.fromEntries(
         Object.keys(this.$slots)
@@ -676,6 +702,19 @@ export default {
     accountModalId() {
       return `${this.modalId}-account`;
     },
+    riskScoreEntity() {
+      if (this.grantType === 'role') return 'role';
+      if (this.grantType === 'account') return 'account';
+      return 'entitlement';
+    },
+    riskModalDisplayName() {
+      if (!this.riskModalItem) return '';
+      if (this.grantType === 'role') return this.riskModalItem.role?.name || '';
+      if (this.grantType === 'account') {
+        return this.getResourceDisplayName(this.riskModalItem, '/account') || '';
+      }
+      return this.getResourceDisplayName(this.riskModalItem, '/entitlement') || '';
+    },
   },
   methods: {
     assignmentHandler(membership) {
@@ -711,6 +750,7 @@ export default {
     formatConstraintDate,
     getFormattedDateTime,
     getApplicationLogo,
+    parseRiskScore,
     getDisplayName(item) {
       if (this.grantType === 'account') {
         return this.getResourceDisplayName(item, '/account');

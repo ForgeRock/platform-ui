@@ -87,7 +87,7 @@ describe('CertColumnConfiguration', () => {
     expect(keys).not.toContain('role');
 
     const reviewFields = find(wrapper.vm.selectFields, { key: 'review' });
-    expect(reviewFields.options.length).toBe(2);
+    expect(reviewFields.options.length).toBe(3);
   });
 
   it('has correct select fields for entitlement grantType with autoIdConfig', () => {
@@ -101,7 +101,7 @@ describe('CertColumnConfiguration', () => {
     expect(keys).not.toContain('role');
 
     const reviewFields = find(wrapper.vm.selectFields, { key: 'review' });
-    expect(reviewFields.options.length).toBe(3);
+    expect(reviewFields.options.length).toBe(4);
   });
 
   it('has agent category for agentProfile grantType and review extras', () => {

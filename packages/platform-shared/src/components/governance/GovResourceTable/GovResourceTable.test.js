@@ -419,6 +419,85 @@ describe('GovResourceTable', () => {
     expect(pagination.attributes('aria-current')).toBeUndefined();
   });
 
+  describe('risk score column', () => {
+    const riskItem = {
+      ...mockItems[0],
+      riskScore: {
+        score: 82,
+        coverage: 90,
+        factorsUsed: 'isPrivileged',
+        factorsUnset: '',
+        factorsInvalid: '',
+        factorsDisabled: '',
+        factorDetail: JSON.stringify({
+          isPrivileged: {
+            score: 82,
+            weight: 100,
+            rawValue: true,
+            label: 'Privileged Entitlement',
+          },
+        }),
+        scoredAt: '2026-11-01T12:00:00Z',
+      },
+    };
+    const riskFields = [
+      { key: 'riskScore', label: '' },
+      { key: 'actions', label: '' },
+    ];
+
+    it('renders a badge when showRiskScore is set and the item carries a score', async () => {
+      const { wrapper } = await mountComponent({
+        grantType: 'entitlement',
+        showRiskScore: true,
+        fields: riskFields,
+      });
+      wrapper.setProps({ items: [riskItem] });
+      await flushPromises();
+      expect(wrapper.find('[data-testid="risk-score-badge"]').exists()).toBe(true);
+    });
+
+    it('renders no badge without showRiskScore', async () => {
+      const { wrapper } = await mountComponent({
+        grantType: 'entitlement',
+        fields: riskFields,
+      });
+      wrapper.setProps({ items: [riskItem] });
+      await flushPromises();
+      expect(wrapper.find('[data-testid="risk-score-badge"]').exists()).toBe(false);
+    });
+
+    it('opens the breakdown modal when a badge is clicked', async () => {
+      const { wrapper } = await mountComponent({
+        grantType: 'entitlement',
+        showRiskScore: true,
+        fields: riskFields,
+      });
+      wrapper.setProps({ items: [riskItem] });
+      await flushPromises();
+      await wrapper.find('[data-testid="risk-score-badge"]').trigger('click');
+      await flushPromises();
+      expect(wrapper.vm.riskModalItem.compositeId).toEqual(riskItem.compositeId);
+      expect(wrapper.vm.riskModalItem.riskScore).toEqual(riskItem.riskScore);
+      expect(wrapper.findComponent({ name: 'EntitlementRiskScoreModal' }).exists()).toBe(true);
+    });
+
+    it('maps the entity from the grant type for the modal', async () => {
+      const { wrapper } = await mountComponent({
+        grantType: 'role',
+        showRiskScore: true,
+        fields: riskFields,
+      });
+      wrapper.setProps({ items: [{ ...riskItem, role: { name: 'Payroll Admin' } }] });
+      await flushPromises();
+      expect(wrapper.vm.riskScoreEntity).toBe('role');
+      await wrapper.find('[data-testid="risk-score-badge"]').trigger('click');
+      await flushPromises();
+      const modal = wrapper.findComponent({ name: 'EntitlementRiskScoreModal' });
+      expect(modal.props('entity')).toBe('role');
+      expect(modal.props('displayName')).toBe('Payroll Admin');
+    });
+  });
+
   describe('loadData()', () => {
     it('sets table items when data is successfully loaded', async () => {
       const { wrapper } = await mountComponent();

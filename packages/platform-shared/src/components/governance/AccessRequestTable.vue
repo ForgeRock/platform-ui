@@ -20,7 +20,9 @@ of the MIT license. See the LICENSE file for details. -->
         <div class="d-flex flex-grow-1 table-container">
           <FrAccessRequestList
             :is-loading="isLoading"
+            :is-admin="props.isAdmin"
             :list-name="title"
+            show-risk-score
             :request-status="status"
             :requests="accessRequests"
             @open-detail="$emit('navigate-to-details', $event)">

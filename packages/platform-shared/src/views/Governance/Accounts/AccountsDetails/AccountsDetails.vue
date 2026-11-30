@@ -55,6 +55,7 @@ of the MIT license. See the LICENSE file for details. -->
             parent-resource-name="account"
             :require-request-justification="requireRequestJustification"
             :saving-status="savingGovernanceResourcesStatus"
+            :show-risk-score="!props.isEndUser"
             show-view-details
             :total-count="entitlementTotalCount"
             :user-id="account?.user?.id"
@@ -197,6 +198,13 @@ const entitlementTableFields = [
     label: i18n.global.t('common.accountAttribute'),
     class: 'w-25',
   },
+  // Risk score column is admin-only: the badge cell renders nothing for end users
+  ...(!props.isEndUser ? [{
+    key: 'riskScore',
+    label: i18n.global.t('governance.riskScore.riskScoreColumn'),
+    sortable: false,
+    class: 'w-140px fr-no-resize',
+  }] : []),
   {
     key: 'assignment',
     label: i18n.global.t('common.assignment'),
@@ -263,7 +271,7 @@ async function queryAccountEntitlements(params = {}) {
   }
 
   const queryParams = omit(params, ['queryString', 'sortBy', 'sortDir', 'grantType']);
-  queryParams._fields = 'application,catalog,descriptor,entitlement,entitlementOwner,glossary,item,keys,relationship,assignment.id';
+  queryParams._fields = 'application,catalog,descriptor,entitlement,entitlementOwner,glossary,item,keys,relationship,riskScore,assignment.id';
   const { data } = await getAccountEntitlements(id, queryParams);
   data.result.forEach((entitlement) => {
     entitlement.assignmentId = entitlement.assignment?.id;

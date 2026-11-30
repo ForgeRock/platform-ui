@@ -343,6 +343,12 @@ of the MIT license. See the LICENSE file for details. -->
               type="certification"
               :auto-id-settings="autoIdSettings" />
           </template>
+          <template #cell(riskScore)="{ item }">
+            <FrRiskScoreBadge
+              :risk-score="item.riskScore"
+              :entity="riskScoreEntity"
+              @open-modal="riskScoreModalItem = item" />
+          </template>
           <template #cell(flags)="{ item }">
             <div class="d-flex align-items-center">
               <div
@@ -553,6 +559,13 @@ of the MIT license. See the LICENSE file for details. -->
       :glossary-schema="glossarySchema.role"
       :role-details="currentRoleSelected"
       :modal-id="getModalId('role')" />
+    <EntitlementRiskScoreModal
+      v-if="riskScoreModalItem"
+      :parsed-score="parseRiskScore(riskScoreModalItem.riskScore)"
+      :display-name="riskScoreDisplayName"
+      :entity="riskScoreEntity"
+      :entity-descriptor="riskScoreModalItem.application?.name || ''"
+      @close="riskScoreModalItem = null" />
     <FrGovernanceUserDetailsModal
       :manager="manager"
       :user="currentUserSelectedModal"
@@ -655,6 +668,9 @@ import FrFloatingActionBar from '@forgerock/platform-shared/src/components/Float
 import FrColumnPicker from '@forgerock/platform-shared/src/components/ColumnPicker/ColumnPicker';
 import useColumnPicker from '@forgerock/platform-shared/src/composables/useColumnPicker';
 import FrRecommendationIcon from '@forgerock/platform-shared/src/components/governance/Recommendations/RecommendationIcon';
+import FrRiskScoreBadge from '@forgerock/platform-shared/src/components/governance/RiskScore/RiskScoreBadge';
+import EntitlementRiskScoreModal from '@forgerock/platform-shared/src/components/governance/RiskScore/EntitlementRiskScoreModal';
+import { parseRiskScore } from '@forgerock/platform-shared/src/utils/governance/riskScore';
 import FrAccountModal from '@forgerock/platform-shared/src/components/governance/ObjectModals/AccountModal';
 import FrAgentModal from '@forgerock/platform-shared/src/components/governance/ObjectModals/AgentModal';
 import FrEntitlementModal from '@forgerock/platform-shared/src/components/governance/ObjectModals/EntitlementModal';
@@ -752,6 +768,8 @@ export default {
     FrTaskActionsCell,
     FrTaskMultiSelect,
     FrRecommendationIcon,
+    FrRiskScoreBadge,
+    EntitlementRiskScoreModal,
     FrAccessFilter,
   },
   setup(props) {
@@ -901,6 +919,7 @@ export default {
       currentReviewerSelectedModal: null,
       currentReviewersSelectedModal: [],
       currentRoleSelected: {},
+      riskScoreModalItem: null,
       currentUserEntitlementsDetails: { result: [] },
       currentUserAccountsDetails: { result: [] },
       currentUserRolesDetails: { result: [] },
@@ -995,7 +1014,7 @@ export default {
           return { ...col, key: 'manager' };
         }
         return col;
-      });
+      }).filter((col) => (col.key !== 'riskScore' || this.isAdmin));
     },
     columnPickerAvailableColumns() {
       return this.columnCategories.map((category) => ({
@@ -1003,6 +1022,33 @@ export default {
         label: category.header,
         children: category.items,
       }));
+    },
+    /**
+     * Entity type the risk score describes, derived from the campaign's
+     * certification grant type — selects the badge's summary sentence and the
+     * modal's factor labels/descriptions.
+     */
+    riskScoreEntity() {
+      switch (this.certificationGrantType) {
+        case 'accounts':
+          return 'account';
+        case 'roles':
+        case 'roleComposition':
+          return 'role';
+        case 'entitlementComposition':
+          return 'entitlement';
+        default:
+          return 'entitlement';
+      }
+    },
+    riskScoreDisplayName() {
+      if (!this.riskScoreModalItem) return '';
+      const { riskScoreEntity, riskScoreModalItem } = this;
+      if (riskScoreEntity === 'role') return riskScoreModalItem.role?.name || '';
+      if (riskScoreEntity === 'account') {
+        return this.getResourceDisplayName(riskScoreModalItem, '/account') || '';
+      }
+      return this.getResourceDisplayName(riskScoreModalItem, '/entitlement') || '';
     },
     isGroupByAccounts() {
       return this.showGroupBy && this.certificationGrantType === 'accounts';
@@ -1632,6 +1678,7 @@ export default {
     getResourceDisplayName(item, resource) {
       return item.descriptor?.idx?.[resource]?.displayName;
     },
+    parseRiskScore,
     getApplicationLogo,
     onImageError,
     /**

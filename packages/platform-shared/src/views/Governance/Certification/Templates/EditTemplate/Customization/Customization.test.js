@@ -129,7 +129,7 @@ describe('Customization', () => {
         entitlements: ['user.name'],
         roles: ['user.name'],
         entitlementComposition: ['application.application', 'entitlement.entitlement', 'review.flags', 'review.comments'],
-        identityProfile: ['user.user', 'review.flags', 'review.comments'],
+        identityProfile: ['user.user', 'review.riskScore', 'review.flags', 'review.comments'],
         roleComposition: ['role.role', 'review.flags', 'review.comments'],
         agentProfile: ['agent.agent', 'agent.platform', 'review.flags', 'review.comments'],
         agentAccess: ['agent.agent', 'review.flags', 'review.comments'],

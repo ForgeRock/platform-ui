@@ -153,6 +153,12 @@ of the MIT license. See the LICENSE file for details. -->
                         {{ getAccountSubType(item) }}
                       </div>
                     </template>
+                    <template #cell(riskScore)="{ item }">
+                      <FrRiskScoreBadge
+                        :risk-score="item.riskScore"
+                        entity="account"
+                        @open-modal="riskModalItem = item" />
+                    </template>
                     <template #cell(actions)="{ item }">
                       <FrActionsCell
                         :divider="false"
@@ -229,6 +235,13 @@ of the MIT license. See the LICENSE file for details. -->
       modal-id="delete-account-success"
       :request-id="deleteRequestId"
       :success-text="$t('governance.accounts.deleteAccount.success')" />
+    <EntitlementRiskScoreModal
+      v-if="riskModalItem"
+      :parsed-score="riskModalParsed"
+      :display-name="riskModalItem.displayName || riskModalItem.descriptor?.idx?.['/account']?.displayName || blankValueIndicator"
+      entity="account"
+      :entity-descriptor="riskModalItem.application?.name || ''"
+      @close="riskModalItem = null" />
   </BContainer>
 </template>
 
@@ -275,6 +288,9 @@ import { getApplicationLogo, loadAppTemplates } from '@forgerock/platform-shared
 import FrExtendRequestModal from '@forgerock/platform-shared/src/components/governance/ExtendRequestModal/ExtendRequestModal';
 import FrAddAccountModal from '@forgerock/platform-shared/src/components/governance/LCM/Accounts/Add/AddAccountModal';
 import FrEditAccountModal from '@forgerock/platform-shared/src/components/governance/LCM/Accounts/Edit/EditAccountModal';
+import FrRiskScoreBadge from '@forgerock/platform-shared/src/components/governance/RiskScore/RiskScoreBadge';
+import EntitlementRiskScoreModal from '@forgerock/platform-shared/src/components/governance/RiskScore/EntitlementRiskScoreModal';
+import { parseRiskScore } from '@forgerock/platform-shared/src/utils/governance/riskScore';
 import useBvModal from '@forgerock/platform-shared/src/composables/bvModal';
 import { useUserStore } from '@forgerock/platform-shared/src/stores/user';
 import accountConstants from './utils/accountConstants';
@@ -330,7 +346,12 @@ const isDeleting = ref(false);
 const deleteRequestId = ref('');
 const userStore = useUserStore();
 const isAdmin = computed(() => userStore.adminUser);
+const riskModalItem = ref(null);
 const { bvModal } = useBvModal();
+
+const riskModalParsed = computed(() => (riskModalItem.value
+  ? parseRiskScore(riskModalItem.value.riskScore)
+  : null));
 
 const fields = computed(() => {
   const tableFields = [
@@ -362,6 +383,12 @@ const fields = computed(() => {
       class: 'w-240px',
       label: i18n.global.t('governance.accounts.accountSubType'),
       sortable: false,
+    },
+    {
+      key: 'riskScore',
+      label: i18n.global.t('governance.riskScore.riskScoreColumn'),
+      sortable: false,
+      class: 'w-140px fr-no-resize',
     },
     {
       key: 'actions',

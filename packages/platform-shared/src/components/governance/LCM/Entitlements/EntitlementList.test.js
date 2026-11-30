@@ -11,6 +11,7 @@ import * as EntitlementApi from '@forgerock/platform-shared/src/api/governance/E
 import { createAppContainer } from '@forgerock/platform-shared/src/utils/testHelpers';
 import FrSearchInput from '@forgerock/platform-shared/src/components/SearchInput';
 import { createRouter, createWebHistory } from 'vue-router';
+import EntitlementRiskScoreModal from '@forgerock/platform-shared/src/components/governance/RiskScore/EntitlementRiskScoreModal';
 import EntitlementList from './EntitlementList';
 import i18n from '@/i18n';
 import store from '@/store';
@@ -180,6 +181,131 @@ describe('EntitlementList', () => {
     expect(entitlementRow.text()).toMatch('christian.marnell');
   });
 
+  it('shows the risk score badge with band styling when the record carries a riskScore', async () => {
+    EntitlementApi.getEntitlementList.mockImplementationOnce(() => Promise.resolve({
+      data: {
+        result: [
+          {
+            id: 'ent-risk',
+            application: {
+              name: 'TargetApp',
+              templateName: 'servicenow',
+              templateVersion: '3.3',
+            },
+            descriptor: {
+              idx: {
+                '/entitlement': {
+                  displayName: 'template_read_global',
+                },
+              },
+            },
+            entitlementOwner: [],
+            item: {
+              accountAttribute: '__user_group_ids__',
+              objectType: 'Group',
+            },
+            riskScore: {
+              score: 34,
+              coverage: 54,
+              factorsUsed: 'roleGovernance|holderCount',
+              factorsUnset: 'entitlementCriticality',
+              factorsInvalid: '',
+              factorsDisabled: 'policyConflictCount',
+              factorDetail: JSON.stringify({
+                roleGovernance: {
+                  score: 100, weight: 18, rawValue: 1, label: 'Role Governance',
+                },
+                holderCount: {
+                  score: 2, weight: 12, rawValue: 13, label: 'Number of Holders',
+                },
+              }),
+              scoredAt: '2026-10-01T18:12:00Z',
+              configVersion: 'default-v1.5.0',
+            },
+          },
+        ],
+      },
+    }));
+
+    wrapper = mountComponent();
+    await flushPromises();
+
+    const badge = wrapper.find('[data-testid="risk-score-badge"]');
+    expect(badge.exists()).toBe(true);
+    expect(badge.text()).toContain('34');
+    expect(badge.classes()).toContain('risk-score-badge--warning');
+  });
+
+  it('renders a blank indicator in the risk score column when the record has no riskScore', async () => {
+    wrapper = mountComponent();
+    await flushPromises();
+
+    const badge = wrapper.find('[data-testid="risk-score-badge"]');
+    expect(badge.exists()).toBe(false);
+    // riskScore column sits before the sticky actions column
+    const riskCell = wrapper.find('tbody tr td:nth-last-child(2)');
+    expect(riskCell.text()).toBe('--');
+  });
+
+  it('opens the risk score modal from the badge and closes it', async () => {
+    EntitlementApi.getEntitlementList.mockImplementationOnce(() => Promise.resolve({
+      data: {
+        result: [
+          {
+            id: 'ent-risk-modal',
+            application: {
+              name: 'TargetApp',
+              templateName: 'servicenow',
+              templateVersion: '3.3',
+            },
+            descriptor: {
+              idx: {
+                '/entitlement': {
+                  displayName: 'template_read_global',
+                },
+              },
+            },
+            entitlementOwner: [],
+            item: {
+              accountAttribute: '__user_group_ids__',
+              objectType: 'Group',
+            },
+            riskScore: {
+              score: 34,
+              coverage: 54,
+              factorsUsed: 'roleGovernance',
+              factorsUnset: '',
+              factorsInvalid: '',
+              factorsDisabled: '',
+              factorDetail: JSON.stringify({
+                roleGovernance: {
+                  score: 100, weight: 18, rawValue: 1, label: 'Role Governance',
+                },
+              }),
+              scoredAt: '2026-10-01T18:12:00Z',
+              configVersion: 'default-v1.5.0',
+            },
+          },
+        ],
+      },
+    }));
+
+    wrapper = mountComponent();
+    await flushPromises();
+
+    await wrapper.find('[data-testid="risk-score-badge"]').trigger('click');
+    await flushPromises();
+
+    expect(wrapper.vm.riskModalItem).not.toBeNull();
+    expect(wrapper.vm.riskModalParsed.score).toBe(34);
+    expect(wrapper.text()).toContain('template_read_global');
+
+    // Closing resets the selected row
+    wrapper.vm.riskModalItem = null;
+    await flushPromises();
+    expect(wrapper.findComponent(EntitlementRiskScoreModal).exists()).toBe(false);
+  });
+
   it('shows an avatar for each entitlement owner and an overflow badge when there are more owners than the avatar limit', async () => {
     EntitlementApi.getEntitlementList.mockImplementationOnce(() => Promise.resolve({
       data: {
@@ -243,9 +369,9 @@ describe('EntitlementList', () => {
     wrapper = mountComponent();
     await flushPromises();
 
-    // Total fields defined in tableFields is 6 (including actions)
-    expect(wrapper.vm.tableFields.length).toBe(6);
-    expect(wrapper.vm.activeColumns.length).toBe(6);
+    // Total fields defined in tableFields is 7 (including actions and riskScore)
+    expect(wrapper.vm.tableFields.length).toBe(7);
+    expect(wrapper.vm.activeColumns.length).toBe(7);
 
     // Simulate unticking a column by emitting update:activeColumns with only 4 columns (excluding actions and one other)
     // The columns being sent from the modal WON'T have actions
@@ -259,10 +385,10 @@ describe('EntitlementList', () => {
     expect(wrapper.vm.activeColumns.length).toBe(5);
     expect(wrapper.vm.activeColumns.find((c) => c.key === 'actions')).toBeDefined();
 
-    // Table fields should remain 6
-    expect(wrapper.vm.tableFields.length).toBe(6);
-    // Available columns passed to picker should still be 6
-    expect(columnPicker.props('availableColumns').length).toBe(6);
+    // Table fields should remain 7
+    expect(wrapper.vm.tableFields.length).toBe(7);
+    // Available columns passed to picker should still be 7
+    expect(columnPicker.props('availableColumns').length).toBe(7);
   });
 
   it('shows account attribute', async () => {
@@ -320,7 +446,7 @@ describe('EntitlementList', () => {
     expect(EntitlementApi.getEntitlementList).toHaveBeenLastCalledWith(
       'entitlement',
       {
-        fields: 'application,descriptor,entitlementOwner,item,glossary',
+        fields: 'application,descriptor,entitlementOwner,item,glossary,riskScore',
         pageSize: 10,
         pagedResultsOffset: 0,
         queryFilter: 'application.id eq "appId"',
@@ -339,7 +465,7 @@ describe('EntitlementList', () => {
     expect(EntitlementApi.getEntitlementList).toHaveBeenLastCalledWith(
       'entitlement',
       {
-        fields: 'application,descriptor,entitlementOwner,item,glossary',
+        fields: 'application,descriptor,entitlementOwner,item,glossary,riskScore',
         pageSize: 10,
         pagedResultsOffset: 0,
         queryFilter: '(entitlementOwner.userName co "userQuery" or entitlementOwner.givenName co "userQuery" or entitlementOwner.sn co "userQuery")',
@@ -363,7 +489,7 @@ describe('EntitlementList', () => {
     expect(EntitlementApi.getEntitlementList).toHaveBeenLastCalledWith(
       'entitlement',
       {
-        fields: 'application,descriptor,entitlementOwner,item,glossary',
+        fields: 'application,descriptor,entitlementOwner,item,glossary,riskScore',
         pageSize: 10,
         pagedResultsOffset: 0,
         queryFilter: '(descriptor.idx./entitlement.displayName co "test") and (application.id eq "appId" and (entitlementOwner.userName co "userQuery" or entitlementOwner.givenName co "userQuery" or entitlementOwner.sn co "userQuery"))',

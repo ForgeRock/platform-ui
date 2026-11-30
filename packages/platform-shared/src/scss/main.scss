@@ -1161,3 +1161,45 @@ dd {
 .w-fit {
   width: fit-content;
 }
+
+/* Risk score (IGA-4024) — banding colors shared by badge, popover factor
+   bars and the modal gauge. Named for the band each maps to, not the
+   bootstrap variant, since the popover/modal use them on BProgressBar.
+   Text variants use darker AA-passing shades than the theme's fill colors:
+   on white, $green/$yellow/$orange/$red measure ~1.7–3:1, below the 4.5:1
+   WCAG AA bar for the score numbers and labels rendered with them. */
+.risk-score-bg--success {
+  background-color: $green !important;
+}
+
+.risk-score-bg--warning {
+  background-color: $yellow !important;
+}
+
+.risk-score-bg--orange {
+  background-color: $orange !important;
+}
+
+.risk-score-bg--danger {
+  background-color: $red !important;
+}
+
+.risk-score-text--success {
+  color: #1b8252;
+}
+
+.risk-score-text--warning {
+  color: #9a6700;
+}
+
+.risk-score-text--info {
+  color: $blue;
+}
+
+.risk-score-text--orange {
+  color: #c05600;
+}
+
+.risk-score-text--danger {
+  color: #c0392b;
+}

@@ -136,10 +136,22 @@ of the MIT license. See the LICENSE file for details. -->
           {{ blankValueIndicator }}
         </template>
       </template>
+      <template #cell(riskScore)="{ item }">
+        <FrRiskScoreBadge
+          :risk-score="item.riskScore"
+          entity="entitlement"
+          @open-modal="openRiskModal(item)" />
+      </template>
     </FrGovResourceList>
     <FrColumnPicker
       v-bind="pickerProps"
       :available-columns="tableFields" />
+    <EntitlementRiskScoreModal
+      v-if="riskModalItem"
+      :parsed-score="riskModalParsed"
+      :display-name="riskModalItem.descriptor?.idx?.['/entitlement']?.displayName || blankValueIndicator"
+      :entity-descriptor="riskModalItem.application?.name || ''"
+      @close="riskModalItem = null" />
     <FrAddEntitlementModal />
   </BContainer>
 </template>
@@ -179,6 +191,9 @@ import { onImageError } from '@forgerock/platform-shared/src/utils/applicationIm
 import { getApplicationLogo, getApplicationDisplayName } from '@forgerock/platform-shared/src/utils/appSharedUtils';
 import useBvModal from '@forgerock/platform-shared/src/composables/bvModal';
 import { getAccountAttribute, normalizeOwners } from '@forgerock/platform-shared/src/utils/governance/entitlements';
+import { parseRiskScore } from '@forgerock/platform-shared/src/utils/governance/riskScore';
+import FrRiskScoreBadge from '@forgerock/platform-shared/src/components/governance/RiskScore/RiskScoreBadge';
+import EntitlementRiskScoreModal from '@forgerock/platform-shared/src/components/governance/RiskScore/EntitlementRiskScoreModal';
 import FrAddEntitlementModal from '@forgerock/platform-shared/src/components/governance/LCM/Roles/AddEntitlementModal';
 import FrColumnPicker from '@forgerock/platform-shared/src/components/ColumnPicker/ColumnPicker';
 import useColumnPicker from '@forgerock/platform-shared/src/composables/useColumnPicker';
@@ -243,9 +258,16 @@ const baseTableFields = [
     sortKey: 'entitlementOwner.givenName',
     sortable: true,
   },
+  {
+    key: 'riskScore',
+    label: i18n.global.t('governance.riskScore.riskScoreColumn'),
+    class: 'w-140px fr-no-resize',
+  },
 ];
 
-const queryFields = ['application', 'descriptor', 'entitlementOwner', 'item', 'glossary'];
+// riskScore rides along so the table can render the risk score badge —
+// the backend projects the response to this field list (ES _source filter)
+const queryFields = ['application', 'descriptor', 'entitlementOwner', 'item', 'glossary', 'riskScore'];
 
 const tableFields = computed(() => [
   ...baseTableFields,
@@ -267,7 +289,9 @@ const {
 } = useColumnPicker(
   () => tableFields.value,
   {
-    storageKey: () => 'governance-entitlements-column-picker',
+    // v2: riskScore added as a default column — bumping the key drops
+    // pre-riskScore saved selections once so the new default set applies
+    storageKey: () => 'governance-entitlements-column-picker-v2',
     defaultColumns: () => tableFields.value.filter(
       (col) => col.key === 'actions' || baseTableFields.some((c) => c.key === col.key),
     ),
@@ -280,12 +304,25 @@ const ownerFilter = ref('');
 const queryFilter = ref('');
 const showFilters = ref(false);
 const showAddButton = ref(false);
+const riskModalItem = ref(null);
 
 const allApplicationsOption = {
   text: i18n.global.t('common.allApplications'),
   value: 'all',
 };
 const currentColumns = computed(() => activeColumns.value);
+
+const riskModalParsed = computed(() => (riskModalItem.value
+  ? parseRiskScore(riskModalItem.value.riskScore)
+  : null));
+
+/**
+ * Opens the risk score breakdown modal for an entitlement row.
+ * @param {Object} item - The entitlement row carrying a riskScore block
+ */
+function openRiskModal(item) {
+  riskModalItem.value = item;
+}
 
 /**
  * Query params identifying the embedding application, so detail views can

@@ -49,6 +49,7 @@ of the MIT license. See the LICENSE file for details. -->
       <FrRequestedItemCard
         :request="props.item?.rawData || {}"
         :glossary-schema="glossarySchema"
+        :is-admin="props.type === 'adminRequest'"
         :request-type="requestType" />
     </BCol>
     <BCol

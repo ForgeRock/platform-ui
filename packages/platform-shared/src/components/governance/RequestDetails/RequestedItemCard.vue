@@ -27,6 +27,12 @@ of the MIT license. See the LICENSE file for details. -->
           @click="bvModal.show('requestDetailsRoleModal')">
           {{ roleName || blankValueIndicator }}
         </BButton>
+        <FrRiskScoreBadge
+          v-if="isAdmin && request.riskScore"
+          class="ml-2"
+          :risk-score="request.riskScore"
+          entity="role"
+          @open-modal="showRiskModal = true" />
       </BCol>
     </BRow>
     <FrRoleModal
@@ -78,6 +84,12 @@ of the MIT license. See the LICENSE file for details. -->
           @click="bvModal.show('requestDetailsEntitlementModal')">
           {{ entitlementName || blankValueIndicator }}
         </BButton>
+        <FrRiskScoreBadge
+          v-if="isAdmin && request.riskScore"
+          class="ml-2"
+          :risk-score="request.riskScore"
+          entity="entitlement"
+          @open-modal="showRiskModal = true" />
       </div>
       <div>
         <small class="d-block mb-2">
@@ -141,6 +153,12 @@ of the MIT license. See the LICENSE file for details. -->
       :grant="agentGrant"
       stack-custodians-vertically
       modal-id="requestDetailsAgentModal" />
+    <EntitlementRiskScoreModal
+      v-if="showRiskModal"
+      :parsed-score="parseRiskScore(request.riskScore)"
+      :display-name="entitlementName || roleName || ''"
+      :entity-descriptor="applicationName || ''"
+      @close="showRiskModal = false" />
   </BCard>
 </template>
 
@@ -174,6 +192,9 @@ import FrAgentModal from '@forgerock/platform-shared/src/components/governance/O
 import FrApplicationModal from '@forgerock/platform-shared/src/views/Governance/CertificationTask/TaskList/modals/ApplicationModal';
 import FrEntitlementModal from '@forgerock/platform-shared/src/components/governance/ObjectModals/EntitlementModal';
 import FrRoleModal from '@forgerock/platform-shared/src/components/governance/ObjectModals/RoleModal/RoleModal';
+import FrRiskScoreBadge from '@forgerock/platform-shared/src/components/governance/RiskScore/RiskScoreBadge';
+import EntitlementRiskScoreModal from '@forgerock/platform-shared/src/components/governance/RiskScore/EntitlementRiskScoreModal';
+import { parseRiskScore } from '@forgerock/platform-shared/src/utils/governance/riskScore';
 import FrIcon from '@forgerock/platform-shared/src/components/Icon';
 import { buildAgentView, loadAgentViewConfig } from '@forgerock/platform-shared/src/utils/governance/agentView';
 import { getApplicationLogo } from '@forgerock/platform-shared/src/utils/appSharedUtils';
@@ -194,9 +215,15 @@ const props = defineProps({
     type: String,
     default: '',
   },
+  // Risk score is admin-only for now — the badge renders nothing for end users
+  isAdmin: {
+    type: Boolean,
+    default: false,
+  },
 });
 
 const { bvModal } = useBvModal();
+const showRiskModal = ref(false);
 
 const isRoleRequestType = computed(() => ['roleGrant', 'roleRemove'].includes(props.requestType));
 const isEntitlementRequestType = computed(() => ['entitlementGrant', 'entitlementRemove'].includes(props.requestType));

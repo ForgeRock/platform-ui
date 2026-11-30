@@ -9,6 +9,7 @@ export const baseColumnConfig = {
   accounts: [
     'user.user',
     'application.application',
+    'review.riskScore',
     'review.flags',
     'review.comments',
   ],
@@ -17,6 +18,7 @@ export const baseColumnConfig = {
     'application.application',
     'entitlement.entitlement',
     'account.account',
+    'review.riskScore',
     'review.flags',
     'review.comments',
     'review.prediction',
@@ -24,22 +26,26 @@ export const baseColumnConfig = {
   entitlementComposition: [
     'application.application',
     'entitlement.entitlement',
+    'review.riskScore',
     'review.flags',
     'review.comments',
   ],
   roles: [
     'role.role',
     'user.user',
+    'review.riskScore',
     'review.flags',
     'review.comments',
   ],
   identityProfile: [
     'user.user',
+    'review.riskScore',
     'review.flags',
     'review.comments',
   ],
   roleComposition: [
     'role.role',
+    'review.riskScore',
     'review.flags',
     'review.comments',
   ],
@@ -98,6 +104,9 @@ export const OOTBColumns = {
   },
   'resource.resource': {
     label: 'Resource',
+  },
+  'review.riskScore': {
+    label: 'Risk score',
   },
   'review.flags': {
     label: 'Flags',

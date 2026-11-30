@@ -10,7 +10,14 @@ of the MIT license. See the LICENSE file for details. -->
       <FrHeaderWithImage
         :title="`${getApplicationDisplayName(entitlement.application)} ${entitlement.item?.objectType}`"
         :subtitle="entitlement.descriptor?.idx?.['/entitlement']?.displayName"
-        :image-source="getApplicationLogo(entitlement.application)" />
+        :image-source="getApplicationLogo(entitlement.application)">
+        <FrRiskScoreBadge
+          v-if="userStore.adminUser && entitlement.riskScore"
+          class="mt-2"
+          :risk-score="entitlement.riskScore"
+          entity="entitlement"
+          @open-modal="showRiskModal = true" />
+      </FrHeaderWithImage>
       <BTabs
         nav-class="fr-tabs"
         lazy>
@@ -30,6 +37,12 @@ of the MIT license. See the LICENSE file for details. -->
         </BTab>
       </BTabs>
     </div>
+    <EntitlementRiskScoreModal
+      v-if="showRiskModal"
+      :parsed-score="parseRiskScore(entitlement.riskScore)"
+      :display-name="entitlement.descriptor?.idx?.['/entitlement']?.displayName || blankValueIndicator"
+      :entity-descriptor="entitlement.application?.name || ''"
+      @close="showRiskModal = false" />
   </BContainer>
 </template>
 
@@ -43,6 +56,10 @@ import {
 import { useRoute } from 'vue-router';
 import { getEntitlementById } from '@forgerock/platform-shared/src/api/governance/EntitlementApi';
 import { getApplicationLogo, getApplicationDisplayName } from '@forgerock/platform-shared/src/utils/appSharedUtils';
+import { blankValueIndicator } from '@forgerock/platform-shared/src/utils/governance/constants';
+import { parseRiskScore } from '@forgerock/platform-shared/src/utils/governance/riskScore';
+import FrRiskScoreBadge from '@forgerock/platform-shared/src/components/governance/RiskScore/RiskScoreBadge';
+import EntitlementRiskScoreModal from '@forgerock/platform-shared/src/components/governance/RiskScore/EntitlementRiskScoreModal';
 import useBreadcrumb from '@forgerock/platform-shared/src/composables/breadcrumb';
 import { useUserStore } from '@forgerock/platform-shared/src/stores/user';
 import FrHeaderWithImage from '@forgerock/platform-shared/src/components/HeaderWithImage/HeaderWithImage';
@@ -58,6 +75,7 @@ const { setBreadcrumb } = useBreadcrumb();
 
 const entitlementId = ref(route.params.entitlementId);
 const entitlement = ref(null);
+const showRiskModal = ref(false);
 const viewGrants = computed(() => (entitlement.value?.permissions?.viewGrants));
 
 /**

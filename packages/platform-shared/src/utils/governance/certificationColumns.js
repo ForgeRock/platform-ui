@@ -215,6 +215,19 @@ const OOTBColumns = {
     exportFields: ['prediction.confidence'],
     value: 'review.prediction',
   },
+  riskScore: {
+    key: 'riskScore',
+    label: i18n.global.t('governance.riskScore.riskScoreColumn'),
+    sortable: false,
+    category: 'review',
+    class: 'w-140px fr-access-cell',
+    show: true,
+    showFor: ['accounts', 'entitlements', 'roles', 'accountEntitlement', 'entitlementComposition', 'roleComposition'],
+    // Empty on purpose: riskScore is an object, so it is excluded from export
+    // field lists rather than serialized into the CSV
+    exportFields: [],
+    value: 'review.riskScore',
+  },
   flags: {
     key: 'flags',
     label: i18n.global.t('governance.certificationTask.flags'),
@@ -388,6 +401,7 @@ const categories = [
     showFor: ['accounts', 'entitlements', 'roles', 'entitlementComposition', 'identityProfile', 'roleComposition', 'agentProfile', 'agentAccess', 'resource'],
     items: [
       { ...OOTBColumns.prediction },
+      { ...OOTBColumns.riskScore },
       { ...OOTBColumns.flags },
       { ...OOTBColumns.comments },
     ],
