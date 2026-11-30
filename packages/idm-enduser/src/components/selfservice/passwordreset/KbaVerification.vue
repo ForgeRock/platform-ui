@@ -25,7 +25,7 @@ of the MIT license. See the LICENSE file for details. -->
       variant="primary"
       :disabled="!valid"
       block>
-      {{ $tc('common.user.kba.submitAnswers', requiredAnswers) }}
+      {{ $t('common.user.kba.submitAnswers', requiredAnswers) }}
     </BButton>
   </VeeForm>
 </template>

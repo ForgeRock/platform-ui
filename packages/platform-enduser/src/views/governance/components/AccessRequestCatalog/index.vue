@@ -141,7 +141,7 @@ of the MIT license. See the LICENSE file for details. -->
                 <BButtonToolbar class="p-0 mb-1 justify-content-between align-items-center border-0">
                   <!-- Visual counter only: announcements come from the always-mounted FrSearchResultsAnnouncer above, so the two regions never compete -->
                   <div class="mb-0 text-muted">
-                    {{ $tc('governance.accessRequest.newRequest.results', totalCount, { totalCount }) }}
+                    {{ $t('governance.accessRequest.newRequest.results', { count: totalCount, totalCount }) }}
                   </div>
                   <FrSortDropdown
                     :selected-item="sortKeys"

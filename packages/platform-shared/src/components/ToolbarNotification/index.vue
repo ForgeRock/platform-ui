@@ -12,7 +12,7 @@ of the MIT license. See the LICENSE file for details. -->
         icon-class="mr-2 md-24"
         name="notifications" />
       <span class="sr-only">
-        {{ $tc('pages.app.notifications.counts', notifications.length, { count: notifications.length }) }}
+        {{ notifications.length === 0 ? $t('pages.app.notifications.counts', 0) : $t('pages.app.notifications.counts', { count: notifications.length }) }}
       </span>
       <span
         aria-hidden="true"

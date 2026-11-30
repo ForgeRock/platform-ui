@@ -74,10 +74,10 @@ const timeSince = computed(() => {
     timeUnit = i18n.global.t('common.timePeriods.min');
   } else if (secondsPast <= 86400) {
     timeValue = parseInt((secondsPast / 3600), 10);
-    timeUnit = i18n.global.tc('common.timePeriods.hour', { count: timeValue });
+    timeUnit = i18n.global.t('common.timePeriods.hour', timeValue);
   } else if (secondsPast <= 18144000) {
     timeValue = parseInt((secondsPast / 3600 / 24), 10);
-    timeUnit = i18n.global.tc('common.timePeriods.day', { count: timeValue });
+    timeUnit = i18n.global.t('common.timePeriods.day', timeValue);
   }
   if (secondsPast <= 18144000) {
     if (props.includeAgo) {

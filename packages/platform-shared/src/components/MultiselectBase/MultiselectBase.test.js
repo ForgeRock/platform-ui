@@ -2650,7 +2650,6 @@ describe('Multiselect.vue', () => {
         global: {
           mocks: {
             $t: (key, params) => (params ? `${key}:${JSON.stringify(params)}` : key),
-            $tc: (key, count, params) => (params ? `${key}:${JSON.stringify(params)}` : key),
           },
         },
         props: {

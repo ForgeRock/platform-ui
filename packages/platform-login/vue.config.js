@@ -123,11 +123,6 @@ module.exports = {
         devtoolFallbackModuleFilenameTemplate: 'webpack:///[resource-path]?[hash]',
       },
       plugins: [
-        new webpack.DefinePlugin({
-          // actually false, but we want to use the JIT mode to avoid issues with CSP and vue-i18n
-          // @docs https://vue-i18n.intlify.dev/guide/advanced/optimization#jit-compilation
-          __INTLIFY_JIT_COMPILATION__: true,
-        }),
         /**
          * For now we need to mirror copy the Recognize SDK out of the
          * provided folder inside of node_modules. In the future we need to

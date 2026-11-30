@@ -78,7 +78,6 @@ describe('Filter.test.js', () => {
       global: {
         mocks: {
           $t: () => {},
-          $tc: () => {},
         },
       },
       props,

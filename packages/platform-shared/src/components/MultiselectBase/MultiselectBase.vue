@@ -710,7 +710,7 @@ watch([search, filteredOptions, isOpen], () => {
     return;
   }
   const count = filteredOptions.value.filter((option) => !option.$isLabel && !option.isTag).length;
-  if (count > 0) updateSearchStatusMessage(i18n.global.tc('multiselectBase.searchResults', count, { count }));
+  if (count > 0) updateSearchStatusMessage(i18n.global.t('multiselectBase.searchResults', count));
   else updateSearchStatusMessage(i18n.global.t('multiselectBase.noResults'));
 });
 </script>

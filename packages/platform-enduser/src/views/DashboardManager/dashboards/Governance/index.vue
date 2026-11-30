@@ -29,7 +29,7 @@ of the MIT license. See the LICENSE file for details. -->
             class="alert-link ml-1 pb-1 p-0"
             variant="link"
             @click="goToRecommendations">
-            {{ $tc('pages.dashboard.recommendations.view', recommendationsCount, { number: recommendationsCount }) }}
+            {{ $t('pages.dashboard.recommendations.view', { count: recommendationsCount, number: recommendationsCount }) }}
           </BButton>
         </div>
       </FrAlert>
