@@ -1,0 +1,1044 @@
+{
+  "trees": {
+    "QA - ProgressiveProfile for Google IDP": {
+      "tree": {
+        "_id": "QA - ProgressiveProfile for Google IDP",
+        "identityResource": "managed/alpha_user",
+        "entryNodeId": "33a4d763-4ee3-4bde-9637-e803907d2622",
+        "innerTreeOnly": false,
+        "description": "QA - ProgressiveProfile for Google IDP",
+        "noSession": false,
+        "mustRun": false,
+        "enabled": true,
+        "transactionalOnly": false,
+        "uiConfig": {},
+        "nodes": {
+          "0ac6e3ae-7d86-486e-a7a5-90779e8fd20b": {
+            "x": 555,
+            "y": 20,
+            "connections": {
+              "outcome": "9034197c-a7b6-4c16-9d51-de7bacae359a"
+            },
+            "nodeType": "PageNode",
+            "displayName": "Page Node",
+            "version": "1.0"
+          },
+          "ee9f340a-0f31-4c7a-a5a4-aa0a7b51d935": {
+            "x": 357,
+            "y": 36,
+            "connections": {
+              "false": "70e691a5-1e33-4ac3-a356-e7b6d60d92e0",
+              "true": "0ac6e3ae-7d86-486e-a7a5-90779e8fd20b"
+            },
+            "nodeType": "QueryFilterDecisionNode",
+            "displayName": "Query Filter Decision",
+            "version": "1.0"
+          },
+          "33a4d763-4ee3-4bde-9637-e803907d2622": {
+            "x": 152,
+            "y": 36,
+            "connections": {
+              "false": "70e691a5-1e33-4ac3-a356-e7b6d60d92e0",
+              "true": "ee9f340a-0f31-4c7a-a5a4-aa0a7b51d935"
+            },
+            "nodeType": "LoginCountDecisionNode",
+            "displayName": "Login Count Decision",
+            "version": "1.0"
+          },
+          "9034197c-a7b6-4c16-9d51-de7bacae359a": {
+            "x": 766,
+            "y": 36,
+            "connections": {
+              "FAILURE": "e301438c-0bd0-429c-ab0c-66126501069a",
+              "PATCHED": "70e691a5-1e33-4ac3-a356-e7b6d60d92e0"
+            },
+            "nodeType": "PatchObjectNode",
+            "displayName": "Patch Object",
+            "version": "1.0"
+          }
+        },
+        "staticNodes": {
+          "startNode": {
+            "x": 50,
+            "y": 58.5
+          },
+          "70e691a5-1e33-4ac3-a356-e7b6d60d92e0": {
+            "x": 802,
+            "y": 312
+          },
+          "e301438c-0bd0-429c-ab0c-66126501069a": {
+            "x": 919,
+            "y": 171
+          }
+        }
+      },
+      "nodes": {
+        "0ac6e3ae-7d86-486e-a7a5-90779e8fd20b": {
+          "_id": "0ac6e3ae-7d86-486e-a7a5-90779e8fd20b",
+          "nodes": [
+            {
+              "_id": "5d5bb53a-bcfa-483d-9fca-3d65ceea0efe",
+              "nodeType": "AttributeCollectorNode",
+              "nodeVersion": "1.0",
+              "displayName": "Attribute Collector"
+            }
+          ],
+          "pageDescription": {},
+          "pageHeader": {
+            "en": "Please select your preferences"
+          },
+          "_type": {
+            "_id": "PageNode",
+            "name": "Page Node",
+            "collection": true,
+            "version": "1.0"
+          },
+          "_outcomes": [
+            {
+              "id": "outcome",
+              "displayName": "Outcome"
+            }
+          ]
+        },
+        "ee9f340a-0f31-4c7a-a5a4-aa0a7b51d935": {
+          "_id": "ee9f340a-0f31-4c7a-a5a4-aa0a7b51d935",
+          "identityAttribute": "userName",
+          "queryFilter": "!(/preferences pr) or /preferences/marketing eq false or /preferences/updates eq false",
+          "_type": {
+            "_id": "QueryFilterDecisionNode",
+            "name": "Query Filter Decision",
+            "collection": true,
+            "version": "1.0"
+          },
+          "_outcomes": [
+            {
+              "id": "true",
+              "displayName": "True"
+            },
+            {
+              "id": "false",
+              "displayName": "False"
+            }
+          ]
+        },
+        "33a4d763-4ee3-4bde-9637-e803907d2622": {
+          "_id": "33a4d763-4ee3-4bde-9637-e803907d2622",
+          "interval": "AT",
+          "identityAttribute": "userName",
+          "amount": 3,
+          "_type": {
+            "_id": "LoginCountDecisionNode",
+            "name": "Login Count Decision",
+            "collection": true,
+            "version": "1.0"
+          },
+          "_outcomes": [
+            {
+              "id": "true",
+              "displayName": "True"
+            },
+            {
+              "id": "false",
+              "displayName": "False"
+            }
+          ]
+        },
+        "9034197c-a7b6-4c16-9d51-de7bacae359a": {
+          "_id": "9034197c-a7b6-4c16-9d51-de7bacae359a",
+          "identityResource": "managed/alpha_user",
+          "patchAsObject": false,
+          "ignoredFields": [
+            "mail",
+            "givenName",
+            "sn",
+            "userName"
+          ],
+          "identityAttribute": "userName",
+          "_type": {
+            "_id": "PatchObjectNode",
+            "name": "Patch Object",
+            "collection": true,
+            "version": "1.0"
+          },
+          "_outcomes": [
+            {
+              "id": "PATCHED",
+              "displayName": "Patched"
+            },
+            {
+              "id": "FAILURE",
+              "displayName": "Failed"
+            }
+          ]
+        }
+      },
+      "innerNodes": {
+        "5d5bb53a-bcfa-483d-9fca-3d65ceea0efe": {
+          "_id": "5d5bb53a-bcfa-483d-9fca-3d65ceea0efe",
+          "attributesToCollect": [
+            "preferences/updates",
+            "preferences/marketing"
+          ],
+          "identityAttribute": "userName",
+          "validateInputs": false,
+          "required": false,
+          "_type": {
+            "_id": "AttributeCollectorNode",
+            "name": "Attribute Collector",
+            "collection": true,
+            "version": "1.0"
+          },
+          "_outcomes": [
+            {
+              "id": "outcome",
+              "displayName": "Outcome"
+            }
+          ]
+        }
+      },
+      "scripts": {},
+      "emailTemplates": {},
+      "socialIdentityProviders": {},
+      "themes": [],
+      "saml2Entities": {},
+      "circlesOfTrust": {}
+    },
+    "QA - Google IDP journey": {
+      "tree": {
+        "_id": "QA - Google IDP journey",
+        "identityResource": "managed/alpha_user",
+        "entryNodeId": "e31c128b-6b23-4e83-a75e-de02bf8e7af1",
+        "innerTreeOnly": false,
+        "description": "Google IDP registration/login journey",
+        "noSession": false,
+        "mustRun": false,
+        "enabled": true,
+        "transactionalOnly": false,
+        "uiConfig": {
+          "categories": "[\"QA\"]"
+        },
+        "nodes": {
+          "14d32ee3-c9b1-4da1-9abe-037326b81fd4": {
+            "x": 850,
+            "y": 350.5,
+            "connections": {
+              "false": "6c5a5064-7700-4767-982e-d0fe3148030b",
+              "true": "6e1bcdbf-ab11-4fb2-be68-a78663bb50e5"
+            },
+            "nodeType": "IdentifyExistingUserNode",
+            "displayName": "Identify Existing User",
+            "version": "1.0"
+          },
+          "81103b90-ec80-4983-9cd0-6112abe91e78": {
+            "x": 2980,
+            "y": 350.5,
+            "connections": {
+              "false": "e301438c-0bd0-429c-ab0c-66126501069a",
+              "true": "70e691a5-1e33-4ac3-a356-e7b6d60d92e0"
+            },
+            "nodeType": "InnerTreeEvaluatorNode",
+            "displayName": "Inner Tree Evaluator",
+            "version": "1.0"
+          },
+          "6cc41377-2969-4348-8ba1-ee4ada3f7fca": {
+            "x": 1784,
+            "y": 621,
+            "connections": {
+              "ACCOUNT_EXISTS": "a421cd31-8676-4029-b4a4-61c3e77d976a",
+              "NO_ACCOUNT": "e301438c-0bd0-429c-ab0c-66126501069a"
+            },
+            "nodeType": "SocialProviderHandlerNode",
+            "displayName": "Social Provider Handler Node",
+            "version": "1.0"
+          },
+          "4a5a7fdb-d310-4f5b-ab2b-fd4b560fd870": {
+            "x": 1464,
+            "y": 192.66666666666669,
+            "connections": {
+              "false": "58e693be-ea33-4229-9348-273317f3b89a",
+              "true": "c85eeef7-e4d8-4a42-8688-f7f7105bfb23"
+            },
+            "nodeType": "RequiredAttributesDecisionNode",
+            "displayName": "Required Attributes Present",
+            "version": "1.0"
+          },
+          "4e207163-55d3-4de7-bb09-d4bf3e7ed90f": {
+            "x": 2660,
+            "y": 377,
+            "connections": {
+              "outcome": "81103b90-ec80-4983-9cd0-6112abe91e78"
+            },
+            "nodeType": "IncrementLoginCountNode",
+            "displayName": "Increment Login Count",
+            "version": "1.0"
+          },
+          "e31c128b-6b23-4e83-a75e-de02bf8e7af1": {
+            "x": 210,
+            "y": 243.5,
+            "connections": {
+              "localAuthentication": "d96dedcd-76df-4c04-8ced-fa3f776e086b",
+              "socialAuthentication": "bbf013b6-5c51-4ffc-898d-f6cfd71949dc"
+            },
+            "nodeType": "PageNode",
+            "displayName": "Page Node",
+            "version": "1.0"
+          },
+          "a421cd31-8676-4029-b4a4-61c3e77d976a": {
+            "x": 2405,
+            "y": 350.5,
+            "connections": {
+              "FAILURE": "e301438c-0bd0-429c-ab0c-66126501069a",
+              "PATCHED": "4e207163-55d3-4de7-bb09-d4bf3e7ed90f"
+            },
+            "nodeType": "PatchObjectNode",
+            "displayName": "Patch Object",
+            "version": "1.0"
+          },
+          "6c5a5064-7700-4767-982e-d0fe3148030b": {
+            "x": 1162,
+            "y": 342.5,
+            "connections": {
+              "false": "e31c128b-6b23-4e83-a75e-de02bf8e7af1",
+              "true": "4a5a7fdb-d310-4f5b-ab2b-fd4b560fd870"
+            },
+            "nodeType": "PageNode",
+            "displayName": "Page Node",
+            "version": "1.0"
+          },
+          "c85eeef7-e4d8-4a42-8688-f7f7105bfb23": {
+            "x": 2104,
+            "y": 192.66666666666669,
+            "connections": {
+              "CREATED": "4e207163-55d3-4de7-bb09-d4bf3e7ed90f",
+              "FAILURE": "e301438c-0bd0-429c-ab0c-66126501069a"
+            },
+            "nodeType": "CreateObjectNode",
+            "displayName": "Create Object",
+            "version": "1.0"
+          },
+          "b745b0e1-bb49-4a1e-8b9d-bfbc4547a0c1": {
+            "x": 1464,
+            "y": 339.3333333333333,
+            "connections": {
+              "localAuthentication": "5edb9400-6406-49f0-af4f-6dddcd20d0b6",
+              "socialAuthentication": "6cc41377-2969-4348-8ba1-ee4ada3f7fca"
+            },
+            "nodeType": "SelectIdPNode",
+            "displayName": "Select Identity Provider",
+            "version": "1.0"
+          },
+          "d96dedcd-76df-4c04-8ced-fa3f776e086b": {
+            "x": 530,
+            "y": 404.3333333333333,
+            "connections": {
+              "false": "e301438c-0bd0-429c-ab0c-66126501069a",
+              "true": "4e207163-55d3-4de7-bb09-d4bf3e7ed90f"
+            },
+            "nodeType": "DataStoreDecisionNode",
+            "displayName": "Data Store Decision",
+            "version": "1.0"
+          },
+          "5edb9400-6406-49f0-af4f-6dddcd20d0b6": {
+            "x": 1784,
+            "y": 316,
+            "connections": {
+              "outcome": "fc027c62-c065-4c18-abe8-007dada78359"
+            },
+            "nodeType": "PageNode",
+            "displayName": "Page Node",
+            "version": "1.0"
+          },
+          "fc027c62-c065-4c18-abe8-007dada78359": {
+            "x": 2104,
+            "y": 339.3333333333333,
+            "connections": {
+              "false": "e301438c-0bd0-429c-ab0c-66126501069a",
+              "true": "a421cd31-8676-4029-b4a4-61c3e77d976a"
+            },
+            "nodeType": "DataStoreDecisionNode",
+            "displayName": "Data Store Decision",
+            "version": "1.0"
+          },
+          "6e1bcdbf-ab11-4fb2-be68-a78663bb50e5": {
+            "x": 1162,
+            "y": 133,
+            "connections": {
+              "outcome": "b745b0e1-bb49-4a1e-8b9d-bfbc4547a0c1"
+            },
+            "nodeType": "PageNode",
+            "displayName": "Page Node",
+            "version": "1.0"
+          },
+          "58e693be-ea33-4229-9348-273317f3b89a": {
+            "x": 1784,
+            "y": 80,
+            "connections": {
+              "outcome": "c85eeef7-e4d8-4a42-8688-f7f7105bfb23"
+            },
+            "nodeType": "PageNode",
+            "displayName": "Page Node",
+            "version": "1.0"
+          },
+          "bbf013b6-5c51-4ffc-898d-f6cfd71949dc": {
+            "x": 530,
+            "y": 166.66666666666669,
+            "connections": {
+              "22f521c4-c1d9-46c7-a881-fe7b0a89c8c3-NO_ACCOUNT": "14d32ee3-c9b1-4da1-9abe-037326b81fd4",
+              "22f521c4-c1d9-46c7-a881-fe7b0a89c8c3-ACCOUNT_EXISTS": "4e207163-55d3-4de7-bb09-d4bf3e7ed90f"
+            },
+            "nodeType": "PageNode",
+            "displayName": "Page Node",
+            "version": "3.0"
+          }
+        },
+        "staticNodes": {
+          "startNode": {
+            "x": 70,
+            "y": 377
+          },
+          "70e691a5-1e33-4ac3-a356-e7b6d60d92e0": {
+            "x": 3289,
+            "y": 304
+          },
+          "e301438c-0bd0-429c-ab0c-66126501069a": {
+            "x": 3289,
+            "y": 228
+          }
+        }
+      },
+      "nodes": {
+        "14d32ee3-c9b1-4da1-9abe-037326b81fd4": {
+          "_id": "14d32ee3-c9b1-4da1-9abe-037326b81fd4",
+          "identityAttribute": "mail",
+          "identifier": "userName",
+          "_type": {
+            "_id": "IdentifyExistingUserNode",
+            "name": "Identify Existing User",
+            "collection": true,
+            "version": "1.0"
+          },
+          "_outcomes": [
+            {
+              "id": "true",
+              "displayName": "True"
+            },
+            {
+              "id": "false",
+              "displayName": "False"
+            }
+          ]
+        },
+        "81103b90-ec80-4983-9cd0-6112abe91e78": {
+          "_id": "81103b90-ec80-4983-9cd0-6112abe91e78",
+          "displayErrorOutcome": false,
+          "tree": "QA - ProgressiveProfile for Google IDP",
+          "_type": {
+            "_id": "InnerTreeEvaluatorNode",
+            "name": "Inner Tree Evaluator",
+            "collection": true,
+            "version": "1.0"
+          },
+          "_outcomes": [
+            {
+              "id": "true",
+              "displayName": "True"
+            },
+            {
+              "id": "false",
+              "displayName": "False"
+            }
+          ]
+        },
+        "6cc41377-2969-4348-8ba1-ee4ada3f7fca": {
+          "_id": "6cc41377-2969-4348-8ba1-ee4ada3f7fca",
+          "clientType": "BROWSER",
+          "script": "58c824ae-84ed-4724-82cd-db128fc3f6c",
+          "usernameAttribute": "userName",
+          "storeTokens": false,
+          "subjectAttribute": "iplanet-am-user-alias-list",
+          "_type": {
+            "_id": "SocialProviderHandlerNode",
+            "name": "Legacy Social Provider Handler Node",
+            "collection": true,
+            "version": "1.0"
+          },
+          "_outcomes": [
+            {
+              "id": "ACCOUNT_EXISTS",
+              "displayName": "Account exists"
+            },
+            {
+              "id": "NO_ACCOUNT",
+              "displayName": "No account exists"
+            }
+          ]
+        },
+        "4a5a7fdb-d310-4f5b-ab2b-fd4b560fd870": {
+          "_id": "4a5a7fdb-d310-4f5b-ab2b-fd4b560fd870",
+          "identityResource": "managed/alpha_user",
+          "_type": {
+            "_id": "RequiredAttributesDecisionNode",
+            "name": "Required Attributes Present",
+            "collection": true,
+            "version": "1.0"
+          },
+          "_outcomes": [
+            {
+              "id": "true",
+              "displayName": "True"
+            },
+            {
+              "id": "false",
+              "displayName": "False"
+            }
+          ]
+        },
+        "4e207163-55d3-4de7-bb09-d4bf3e7ed90f": {
+          "_id": "4e207163-55d3-4de7-bb09-d4bf3e7ed90f",
+          "identityAttribute": "userName",
+          "_type": {
+            "_id": "IncrementLoginCountNode",
+            "name": "Increment Login Count",
+            "collection": true,
+            "version": "1.0"
+          },
+          "_outcomes": [
+            {
+              "id": "outcome",
+              "displayName": "Outcome"
+            }
+          ]
+        },
+        "e31c128b-6b23-4e83-a75e-de02bf8e7af1": {
+          "_id": "e31c128b-6b23-4e83-a75e-de02bf8e7af1",
+          "nodes": [
+            {
+              "_id": "33251d8e-9d7e-4ee7-b8df-382c4df47f53",
+              "nodeType": "ValidatedUsernameNode",
+              "nodeVersion": "1.0",
+              "displayName": "Platform Username"
+            },
+            {
+              "_id": "186fd5be-761c-4425-8a1e-d43bca8cfb0d",
+              "nodeType": "ValidatedPasswordNode",
+              "nodeVersion": "1.0",
+              "displayName": "Platform Password"
+            },
+            {
+              "_id": "c0b2a21a-ce2b-4d21-b55b-54b0c9e77c73",
+              "nodeType": "SelectIdPNode",
+              "nodeVersion": "1.0",
+              "displayName": "Select Identity Provider"
+            }
+          ],
+          "pageDescription": {
+            "en": "New here? <a href=\"#/service/Registration\">Create an account</a><br><a href=\"#/service/ForgottenUsername\">Forgot username?</a><a href=\"#/service/ResetPassword\"> Forgot password?</a>"
+          },
+          "pageHeader": {
+            "en": "Sign in with Google button please !",
+            "cs": "P\u0159ihlaste se pomoc\u00ed tla\u010d\u00edtka Google pros\u00edm!"
+          },
+          "_type": {
+            "_id": "PageNode",
+            "name": "Page Node",
+            "collection": true,
+            "version": "1.0"
+          },
+          "_outcomes": [
+            {
+              "id": "socialAuthentication",
+              "displayName": "Social Authentication"
+            },
+            {
+              "id": "localAuthentication",
+              "displayName": "Local Authentication"
+            }
+          ]
+        },
+        "a421cd31-8676-4029-b4a4-61c3e77d976a": {
+          "_id": "a421cd31-8676-4029-b4a4-61c3e77d976a",
+          "identityResource": "managed/alpha_user",
+          "patchAsObject": true,
+          "ignoredFields": [
+            "mail",
+            "givenName",
+            "sn",
+            "userName"
+          ],
+          "identityAttribute": "userName",
+          "_type": {
+            "_id": "PatchObjectNode",
+            "name": "Patch Object",
+            "collection": true,
+            "version": "1.0"
+          },
+          "_outcomes": [
+            {
+              "id": "PATCHED",
+              "displayName": "Patched"
+            },
+            {
+              "id": "FAILURE",
+              "displayName": "Failed"
+            }
+          ]
+        },
+        "6c5a5064-7700-4767-982e-d0fe3148030b": {
+          "_id": "6c5a5064-7700-4767-982e-d0fe3148030b",
+          "nodes": [
+            {
+              "_id": "1bccddd5-de87-476a-9864-dec664cfc523",
+              "nodeType": "DisplayUserNameNode",
+              "nodeVersion": "1.0",
+              "displayName": "Display Username"
+            },
+            {
+              "_id": "6c5bc526-e345-474d-a2b5-e9bc0ab12cb6",
+              "nodeType": "MessageNode",
+              "nodeVersion": "1.0",
+              "displayName": "Message Node"
+            }
+          ],
+          "pageDescription": {
+            "en": "There is no <strong>Google IDP</strong> account for:",
+            "cs": "Neexistuje \u017e\u00e1dn\u00fd \u00fa\u010det <strong>Google IDP</strong> pro:"
+          },
+          "pageHeader": {},
+          "_type": {
+            "_id": "PageNode",
+            "name": "Page Node",
+            "collection": true,
+            "version": "1.0"
+          },
+          "_outcomes": [
+            {
+              "id": "true",
+              "displayName": "True"
+            },
+            {
+              "id": "false",
+              "displayName": "False"
+            }
+          ]
+        },
+        "c85eeef7-e4d8-4a42-8688-f7f7105bfb23": {
+          "_id": "c85eeef7-e4d8-4a42-8688-f7f7105bfb23",
+          "identityResource": "managed/alpha_user",
+          "_type": {
+            "_id": "CreateObjectNode",
+            "name": "Create Object",
+            "collection": true,
+            "version": "1.0"
+          },
+          "_outcomes": [
+            {
+              "id": "CREATED",
+              "displayName": "Created"
+            },
+            {
+              "id": "FAILURE",
+              "displayName": "Failed"
+            }
+          ]
+        },
+        "b745b0e1-bb49-4a1e-8b9d-bfbc4547a0c1": {
+          "_id": "b745b0e1-bb49-4a1e-8b9d-bfbc4547a0c1",
+          "includeLocalAuthentication": true,
+          "filteredProviders": [],
+          "identityAttribute": "mail",
+          "passwordAttribute": "password",
+          "offerOnlyExisting": true,
+          "_type": {
+            "_id": "SelectIdPNode",
+            "name": "Select Identity Provider",
+            "collection": true,
+            "version": "1.0"
+          },
+          "_outcomes": [
+            {
+              "id": "socialAuthentication",
+              "displayName": "Social Authentication"
+            },
+            {
+              "id": "localAuthentication",
+              "displayName": "Local Authentication"
+            }
+          ]
+        },
+        "d96dedcd-76df-4c04-8ced-fa3f776e086b": {
+          "_id": "d96dedcd-76df-4c04-8ced-fa3f776e086b",
+          "_type": {
+            "_id": "DataStoreDecisionNode",
+            "name": "Data Store Decision",
+            "collection": true,
+            "version": "1.0"
+          },
+          "_outcomes": [
+            {
+              "id": "true",
+              "displayName": "True"
+            },
+            {
+              "id": "false",
+              "displayName": "False"
+            }
+          ]
+        },
+        "5edb9400-6406-49f0-af4f-6dddcd20d0b6": {
+          "_id": "5edb9400-6406-49f0-af4f-6dddcd20d0b6",
+          "nodes": [
+            {
+              "_id": "679f83b8-82dd-4d80-a9a4-c0bfbe1164f4",
+              "nodeType": "ValidatedUsernameNode",
+              "nodeVersion": "1.0",
+              "displayName": "Platform Username"
+            },
+            {
+              "_id": "a54cc2f6-2802-4ce1-af3a-54c01f276a5f",
+              "nodeType": "ValidatedPasswordNode",
+              "nodeVersion": "1.0",
+              "displayName": "Platform Password"
+            }
+          ],
+          "pageDescription": {},
+          "pageHeader": {},
+          "_type": {
+            "_id": "PageNode",
+            "name": "Page Node",
+            "collection": true,
+            "version": "1.0"
+          },
+          "_outcomes": [
+            {
+              "id": "outcome",
+              "displayName": "Outcome"
+            }
+          ]
+        },
+        "fc027c62-c065-4c18-abe8-007dada78359": {
+          "_id": "fc027c62-c065-4c18-abe8-007dada78359",
+          "_type": {
+            "_id": "DataStoreDecisionNode",
+            "name": "Data Store Decision",
+            "collection": true,
+            "version": "1.0"
+          },
+          "_outcomes": [
+            {
+              "id": "true",
+              "displayName": "True"
+            },
+            {
+              "id": "false",
+              "displayName": "False"
+            }
+          ]
+        },
+        "6e1bcdbf-ab11-4fb2-be68-a78663bb50e5": {
+          "_id": "6e1bcdbf-ab11-4fb2-be68-a78663bb50e5",
+          "nodes": [
+            {
+              "_id": "b16f6b94-cbe6-481a-84b3-dac46a3eb49b",
+              "nodeType": "DisplayUserNameNode",
+              "nodeVersion": "1.0",
+              "displayName": "Display Username"
+            }
+          ],
+          "pageDescription": {
+            "en": "There is already a Forgerock account associated with the email address below. Log in with the existing account to continue."
+          },
+          "pageHeader": {},
+          "_type": {
+            "_id": "PageNode",
+            "name": "Page Node",
+            "collection": true,
+            "version": "1.0"
+          },
+          "_outcomes": [
+            {
+              "id": "outcome",
+              "displayName": "Outcome"
+            }
+          ]
+        },
+        "58e693be-ea33-4229-9348-273317f3b89a": {
+          "_id": "58e693be-ea33-4229-9348-273317f3b89a",
+          "nodes": [
+            {
+              "_id": "6bcd16a3-53c6-4e34-96bc-fade313d709d",
+              "nodeType": "AttributeCollectorNode",
+              "nodeVersion": "1.0",
+              "displayName": "Attribute Collector"
+            }
+          ],
+          "pageDescription": {},
+          "pageHeader": {},
+          "_type": {
+            "_id": "PageNode",
+            "name": "Page Node",
+            "collection": true,
+            "version": "1.0"
+          },
+          "_outcomes": [
+            {
+              "id": "outcome",
+              "displayName": "Outcome"
+            }
+          ]
+        },
+        "bbf013b6-5c51-4ffc-898d-f6cfd71949dc": {
+          "_id": "bbf013b6-5c51-4ffc-898d-f6cfd71949dc",
+          "nodes": [
+            {
+              "_id": "22f521c4-c1d9-46c7-a881-fe7b0a89c8c3",
+              "nodeType": "SocialProviderHandlerNode",
+              "nodeVersion": "1.0",
+              "displayName": "Social Provider Handler Node"
+            }
+          ],
+          "pageDescription": {},
+          "pageHeader": {},
+          "_type": {
+            "_id": "PageNode",
+            "name": "Page Node",
+            "collection": true,
+            "version": "3.0"
+          },
+          "_outcomes": [
+            {
+              "id": "22f521c4-c1d9-46c7-a881-fe7b0a89c8c3-ACCOUNT_EXISTS",
+              "displayName": "Account exists"
+            },
+            {
+              "id": "22f521c4-c1d9-46c7-a881-fe7b0a89c8c3-NO_ACCOUNT",
+              "displayName": "No account exists"
+            }
+          ]
+        }
+      },
+      "innerNodes": {
+        "33251d8e-9d7e-4ee7-b8df-382c4df47f53": {
+          "_id": "33251d8e-9d7e-4ee7-b8df-382c4df47f53",
+          "usernameAttribute": "userName",
+          "validateInput": false,
+          "autocompleteValues": [],
+          "_type": {
+            "_id": "ValidatedUsernameNode",
+            "name": "Platform Username",
+            "collection": true,
+            "version": "1.0"
+          },
+          "_outcomes": [
+            {
+              "id": "outcome",
+              "displayName": "Outcome"
+            }
+          ]
+        },
+        "186fd5be-761c-4425-8a1e-d43bca8cfb0d": {
+          "_id": "186fd5be-761c-4425-8a1e-d43bca8cfb0d",
+          "passwordAttribute": "password",
+          "validateInput": false,
+          "_type": {
+            "_id": "ValidatedPasswordNode",
+            "name": "Platform Password",
+            "collection": true,
+            "version": "1.0"
+          },
+          "_outcomes": [
+            {
+              "id": "outcome",
+              "displayName": "Outcome"
+            }
+          ]
+        },
+        "c0b2a21a-ce2b-4d21-b55b-54b0c9e77c73": {
+          "_id": "c0b2a21a-ce2b-4d21-b55b-54b0c9e77c73",
+          "includeLocalAuthentication": true,
+          "filteredProviders": [],
+          "identityAttribute": "mail",
+          "passwordAttribute": "password",
+          "offerOnlyExisting": false,
+          "_type": {
+            "_id": "SelectIdPNode",
+            "name": "Select Identity Provider",
+            "collection": true,
+            "version": "1.0"
+          },
+          "_outcomes": [
+            {
+              "id": "socialAuthentication",
+              "displayName": "Social Authentication"
+            },
+            {
+              "id": "localAuthentication",
+              "displayName": "Local Authentication"
+            }
+          ]
+        },
+        "1bccddd5-de87-476a-9864-dec664cfc523": {
+          "_id": "1bccddd5-de87-476a-9864-dec664cfc523",
+          "userName": "userName",
+          "identityAttribute": "mail",
+          "_type": {
+            "_id": "DisplayUserNameNode",
+            "name": "Display Username",
+            "collection": true,
+            "version": "1.0"
+          },
+          "_outcomes": [
+            {
+              "id": "outcome",
+              "displayName": "Outcome"
+            }
+          ]
+        },
+        "6c5bc526-e345-474d-a2b5-e9bc0ab12cb6": {
+          "_id": "6c5bc526-e345-474d-a2b5-e9bc0ab12cb6",
+          "messageYes": {},
+          "message": {
+            "en": "Create one now?"
+          },
+          "messageNo": {},
+          "_type": {
+            "_id": "MessageNode",
+            "name": "Message Node",
+            "collection": true,
+            "version": "1.0"
+          },
+          "_outcomes": [
+            {
+              "id": "true",
+              "displayName": "True"
+            },
+            {
+              "id": "false",
+              "displayName": "False"
+            }
+          ]
+        },
+        "679f83b8-82dd-4d80-a9a4-c0bfbe1164f4": {
+          "_id": "679f83b8-82dd-4d80-a9a4-c0bfbe1164f4",
+          "usernameAttribute": "userName",
+          "validateInput": false,
+          "autocompleteValues": [],
+          "_type": {
+            "_id": "ValidatedUsernameNode",
+            "name": "Platform Username",
+            "collection": true,
+            "version": "1.0"
+          },
+          "_outcomes": [
+            {
+              "id": "outcome",
+              "displayName": "Outcome"
+            }
+          ]
+        },
+        "a54cc2f6-2802-4ce1-af3a-54c01f276a5f": {
+          "_id": "a54cc2f6-2802-4ce1-af3a-54c01f276a5f",
+          "passwordAttribute": "password",
+          "validateInput": false,
+          "_type": {
+            "_id": "ValidatedPasswordNode",
+            "name": "Platform Password",
+            "collection": true,
+            "version": "1.0"
+          },
+          "_outcomes": [
+            {
+              "id": "outcome",
+              "displayName": "Outcome"
+            }
+          ]
+        },
+        "b16f6b94-cbe6-481a-84b3-dac46a3eb49b": {
+          "_id": "b16f6b94-cbe6-481a-84b3-dac46a3eb49b",
+          "userName": "mail",
+          "identityAttribute": "mail",
+          "_type": {
+            "_id": "DisplayUserNameNode",
+            "name": "Display Username",
+            "collection": true,
+            "version": "1.0"
+          },
+          "_outcomes": [
+            {
+              "id": "outcome",
+              "displayName": "Outcome"
+            }
+          ]
+        },
+        "6bcd16a3-53c6-4e34-96bc-fade313d709d": {
+          "_id": "6bcd16a3-53c6-4e34-96bc-fade313d709d",
+          "attributesToCollect": [
+            "userName",
+            "mail",
+            "givenName",
+            "sn"
+          ],
+          "identityAttribute": "userName",
+          "validateInputs": false,
+          "required": true,
+          "_type": {
+            "_id": "AttributeCollectorNode",
+            "name": "Attribute Collector",
+            "collection": true,
+            "version": "1.0"
+          },
+          "_outcomes": [
+            {
+              "id": "outcome",
+              "displayName": "Outcome"
+            }
+          ]
+        },
+        "22f521c4-c1d9-46c7-a881-fe7b0a89c8c3": {
+          "_id": "22f521c4-c1d9-46c7-a881-fe7b0a89c8c3",
+          "clientType": "BROWSER",
+          "script": "58c824ae-84ed-4724-82cd-db128fc3f6c",
+          "usernameAttribute": "userName",
+          "storeTokens": false,
+          "subjectAttribute": "iplanet-am-user-alias-list",
+          "_type": {
+            "_id": "SocialProviderHandlerNode",
+            "name": "Legacy Social Provider Handler Node",
+            "collection": true,
+            "version": "1.0"
+          },
+          "_outcomes": [
+            {
+              "id": "ACCOUNT_EXISTS",
+              "displayName": "Account exists"
+            },
+            {
+              "id": "NO_ACCOUNT",
+              "displayName": "No account exists"
+            }
+          ]
+        }
+      },
+      "scripts": {
+        "58c824ae-84ed-4724-82cd-db128fc3f6c": {
+          "_id": "58c824ae-84ed-4724-82cd-db128fc3f6c",
+          "name": "QA - Normalized Profile to Managed User",
+          "description": "Converts a normalized social profile into a managed user",
+          "script": "\"/*\\n * Copyright 2020 ForgeRock AS. All Rights Reserved\\n *\\n * Use of this code requires a commercial software license with ForgeRock AS.\\n * or with one of its affiliates. All use shall be exclusively subject\\n * to such license between the licensee and ForgeRock AS.\\n */\\n\\nimport static org.forgerock.json.JsonValue.field\\nimport static org.forgerock.json.JsonValue.json\\nimport static org.forgerock.json.JsonValue.object\\n\\nimport org.forgerock.json.JsonValue\\n\\nJsonValue managedUser = json(object(\\n        field(\\\"givenName\\\", normalizedProfile.givenName),\\n        field(\\\"sn\\\", normalizedProfile.familyName),\\n        field(\\\"mail\\\", normalizedProfile.email),\\n        field(\\\"userName\\\", normalizedProfile.username)))\\n\\nif (normalizedProfile.postalAddress.isNotNull()) managedUser.put(\\\"postalAddress\\\", normalizedProfile.postalAddress)\\nif (normalizedProfile.addressLocality.isNotNull()) managedUser.put(\\\"city\\\", normalizedProfile.addressLocality)\\nif (normalizedProfile.addressRegion.isNotNull()) managedUser.put(\\\"stateProvince\\\", normalizedProfile.addressRegion)\\nif (normalizedProfile.postalCode.isNotNull()) managedUser.put(\\\"postalCode\\\", normalizedProfile.postalCode)\\nif (normalizedProfile.country.isNotNull()) managedUser.put(\\\"country\\\", normalizedProfile.country)\\nif (normalizedProfile.phone.isNotNull()) managedUser.put(\\\"telephoneNumber\\\", normalizedProfile.phone)\\n\\nreturn managedUser\"",
+          "default": false,
+          "language": "GROOVY",
+          "context": "SOCIAL_IDP_PROFILE_TRANSFORMATION",
+          "createdBy": "id=dsameuser,ou=user,dc=openam,dc=forgerock,dc=org",
+          "creationDate": 1433147666269,
+          "lastModifiedBy": "id=321de26b-4769-4e01-b903-09b0b49e57c9,ou=user,ou=am-config",
+          "lastModifiedDate": 1795807031145,
+          "evaluatorVersion": "1.0"
+        }
+      },
+      "emailTemplates": {},
+      "socialIdentityProviders": {},
+      "themes": [],
+      "saml2Entities": {},
+      "circlesOfTrust": {}
+    }
+  }
+}

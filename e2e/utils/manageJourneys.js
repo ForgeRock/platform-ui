@@ -8,9 +8,11 @@
 
 import {
   putAMResource,
+  putTreeNode,
   putIDMResource,
   getIDMThemes,
   deleteAMResource,
+  deleteTreeNode,
   deleteIDMResource,
   postAMResource,
 } from '../api/journeyApi.e2e';
@@ -97,12 +99,17 @@ export function createTheme(body, retry = 0) {
   });
 }
 
-function createNode(body) {
-  return putAMResource(Cypress.env('IS_FRAAS') ? '/realms/root/realms/alpha/realm-config/' : '/realms/root/realm-config/', `authentication/authenticationtrees/nodes/${body._type._id}`, body._id, body);
-}
-
 function createJourney(id, body) {
   return putAMResource(Cypress.env('IS_FRAAS') ? '/realms/root/realms/alpha/realm-config/' : '/realms/root/realm-config/', 'authentication/authenticationtrees/trees', id, body);
+}
+
+function createNode(node) {
+  if (!node._type.version) {
+    // Versionless node: the v1 endpoint accepts a bare resource path.
+    return putAMResource(Cypress.env('IS_FRAAS') ? '/realms/root/realms/alpha/realm-config/' : '/realms/root/realm-config/', `authentication/authenticationtrees/nodes/${node._type._id}`, node._id, node);
+  }
+  // Versioned node: the v3 endpoint requires the node type version.
+  return putTreeNode(node._type._id, node._type.version, node._id, node);
 }
 
 function deleteAMResourceWithRetry(realm = Cypress.env('IS_FRAAS') ? '/alpha/' : '', resource = 'authentication/authenticationtrees/trees', id, retry = 0) {
@@ -116,6 +123,7 @@ function deleteAMResourceWithRetry(realm = Cypress.env('IS_FRAAS') ? '/alpha/' :
       return response;
     }
 
+    cy.log(`deleteAMResource retry ${retry + 1}: ${response.status} for ${resource}/${id}`);
     // Retry to create AM Social Provider Node
     return deleteAMResourceWithRetry(realm, resource, id, retry + 1);
   });
@@ -125,8 +133,22 @@ function deleteJourney(id) {
   return deleteAMResourceWithRetry(Cypress.env('IS_FRAAS') ? '/realms/root/realms/alpha/realm-config/' : '/realms/root/realm-config/', 'authentication/authenticationtrees/trees', id);
 }
 
-function deleteNode(nodeId, id) {
-  return deleteAMResourceWithRetry(Cypress.env('IS_FRAAS') ? '/realms/root/realms/alpha/realm-config/' : '/realms/root/realm-config/', `authentication/authenticationtrees/nodes/${nodeId}`, id);
+function deleteNode(nodeType, nodeVersion, nodeId) {
+  if (!nodeVersion) {
+    return deleteAMResourceWithRetry(Cypress.env('IS_FRAAS') ? '/realms/root/realms/alpha/realm-config/' : '/realms/root/realm-config/', `authentication/authenticationtrees/nodes/${nodeType}`, nodeId);
+  }
+  return deleteTreeNode(nodeType, nodeVersion, nodeId).then((response) => {
+    if (response.status === 200 || response.status === 404) {
+      return response;
+    }
+    cy.log(`deleteTreeNode retry: ${response.status} for ${nodeType}/${nodeVersion}/${nodeId}`);
+    return deleteTreeNode(nodeType, nodeVersion, nodeId).then((retryResponse) => {
+      if (retryResponse.status !== 200 && retryResponse.status !== 404) {
+        throw new Error(`deleteTreeNode failed after retry: ${retryResponse.status} for ${nodeType}/${nodeVersion}/${nodeId}`);
+      }
+      return retryResponse;
+    });
+  });
 }
 
 function deleteTheme(id, retry = 0) {
@@ -187,7 +209,16 @@ function createSocialProviderNode(id, body, retry = 0) {
 }
 
 function deleteScript(id) {
-  return deleteAMResourceWithRetry(Cypress.env('IS_FRAAS') ? '/alpha/' : '/', 'scripts', id);
+  const acceptedStatuses = [200, 403, 404];
+  return deleteAMResource(Cypress.env('IS_FRAAS') ? '/alpha/' : '/', 'scripts', id).then((response) => {
+    if (acceptedStatuses.includes(response.status)) {
+      if (response.status === 403) {
+        cy.log(`deleteScript: ${id} cannot be deleted (AM default script); leaving it in place`);
+      }
+      return cy.wrap(response);
+    }
+    return deleteAMResourceWithRetry(Cypress.env('IS_FRAAS') ? '/alpha/' : '/', 'scripts', id);
+  });
 }
 
 /**
@@ -262,12 +293,12 @@ export function deleteJourneysViaAPI(fixtureArray) {
         // Then delete everything else in correct order
         // Delete all Nodes
         Object.values(fixtureObj.nodes).forEach((node) => {
-          deleteNode(node._type._id, node._id);
+          deleteNode(node._type._id, node._type.version, node._id);
         });
 
         // Delete all Inner Nodes
         Object.values(fixtureObj.innerNodes).forEach((innerNode) => {
-          deleteNode(innerNode._type._id, innerNode._id);
+          deleteNode(innerNode._type._id, innerNode._type.version, innerNode._id);
         });
 
         // Delete all Themes
@@ -282,7 +313,7 @@ export function deleteJourneysViaAPI(fixtureArray) {
 
         // Delete all Social Identity Providers
         Object.keys(fixtureObj.socialIdentityProviders).forEach((socialIdentityProvider) => {
-          deleteSocialProviderNode(socialIdentityProvider);
+          deleteSocialProviderNode(socialIdentityProvider.replaceAll(' ', '%20'));
         });
 
         // Delete all Scripts

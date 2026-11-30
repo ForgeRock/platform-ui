@@ -7,6 +7,7 @@
 
 import CommonLoginSteps from '@e2e/steps/login/commonLoginSteps';
 import SocialLoginJourneyPage from '@e2e/pages/login/SocialLoginJourneyPage';
+import { JOURNEYS } from '@e2e/support/constants';
 
 /**
  * Steps for social IDP login journeys (SelectIdPCallback-driven pages):
@@ -25,6 +26,16 @@ export default class SocialLoginSteps {
   static visitSocialJourney(journeyName, providerName) {
     CommonLoginSteps.navigateToJourney(journeyName);
     SocialLoginJourneyPage.socialButton(providerName).should('exist');
+  }
+
+  /**
+   * Opens the constants-based Google IDP journey, waiting for the "Sign in with Google" button to render.
+   */
+  static visitGoogleJourney() {
+    CommonLoginSteps.navigateToJourney(JOURNEYS.SOCIAL_IDP_GOOGLE.name);
+    // The Google journey's SelectIdP buttons are not exposed to the
+    // accessibility tree, so the role-based googleButton never matches.
+    SocialLoginJourneyPage.findSocialButtonByText('Google').should('exist');
   }
 
   /**

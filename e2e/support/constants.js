@@ -98,6 +98,7 @@ export const JOURNEYS = {
   SOCIAL_IDP_TWO_PROVIDERS: { name: 'IAM-3089', path: 'IAM-3089', fileName: 'IAM-3089' },
   SOCIAL_IDP_ONE_PROVIDER: { name: 'IAM-3939', path: 'IAM-3939', fileName: 'IAM-3939' },
   SOCIAL_IDP_SELECT_IDP_CALLBACK: { name: 'IAM-12291', path: 'IAM-12291', fileName: 'IAM-12291' },
+  SOCIAL_IDP_GOOGLE: { name: 'QA - Google IDP journey', path: 'QA%20-%20Google%20IDP%20journey', fileName: 'QA-Google_IDP_journey' },
 };
 
 /**

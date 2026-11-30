@@ -117,6 +117,7 @@ export function putTreeNode(nodeType, nodeVersion, nodeId, body) {
       'Accept-API-Version': 'protocol=2.1,resource=3.0',
     },
     body,
+    retryOnStatusCodeFailure: true,
   });
 }
 
