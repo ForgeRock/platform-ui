@@ -150,9 +150,12 @@
     "vue": "3.3.4",
     "vue-i18n": "11.4.22",
     "ws": "8.23.0",
-    "yaml@npm:1.10.0": "1.10.2",
     "yaml@npm:^2": "2.8.3",
-    "webpack": "5.113.0"
+    "webpack": "5.113.0",
+    "cosmiconfig@npm:7.1.0/yaml": "1.10.3",
+    "cosmiconfig@npm:7.0.0/yaml": "1.10.3",
+    "cssnano@npm:5.1.15/yaml": "1.10.3",
+    "cosmiconfig@npm:6.0.0/yaml": "1.10.3"
   },
   "workspaces": {
     "packages": [
