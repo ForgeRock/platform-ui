@@ -147,7 +147,12 @@ module.exports = async (on, config) => {
       );
       // Keep the video for spec-level errors (e.g. browser crash) — it may be the only evidence
       if (!hasFailedAttempt && !results.error && !results.stats?.failures) {
+        // Delete the passing spec's recording
         await fs.unlink(results.video).catch(() => {});
+        // Delete Cypress's pre-created compressed-video placeholder too
+        await fs.unlink(
+          results.video.replace(/\.mp4$/, '-compressed.mp4'),
+        ).catch(() => {});
       }
     }
   });
