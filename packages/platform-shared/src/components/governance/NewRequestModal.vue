@@ -33,7 +33,7 @@ of the MIT license. See the LICENSE file for details. -->
                 no-body
                 class="align-items-center">
                 <BImg
-                  :src="profileImage || require('@forgerock/platform-shared/src/assets/images/avatar.png')"
+                  :src="safeImageSrc(profileImage, require('@forgerock/platform-shared/src/assets/images/avatar.png'))"
                   alt=""
                   class="mr-3 rounded-circle"
                   width="36" />
@@ -95,7 +95,7 @@ of the MIT license. See the LICENSE file for details. -->
                     no-body
                     class="py-1">
                     <BImg
-                      :src="option.value.profileImage || require('@forgerock/platform-shared/src/assets/images/avatar.png')"
+                      :src="safeImageSrc(option.value.profileImage, require('@forgerock/platform-shared/src/assets/images/avatar.png'))"
                       alt=""
                       aria-hidden="true"
                       class="mr-2 align-self-center rounded rounded-circle"
@@ -118,7 +118,7 @@ of the MIT license. See the LICENSE file for details. -->
                       no-body
                       class="py-1">
                       <BImg
-                        :src="option.value.profileImage || require('@forgerock/platform-shared/src/assets/images/avatar.png')"
+                        :src="safeImageSrc(option.value.profileImage, require('@forgerock/platform-shared/src/assets/images/avatar.png'))"
                         alt=""
                         aria-hidden="true"
                         class="mr-2 align-self-center rounded rounded-circle"
@@ -178,6 +178,7 @@ import {
 import FrCardRadioInput from '@forgerock/platform-shared/src/components/CardRadioInput';
 import FrResourceSelect from '@forgerock/platform-shared/src/components/Field/ResourceSelect';
 import FrIcon from '@forgerock/platform-shared/src/components/Icon';
+import { safeImageSrc } from '@forgerock/platform-shared/src/utils/safeImageSrc';
 
 /**
  * @description Modal that allows select one or more users and redirect to a New Request to make
@@ -255,6 +256,7 @@ export default {
     },
   },
   methods: {
+    safeImageSrc,
     /**
      * Removes a user tag via the multiselect's own remove callback and restores focus.
      * Announcements are handled by the selectedUsers watcher so every removal path is covered.

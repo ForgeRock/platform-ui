@@ -34,68 +34,68 @@ of the MIT license. See the LICENSE file for details. -->
             <template #button-content>
               {{ $t('common.actions') }}
             </template>
-              <BDropdownItem
-                v-if="isCampaignOwnerOrAdmin && canEditCampaign"
-                data-testid="edit-details-button"
-                @click="$bvModal.show('EditDetailsModal')"
-              >
-                <FrIcon
-                  icon-class="mr-2"
-                  name="edit" />
-                {{ $t('governance.certificationDetails.editDetailsButtonText') }}
-              </BDropdownItem>
-              <BDropdownItem
-                v-if="showCampaignsActions"
-                data-testid="update-deadline-button"
-                @click="$bvModal.show('UpdateDeadlineModal')"
-              >
-                <FrIcon
-                  icon-class="mr-2"
-                  name="event" />
-                {{ $t('governance.certificationDetails.updateDeadlineButtonText') }}
-              </BDropdownItem>
-              <BDropdownItem
-                v-if="isRevokesExportable"
-                data-testid="export-revocation-decisions-button"
-                :disabled="isRevokesExporting"
-                @click="$emit('exportRevokes')"
-              >
-                <FrIcon
-                  icon-class="mr-2"
-                  name="file_download" />
-                {{ $t('governance.certificationDetails.exportRevocationDecisions') }}
-              </BDropdownItem>
-              <BDropdownItem
-                v-if="campaign.status === CampaignStates.STAGING"
-                data-testid="delete-campaign-button"
-                @click="$bvModal.show('DeleteCampaignModal')"
-              >
-                <FrIcon
-                  icon-class="mr-2"
-                  name="delete" />
-                {{ $t('governance.certificationDetails.deleteCampaignButtonText') }}
-              </BDropdownItem>
-              <BDropdownItem
-                v-if="campaign.status === CampaignStates.STAGING"
-                data-testid="activate-campaign-button"
-                @click="$bvModal.show('ActivateCampaignModal')"
-              >
-                <FrIcon
-                  icon-class="mr-2"
-                  name="play_circle" />
-                {{ $t('common.activate') }}
-              </BDropdownItem>
-              <BDropdownItem
-                v-if="showCampaignsActions"
-                data-testid="cancel-campaign-button"
-                class="campaign-cancel-item"
-                @click="$bvModal.show('CancelCampaignModal')"
-              >
-                <FrIcon
-                  icon-class="mr-2"
-                  name="cancel" />
-                {{ $t('governance.certificationDetails.cancelCampaignButtonText') }}
-              </BDropdownItem>
+            <BDropdownItem
+              v-if="isCampaignOwnerOrAdmin && canEditCampaign"
+              data-testid="edit-details-button"
+              @click="$bvModal.show('EditDetailsModal')"
+            >
+              <FrIcon
+                icon-class="mr-2"
+                name="edit" />
+              {{ $t('governance.certificationDetails.editDetailsButtonText') }}
+            </BDropdownItem>
+            <BDropdownItem
+              v-if="showCampaignsActions"
+              data-testid="update-deadline-button"
+              @click="$bvModal.show('UpdateDeadlineModal')"
+            >
+              <FrIcon
+                icon-class="mr-2"
+                name="event" />
+              {{ $t('governance.certificationDetails.updateDeadlineButtonText') }}
+            </BDropdownItem>
+            <BDropdownItem
+              v-if="isRevokesExportable"
+              data-testid="export-revocation-decisions-button"
+              :disabled="isRevokesExporting"
+              @click="$emit('exportRevokes')"
+            >
+              <FrIcon
+                icon-class="mr-2"
+                name="file_download" />
+              {{ $t('governance.certificationDetails.exportRevocationDecisions') }}
+            </BDropdownItem>
+            <BDropdownItem
+              v-if="campaign.status === CampaignStates.STAGING"
+              data-testid="delete-campaign-button"
+              @click="$bvModal.show('DeleteCampaignModal')"
+            >
+              <FrIcon
+                icon-class="mr-2"
+                name="delete" />
+              {{ $t('governance.certificationDetails.deleteCampaignButtonText') }}
+            </BDropdownItem>
+            <BDropdownItem
+              v-if="campaign.status === CampaignStates.STAGING"
+              data-testid="activate-campaign-button"
+              @click="$bvModal.show('ActivateCampaignModal')"
+            >
+              <FrIcon
+                icon-class="mr-2"
+                name="play_circle" />
+              {{ $t('common.activate') }}
+            </BDropdownItem>
+            <BDropdownItem
+              v-if="showCampaignsActions"
+              data-testid="cancel-campaign-button"
+              class="campaign-cancel-item"
+              @click="$bvModal.show('CancelCampaignModal')"
+            >
+              <FrIcon
+                icon-class="mr-2"
+                name="cancel" />
+              {{ $t('governance.certificationDetails.cancelCampaignButtonText') }}
+            </BDropdownItem>
           </FrActionsMenu>
         </BCol>
       </BRow>
@@ -156,7 +156,7 @@ of the MIT license. See the LICENSE file for details. -->
                     <BImg
                       class="mr-3 rounded-circle size-28"
                       :alt="campaignOwnerName"
-                      :src="campaign.ownerInfo.profileImage || require('@forgerock/platform-shared/src/assets/images/avatar.png')"
+                      :src="safeImageSrc(campaign.ownerInfo.profileImage, require('@forgerock/platform-shared/src/assets/images/avatar.png'))"
                     />
                     <div class="owner-name media-body">
                       <div class="mb-0">
@@ -393,6 +393,7 @@ import {
 import { getCampaignDuration } from '@forgerock/platform-shared/src/views/Governance/utils/certification';
 import { DATE_FORMAT_MMM_D_COMMA_YYYY } from '@forgerock/platform-shared/src/utils/constants';
 import { REVOKES_EXPORTABLE_CAMPAIGN_STATUSES } from '@forgerock/platform-shared/src/views/Governance/utils/revokeExportFilter';
+import { safeImageSrc } from '@forgerock/platform-shared/src/utils/safeImageSrc';
 import { uiTypeMap } from '../../../Templates/templateTypes';
 import FrActivateCampaignModal from './ActivateCampaignModal';
 import FrCancelCampaignModal from './CancelCampaignModal';
@@ -606,6 +607,7 @@ export default {
     },
   },
   methods: {
+    safeImageSrc,
     updateDeadline(newDeadline) {
       this.isUpdateDeadlineInProgress = true;
       updateCampaignDeadline(this.campaign.id, newDeadline).then((response) => {

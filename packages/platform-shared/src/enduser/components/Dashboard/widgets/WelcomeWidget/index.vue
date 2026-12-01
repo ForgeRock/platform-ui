@@ -63,6 +63,7 @@ import {
 import { mapState } from 'pinia';
 import { useUserStore } from '@forgerock/platform-shared/src/stores/user';
 import { useEnduserStore } from '@forgerock/platform-shared/src/stores/enduser';
+import { safeImageSrc } from '@forgerock/platform-shared/src/utils/safeImageSrc';
 
 /**
  * @description Widget that provides a welcome message for the managed resource, also provides a button to directly access editing the resources profile.
@@ -94,6 +95,7 @@ export default {
     this.getTimeOfDay(new Date().getHours());
   },
   methods: {
+    safeImageSrc,
     openProfile() {
       this.$router.push({ name: 'Profile' });
     },
@@ -111,7 +113,7 @@ export default {
     ...mapState(useUserStore, ['name', 'givenName']),
     ...mapState(useEnduserStore, ['profileImage']),
     avatarSource() {
-      return this.profileImage.length > 0 ? this.profileImage : require('@forgerock/platform-shared/src/assets/images/avatar.png'); // eslint-disable-line global-require
+      return safeImageSrc(this.profileImage, require('@forgerock/platform-shared/src/assets/images/avatar.png')); // eslint-disable-line global-require
     },
   },
 };

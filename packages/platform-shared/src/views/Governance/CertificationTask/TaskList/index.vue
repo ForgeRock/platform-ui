@@ -180,7 +180,7 @@ of the MIT license. See the LICENSE file for details. -->
                       width="24"
                       :alt="`${item.user?.givenName} ${item.user?.sn}`"
                       :aria-hidden="true"
-                      :src="item.user?.profileImage || require('@forgerock/platform-shared/src/assets/images/avatar.png')" />
+                      :src="safeImageSrc(item.user?.profileImage, require('@forgerock/platform-shared/src/assets/images/avatar.png'))" />
                   </template>
                   <div class="media-body">
                     <h3 class="h5 mb-0 text-dark text-truncate">
@@ -210,7 +210,7 @@ of the MIT license. See the LICENSE file for details. -->
                     width="24"
                     :alt="`${item.manager?.givenName} ${item.manager?.sn}`"
                     :aria-hidden="true"
-                    :src="item.manager?.profileImage || require('@forgerock/platform-shared/src/assets/images/avatar.png')" />
+                    :src="safeImageSrc(item.manager?.profileImage, require('@forgerock/platform-shared/src/assets/images/avatar.png'))" />
                 </template>
                 <BMediaBody>
                   <h3 class="h5 mb-0 text-dark text-truncate">
@@ -677,6 +677,7 @@ import FrAgentModal from '@forgerock/platform-shared/src/components/governance/O
 import FrEntitlementModal from '@forgerock/platform-shared/src/components/governance/ObjectModals/EntitlementModal';
 import FrRoleModal from '@forgerock/platform-shared/src/components/governance/ObjectModals/RoleModal/RoleModal';
 import FrAccessFilter from '@forgerock/platform-shared/src/components/governance/AccessFilter/AccessFilter';
+import { safeImageSrc } from '@forgerock/platform-shared/src/utils/safeImageSrc';
 import accessConstants from '../../Access/utils/accessConstants';
 import {
   getInitialFilterData,
@@ -1277,6 +1278,7 @@ export default {
     resetFilterTypes();
   },
   methods: {
+    safeImageSrc,
     getCellData,
     getAllColumnCategories,
     getInitialColumns,

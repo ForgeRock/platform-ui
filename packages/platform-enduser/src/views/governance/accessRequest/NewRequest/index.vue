@@ -112,7 +112,7 @@ of the MIT license. See the LICENSE file for details. -->
               height="36"
               width="36"
               :alt="$t('common.avatar')"
-              :src="item.user.icon || require('@forgerock/platform-shared/src/assets/images/avatar.png')" />
+              :src="safeImageSrc(item.user.icon, require('@forgerock/platform-shared/src/assets/images/avatar.png'))" />
             <BMediaBody>
               <h2 class="h5 m-0">
                 {{ item.user.name }}
@@ -175,6 +175,7 @@ import { getCatalogFilterSchema, queryCatalog } from '@forgerock/platform-shared
 import { scanNewEntitlementAccess } from '@forgerock/platform-shared/src/api/governance/PolicyApi';
 import { saveNewRequest, validateRequest } from '@forgerock/platform-shared/src/api/governance/AccessRequestApi';
 import { getUserRecommendations } from '@forgerock/platform-shared/src/api/governance/RecommendationsApi';
+import { safeImageSrc } from '@forgerock/platform-shared/src/utils/safeImageSrc';
 import FrAccessRequestCatalog from '../../components/AccessRequestCatalog';
 import FrRequestCart from '@/components/governance/RequestCart';
 
@@ -357,6 +358,7 @@ export default {
     }
   },
   methods: {
+    safeImageSrc,
     /**
      * Adds selected item to request cart
      * @param {Object} item item to add to cart

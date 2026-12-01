@@ -99,7 +99,7 @@ of the MIT license. See the LICENSE file for details. -->
                 width="36"
                 :alt="item.actor.givenName"
                 :aria-hidden="true"
-                :src="item.actor.profileImage || require('@forgerock/platform-shared/src/assets/images/avatar.png')" />
+                :src="safeImageSrc(item.actor.profileImage, require('@forgerock/platform-shared/src/assets/images/avatar.png'))" />
               <div
                 v-else
                 class="rounded-circle bg-lightblue color-blue font-weight-bold mr-1">
@@ -215,6 +215,7 @@ import { DATE_FORMAT_MMM_D_COMMA_YYYY } from '@forgerock/platform-shared/src/uti
 import { downloadAsType } from '@forgerock/platform-shared/src/utils/downloadFile';
 import FrDownloadItemsModal from '@forgerock/platform-shared/src/views/Governance/CertificationTask/TaskList/modals/DownloadItemsModal/DownloadItemsModal';
 import FrNotifyReviewersModal from '@forgerock/platform-shared/src/views/Governance/Certification/Campaigns/CampaignDetails/CampaignOverview/NotifyReviewersModal';
+import { safeImageSrc } from '@forgerock/platform-shared/src/utils/safeImageSrc';
 import styles from '@/scss/main.scss';
 
 export default {
@@ -316,6 +317,7 @@ export default {
     this.loadAccessReviewsList();
   },
   methods: {
+    safeImageSrc,
     /**
      * this method loads the data for the access reviews table, the sorting status is changed depending on the status
      * of the campaign, active or staging

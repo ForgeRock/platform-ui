@@ -25,7 +25,7 @@ of the MIT license. See the LICENSE file for details. -->
           height="36"
           width="36"
           alt=""
-          :src="(user && user.profileImage) || require('@forgerock/platform-shared/src/assets/images/avatar.png')"
+          :src="safeImageSrc(user && user.profileImage, require('@forgerock/platform-shared/src/assets/images/avatar.png'))"
           fluid />
         <div class="media-body">
           <h2
@@ -97,6 +97,7 @@ import {
 } from 'bootstrap-vue';
 import bvTabsA11y from '@forgerock/platform-shared/src/directives/bvTabsA11y';
 import FrIcon from '@forgerock/platform-shared/src/components/Icon';
+import { safeImageSrc } from '@forgerock/platform-shared/src/utils/safeImageSrc';
 import FrUserDetailsTab from './UserDetailsTab';
 import FrEntitlementsTab from './EntitlementsTab';
 import FrRolesTab from './RolesTab';
@@ -134,6 +135,7 @@ export default {
     'bv-tabs-a11y': bvTabsA11y,
   },
   methods: {
+    safeImageSrc,
     fixDialogAccessibleName,
   },
   props: {

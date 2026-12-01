@@ -49,7 +49,7 @@ of the MIT license. See the LICENSE file for details. -->
                 height="16"
                 width="16"
                 alt=""
-                :src="item.user.profileImage || require('@forgerock/platform-shared/src/assets/images/avatar.png')"
+                :src="safeImageSrc(item.user.profileImage, require('@forgerock/platform-shared/src/assets/images/avatar.png'))"
                 fluid />
               <BMediaBody>
                 <div class="text-dark d-flex justify-content-start">
@@ -108,6 +108,7 @@ import FrIcon from '@forgerock/platform-shared/src/components/Icon';
 import FrNoData from '@forgerock/platform-shared/src/components/NoData';
 import FrPagination from '@forgerock/platform-shared/src/components/Pagination';
 import vPresentationalTable from '@forgerock/platform-shared/src/directives/presentationalTable';
+import { safeImageSrc } from '@forgerock/platform-shared/src/utils/safeImageSrc';
 
 /**
  * Activity icons

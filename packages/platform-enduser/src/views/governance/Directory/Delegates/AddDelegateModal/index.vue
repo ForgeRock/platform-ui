@@ -32,7 +32,7 @@ of the MIT license. See the LICENSE file for details. -->
             no-body
             class="py-1">
             <BImg
-              :src="option.value.profileImage || require('@forgerock/platform-shared/src/assets/images/avatar.png')"
+              :src="safeImageSrc(option.value.profileImage, require('@forgerock/platform-shared/src/assets/images/avatar.png'))"
               alt=""
               aria-hidden="true"
               class="mr-2 align-self-center rounded rounded-circle"
@@ -55,7 +55,7 @@ of the MIT license. See the LICENSE file for details. -->
               no-body
               class="py-1">
               <BImg
-                :src="option.value.profileImage || require('@forgerock/platform-shared/src/assets/images/avatar.png')"
+                :src="safeImageSrc(option.value.profileImage, require('@forgerock/platform-shared/src/assets/images/avatar.png'))"
                 alt=""
                 aria-hidden="true"
                 class="mr-2 align-self-center rounded rounded-circle"
@@ -149,6 +149,7 @@ import FrField from '@forgerock/platform-shared/src/components/Field';
 import NotificationMixin from '@forgerock/platform-shared/src/mixins/NotificationMixin';
 import { Form as VeeForm } from 'vee-validate';
 import FrResourceSelect from '@forgerock/platform-shared/src/components/Field/ResourceSelect';
+import { safeImageSrc } from '@forgerock/platform-shared/src/utils/safeImageSrc';
 import { addTaskProxy } from '@/api/governance/DirectoryApi';
 
 export default {
@@ -186,6 +187,7 @@ export default {
     ...mapState(useUserStore, ['userId']),
   },
   methods: {
+    safeImageSrc,
     resetModal() {
       this.delegates = [];
       this.enableTimeConstraint = false;

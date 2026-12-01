@@ -8,6 +8,7 @@
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 import { useUserStore } from './user';
+import { safeImageSrc } from '../utils/safeImageSrc';
 
 export const useEnduserStore = defineStore('enduser', () => {
   const userStore = useUserStore();
@@ -27,7 +28,7 @@ export const useEnduserStore = defineStore('enduser', () => {
     aliasList.value = profileData.aliasList || [];
     consentedMappings.value = profileData.consentedMappings || null;
     preferences.value = profileData.preferences || {};
-    profileImage.value = profileData.profileImage || '';
+    profileImage.value = safeImageSrc(profileData.profileImage || '', '');
   }
 
   function $reset() {

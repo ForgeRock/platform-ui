@@ -75,7 +75,7 @@ of the MIT license. See the LICENSE file for details. -->
                         alt=""
                         class="rounded-circle size-28"
                         :aria-hidden="true"
-                        :src="violation?.user.profileImage || require('@forgerock/platform-shared/src/assets/images/avatar.png')" />
+                        :src="safeImageSrc(violation?.user.profileImage, require('@forgerock/platform-shared/src/assets/images/avatar.png'))" />
                     </BMediaAside>
                     <BMediaBody class="text-truncate">
                       <p class="h5 m-0 text-truncate">
@@ -216,6 +216,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { showErrorMessage, displayNotification } from '@forgerock/platform-shared/src/utils/notification';
 import { getViolation, remediate } from '@forgerock/platform-shared/src/api/governance/ViolationApi';
 import { blankValueIndicator } from '@forgerock/platform-shared/src/utils/governance/constants';
+import { safeImageSrc } from '@forgerock/platform-shared/src/utils/safeImageSrc';
 import EntitlementsCart from '@/components/governance/EntitlementsCart/EntitlementsCart';
 import EntitlementsSearchableList from '@/components/governance/EntitlementsCart/EntitlementsSearchableList';
 import i18n from '@/i18n';

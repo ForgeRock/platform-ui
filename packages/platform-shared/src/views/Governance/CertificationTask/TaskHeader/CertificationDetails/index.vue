@@ -11,7 +11,9 @@ of the MIT license. See the LICENSE file for details. -->
         md="4"
         lg="4">
         <div>
-          <h2 class="h5">{{ $t('common.status') }}</h2>
+          <h2 class="h5">
+            {{ $t('common.status') }}
+          </h2>
           <div class="d-flex align-items-center">
             <div class="details-chart position-relative">
               <FrCircleProgressBar
@@ -40,7 +42,9 @@ of the MIT license. See the LICENSE file for details. -->
         md="4"
         lg="4">
         <div>
-          <h2 class="h5">{{ $t('governance.certificationTask.decisions') }}</h2>
+          <h2 class="h5">
+            {{ $t('governance.certificationTask.decisions') }}
+          </h2>
           <div class="d-flex align-items-center">
             <FrPieChart
               id="decisions-chart"
@@ -63,7 +67,9 @@ of the MIT license. See the LICENSE file for details. -->
         md="4"
         lg="4">
         <div>
-          <h2 class="h5">{{ $t('common.deadline') }}</h2>
+          <h2 class="h5">
+            {{ $t('common.deadline') }}
+          </h2>
           <div class="mt-2">
             <FrIcon
               icon-class="d-inline"
@@ -93,7 +99,7 @@ of the MIT license. See the LICENSE file for details. -->
           data-testid="certifier-image-user"
           class="mr-2 rounded-circle size-28"
           :alt="$t('governance.certificationDetails.ownerNameLabel', { givenName: certifierName().givenName, sn: certifierName().sn })"
-          :src="$route.params.certifier.profileImage || require('@forgerock/platform-shared/src/assets/images/avatar.png')"
+          :src="safeImageSrc($route.params.certifier.profileImage, require('@forgerock/platform-shared/src/assets/images/avatar.png'))"
           fluid />
         <FrIcon
           v-else
@@ -132,6 +138,7 @@ import FrCircleProgressBar from '@forgerock/platform-shared/src/components/Circl
 import FrIcon from '@forgerock/platform-shared/src/components/Icon';
 import FrPieChart from '@forgerock/platform-shared/src/components/Visualization/Charts/PieChart';
 import FrSpinner from '@forgerock/platform-shared/src/components/Spinner/';
+import { safeImageSrc } from '@forgerock/platform-shared/src/utils/safeImageSrc';
 import styles from '@/scss/main.scss';
 import FrCertificationDetailsModal from '../CertificationDetailsModal';
 
@@ -177,6 +184,7 @@ export default {
     },
   },
   methods: {
+    safeImageSrc,
     viewDetails() {
       this.$root.$emit('bv::show::modal', 'certificationCampaignDetails');
     },

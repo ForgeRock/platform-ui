@@ -29,7 +29,7 @@ of the MIT license. See the LICENSE file for details. -->
             <BAvatar
               size="34"
               variant="light"
-              :src="profileImage.length ? profileImage : require('@forgerock/platform-shared/src/assets/images/avatar.png')" />
+              :src="safeImageSrc(profileImage, require('@forgerock/platform-shared/src/assets/images/avatar.png'))" />
           </template>
           <div class="h5 my-0 text-truncate">
             {{ userDetails.name }}
@@ -78,6 +78,7 @@ import FrIcon from '@forgerock/platform-shared/src/components/Icon';
 import { mapState } from 'pinia';
 import { useUserStore } from '@forgerock/platform-shared/src/stores/user';
 import { useEnduserStore } from '@forgerock/platform-shared/src/stores/enduser';
+import { safeImageSrc } from '@forgerock/platform-shared/src/utils/safeImageSrc';
 /**
  * Bootstrap dropdown menu used in navbar and sidemenu
  */
@@ -124,6 +125,9 @@ export default {
       type: Boolean,
       default: false,
     },
+  },
+  methods: {
+    safeImageSrc,
   },
   computed: {
     ...mapState(useUserStore, ['userDetails']),

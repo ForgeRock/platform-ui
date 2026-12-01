@@ -17,7 +17,7 @@ of the MIT license. See the LICENSE file for details. -->
             width="104"
             alt=""
             :aria-hidden="true"
-            :src="directReportUserInfo.profileImage || require('@forgerock/platform-shared/src/assets/images/avatar.png')" />
+            :src="safeImageSrc(directReportUserInfo.profileImage, require('@forgerock/platform-shared/src/assets/images/avatar.png'))" />
         </BMediaAside>
         <BMediaBody class="text-truncate">
           <FrHeader
@@ -129,6 +129,7 @@ import NotificationMixin from '@forgerock/platform-shared/src/mixins/Notificatio
 import { getIgaAccessRequest } from '@forgerock/platform-shared/src/api/governance/CommonsApi';
 import FrGovResourceTable from '@forgerock/platform-shared/src/components/governance/GovResourceTable';
 import { getGovernanceGrants, revokeResourcesFromIGA } from '@forgerock/platform-shared/src/utils/governance/resource';
+import { safeImageSrc } from '@forgerock/platform-shared/src/utils/safeImageSrc';
 import { getDirectReportUserInfo } from '@/api/governance/DirectoryApi';
 
 /**
@@ -213,6 +214,7 @@ export default {
     ...mapState(useUserStore, ['userId']),
   },
   methods: {
+    safeImageSrc,
     pluralizeValue,
     getTableFields(grantType) {
       // Risk score column renders only when the viewer has

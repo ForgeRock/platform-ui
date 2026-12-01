@@ -35,6 +35,7 @@ import { BCol, BContainer, BRow } from 'bootstrap-vue';
 import { mapState } from 'pinia';
 import { useUserStore } from '@forgerock/platform-shared/src/stores/user';
 import { useEnduserStore } from '@forgerock/platform-shared/src/stores/enduser';
+import { safeImageSrc } from '@forgerock/platform-shared/src/utils/safeImageSrc';
 import RestMixin from '@forgerock/platform-shared/src/mixins/RestMixin';
 import NotificationMixin from '@forgerock/platform-shared/src/mixins/NotificationMixin';
 import FrEditProfile from '@forgerock/platform-shared/src/components/profile/EditProfile';
@@ -87,12 +88,7 @@ export default {
       return fullName;
     },
     profileImage() {
-      let profileImage = '';
-
-      if (this.profile.profileImage && this.profile.profileImage.length > 0) {
-        profileImage = this.profile.profileImage;
-      }
-      return profileImage;
+      return safeImageSrc(this.profile.profileImage, '');
     },
   },
   mounted() {

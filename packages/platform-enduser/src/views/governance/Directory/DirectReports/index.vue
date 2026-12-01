@@ -89,7 +89,7 @@ of the MIT license. See the LICENSE file for details. -->
                 width="36"
                 alt=""
                 :aria-hidden="true"
-                :src="item.profileImage || require('@forgerock/platform-shared/src/assets/images/avatar.png')" />
+                :src="safeImageSrc(item.profileImage, require('@forgerock/platform-shared/src/assets/images/avatar.png'))" />
             </BMediaAside>
             <BMediaBody class="text-truncate">
               <h5 class="mb-0 text-truncate">
@@ -157,6 +157,7 @@ import FrSearchInput from '@forgerock/platform-shared/src/components/SearchInput
 import FrSearchResultsAnnouncer from '@forgerock/platform-shared/src/components/SearchResultsAnnouncer';
 import FrSpinner from '@forgerock/platform-shared/src/components/Spinner/';
 import NotificationMixin from '@forgerock/platform-shared/src/mixins/NotificationMixin';
+import { safeImageSrc } from '@forgerock/platform-shared/src/utils/safeImageSrc';
 import { getDirectReports } from '@/api/governance/DirectoryApi';
 import i18n from '@/i18n';
 
@@ -248,6 +249,7 @@ export default {
     this.checkIfNoResultsFirstLoad();
   },
   methods: {
+    safeImageSrc,
     async clear() {
       this.searchQuery = '';
       await this.search();

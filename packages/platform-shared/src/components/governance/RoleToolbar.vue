@@ -122,7 +122,7 @@ of the MIT license. See the LICENSE file for details. -->
                   no-body
                   class="py-1">
                   <BImg
-                    :src="option.value.profileImage || require('@forgerock/platform-shared/src/assets/images/avatar.png')"
+                    :src="safeImageSrc(option.value.profileImage, require('@forgerock/platform-shared/src/assets/images/avatar.png'))"
                     alt=""
                     aria-hidden="true"
                     class="mr-2 align-self-center rounded rounded-circle"
@@ -209,6 +209,7 @@ import FrResourceSelect from '@forgerock/platform-shared/src/components/Field/Re
 import FrEntitlementSelect from '@forgerock/platform-shared/src/components/governance/EntitlementSelect';
 import FrField from '@forgerock/platform-shared/src/components/Field';
 import FrIcon from '@forgerock/platform-shared/src/components/Icon';
+import { safeImageSrc } from '@forgerock/platform-shared/src/utils/safeImageSrc';
 
 const emit = defineEmits([
   'filter-change',

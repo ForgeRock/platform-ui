@@ -25,7 +25,7 @@ describe('CampaignOverview Component', () => {
     ownerInfo: {
       givenName: 'firstname',
       sn: 'lastname',
-      profileImage: 'profile-image',
+      profileImage: 'https://example.com/profile-image',
     },
     statistics: {
       userCount: {
@@ -246,7 +246,7 @@ describe('CampaignOverview Component', () => {
     expect(ownerInfo.exists()).toBe(true);
     expect(ownerInfo.find('small').text()).toBe('Campaign Owner');
     expect(ownerInfo.find('img').attributes('alt')).toBe('firstname lastname');
-    expect(ownerInfo.find('img').attributes('src')).toBe('profile-image');
+    expect(ownerInfo.find('img').attributes('src')).toBe('https://example.com/profile-image');
   });
 
   it('campaign duration loaded correctly based on stage duration', async () => {

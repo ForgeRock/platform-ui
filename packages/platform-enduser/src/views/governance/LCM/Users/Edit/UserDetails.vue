@@ -20,7 +20,7 @@ of the MIT license. See the LICENSE file for details. -->
             :width="104"
             :alt="$t('common.profilePicture')"
             :aria-hidden="true"
-            :src="user.profileImage || require('@forgerock/platform-shared/src/assets/images/avatar.png')" />
+            :src="safeImageSrc(user.profileImage, require('@forgerock/platform-shared/src/assets/images/avatar.png'))" />
         </BMediaAside>
         <BMediaBody class="align-self-center overflow-hidden text-nowrap">
           <p class="h5 text-muted">
@@ -127,6 +127,7 @@ import useBvModal from '@forgerock/platform-shared/src/composables/bvModal';
 import useBreadcrumb from '@forgerock/platform-shared/src/composables/breadcrumb';
 import FrSpinner from '@forgerock/platform-shared/src/components/Spinner';
 import FrGovResourceTable from '@forgerock/platform-shared/src/components/governance/GovResourceTable';
+import { safeImageSrc } from '@forgerock/platform-shared/src/utils/safeImageSrc';
 import FrProfile from './Tabs/Profile';
 import i18n from '@/i18n';
 import store from '@/store';

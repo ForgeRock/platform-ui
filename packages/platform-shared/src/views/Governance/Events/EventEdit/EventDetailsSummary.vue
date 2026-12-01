@@ -48,7 +48,7 @@ of the MIT license. See the LICENSE file for details. -->
               no-body
               class="mb-3">
               <BImg
-                :src="owner.profileImage || require('@forgerock/platform-shared/src/assets/images/avatar.png')"
+                :src="safeImageSrc(owner.profileImage, require('@forgerock/platform-shared/src/assets/images/avatar.png'))"
                 alt=""
                 aria-hidden="true"
                 class="mr-3 align-self-center rounded-circle"
@@ -83,6 +83,7 @@ import {
   BRow,
 } from 'bootstrap-vue';
 import { blankValueIndicator } from '@forgerock/platform-shared/src/utils/governance/constants';
+import { safeImageSrc } from '@forgerock/platform-shared/src/utils/safeImageSrc';
 
 defineProps({
   eventTriggerName: {

@@ -16,28 +16,28 @@ const USERS = [
     givenName: 'John',
     sn: 'Doe',
     userName: 'john_doe',
-    profileImage: 'path/to/image1.png',
+    profileImage: 'https://example.com/image1.png',
   },
   {
     id: 'user-id-2',
     givenName: 'Jane',
     sn: 'Smith',
     userName: 'jane_smith',
-    profileImage: 'path/to/image2.png',
+    profileImage: 'https://example.com/image2.png',
   },
   {
     id: 'user-id-3',
     givenName: 'Alice',
     sn: 'Johnson',
     userName: 'alice_johnson',
-    profileImage: 'path/to/image3.png',
+    profileImage: 'https://example.com/image3.png',
   },
   {
     id: 'user-id-4',
     givenName: 'Brad',
     sn: 'Pitt',
     userName: 'brad_pitt',
-    profileImage: 'path/to/image4.png',
+    profileImage: 'https://example.com/image4.png',
   },
 ];
 

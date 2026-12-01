@@ -86,7 +86,7 @@ of the MIT license. See the LICENSE file for details. -->
             <BImg
               class="mr-3 rounded-circle size-28"
               :alt="item.fullName"
-              :src="item.profileImage || require('@forgerock/platform-shared/src/assets/images/avatar.png')" />
+              :src="safeImageSrc(item.profileImage, require('@forgerock/platform-shared/src/assets/images/avatar.png'))" />
             <BMediaBody class="align-self-center text-truncate">
               <div class="mb-0 h5">
                 {{ item.fullName || item.name }}
@@ -171,6 +171,7 @@ import FrGovResourceMultiselect from '@forgerock/platform-shared/src/components/
 import { getDefaultGovOption } from '@forgerock/platform-shared/src/utils/governance/select';
 import { displayNotification, showErrorMessage } from '@forgerock/platform-shared/src/utils/notification';
 import { getAgentCustodians, getAgentGlossaryAttributesData, saveAgentGlossaryAttributesData } from '@forgerock/platform-shared/src/api/governance/AgentApi';
+import { safeImageSrc } from '@forgerock/platform-shared/src/utils/safeImageSrc';
 import i18n from '@/i18n';
 
 const props = defineProps({

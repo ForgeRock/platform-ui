@@ -68,7 +68,7 @@ of the MIT license. See the LICENSE file for details. -->
                 width="36"
                 :alt="item.givenName"
                 :aria-hidden="true"
-                :src="item.profileImage || require('@forgerock/platform-shared/src/assets/images/avatar.png')" />
+                :src="safeImageSrc(item.profileImage, require('@forgerock/platform-shared/src/assets/images/avatar.png'))" />
             </BMediaAside>
             <BMediaBody class="text-truncate">
               <h5 class="mb-0 text-truncate">
@@ -155,6 +155,7 @@ import FrSearchInput from '@forgerock/platform-shared/src/components/SearchInput
 import FrSearchResultsAnnouncer from '@forgerock/platform-shared/src/components/SearchResultsAnnouncer';
 import DateMixin from '@forgerock/platform-shared/src/mixins/DateMixin';
 import NotificationMixin from '@forgerock/platform-shared/src/mixins/NotificationMixin';
+import { safeImageSrc } from '@forgerock/platform-shared/src/utils/safeImageSrc';
 import { getTaskProxies, deleteTaskProxy } from '@/api/governance/DirectoryApi';
 import i18n from '@/i18n';
 import FrAddDelegateModal from './AddDelegateModal';
@@ -252,6 +253,7 @@ export default {
     this.loadData();
   },
   methods: {
+    safeImageSrc,
     clear() {
       this.searchQuery = '';
       this.search();

@@ -29,7 +29,7 @@ of the MIT license. See the LICENSE file for details. -->
           data-testid="avatar-item"
           :alt="$t('common.profilePicture')"
           :aria-hidden="true"
-          :src="user.profileImage || require('@forgerock/platform-shared/src/assets/images/avatar.png')" />
+          :src="safeImageSrc(user.profileImage, require('@forgerock/platform-shared/src/assets/images/avatar.png'))" />
         <FrIcon
           v-else
           class="d-flex align-items-center justify-content-center size-28"
@@ -78,6 +78,7 @@ import {
 import { computed, ref, watch } from 'vue';
 import FrIcon from '@forgerock/platform-shared/src/components/Icon';
 import FrUserBasicInfo from '@forgerock/platform-shared/src/components/UserGroupList/UserBasicInfo';
+import { safeImageSrc } from '@forgerock/platform-shared/src/utils/safeImageSrc';
 import i18n from '@/i18n';
 
 const prop = defineProps({

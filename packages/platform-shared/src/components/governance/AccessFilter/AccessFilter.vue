@@ -58,7 +58,7 @@ of the MIT license. See the LICENSE file for details. -->
                         width="24"
                         :alt="option.text"
                         :aria-hidden="true"
-                        :src="option.profileImage || require('@forgerock/platform-shared/src/assets/images/avatar.png')" />
+                        :src="safeImageSrc(option.profileImage, require('@forgerock/platform-shared/src/assets/images/avatar.png'))" />
                     </template>
                     <div
                       class="media-body d-flex flex-column">
@@ -82,7 +82,7 @@ of the MIT license. See the LICENSE file for details. -->
                         width="24"
                         :alt="option.text"
                         :aria-hidden="true"
-                        :src="option.userInfo.profileImage || require('@forgerock/platform-shared/src/assets/images/avatar.png')" />
+                        :src="safeImageSrc(option.userInfo.profileImage, require('@forgerock/platform-shared/src/assets/images/avatar.png'))" />
                     </template>
                     <div
                       class="media-body d-flex flex-column">
@@ -119,7 +119,7 @@ of the MIT license. See the LICENSE file for details. -->
                         width="24"
                         :alt="option.userInfo"
                         :aria-hidden="true"
-                        :src="option.userInfo.profileImage || require('@forgerock/platform-shared/src/assets/images/avatar.png')" />
+                        :src="safeImageSrc(option.userInfo.profileImage, require('@forgerock/platform-shared/src/assets/images/avatar.png'))" />
                     </template>
                     <div
                       class="media-body d-flex flex-column">
@@ -143,7 +143,7 @@ of the MIT license. See the LICENSE file for details. -->
                         width="24"
                         :alt="option.text"
                         :aria-hidden="true"
-                        :src="option.profileImage || require('@forgerock/platform-shared/src/assets/images/avatar.png')" />
+                        :src="safeImageSrc(option.profileImage, require('@forgerock/platform-shared/src/assets/images/avatar.png'))" />
                     </template>
                     <div
                       class="media-body d-flex flex-column">
@@ -204,6 +204,7 @@ import { showErrorMessage } from '@forgerock/platform-shared/src/utils/notificat
 import { useRequestTypeOptions } from '@forgerock/platform-shared/src/utils/governance/AccessRequestUtils';
 import useBvModal from '@forgerock/platform-shared/src/composables/bvModal';
 import FrIcon from '@forgerock/platform-shared/src/components/Icon';
+import { safeImageSrc } from '@forgerock/platform-shared/src/utils/safeImageSrc';
 import { convertTargetFilterToQueryFilter } from '../../../utils/governance/filters';
 import FrAccessFilterModal from './AccessFilterModal/AccessFilterModal';
 import i18n from '@/i18n';

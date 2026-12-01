@@ -86,7 +86,7 @@ of the MIT license. See the LICENSE file for details. -->
                       width="24"
                       :alt="option.text"
                       :aria-hidden="true"
-                      :src="option.profileImage || require('@forgerock/platform-shared/src/assets/images/avatar.png')" />
+                      :src="safeImageSrc(option.profileImage, require('@forgerock/platform-shared/src/assets/images/avatar.png'))" />
                   </template>
                   <div
                     class="media-body d-flex flex-column">
@@ -120,7 +120,7 @@ of the MIT license. See the LICENSE file for details. -->
                       width="24"
                       :alt="option.text"
                       :aria-hidden="true"
-                      :src="option.profileImage || require('@forgerock/platform-shared/src/assets/images/avatar.png')" />
+                      :src="safeImageSrc(option.profileImage, require('@forgerock/platform-shared/src/assets/images/avatar.png'))" />
                   </template>
                   <div
                     class="media-body d-flex flex-column">
@@ -214,6 +214,7 @@ import FrField from '@forgerock/platform-shared/src/components/Field';
 import FrSelectInput from '@forgerock/platform-shared/src/components/Field/SelectInput';
 import NotificationMixin from '@forgerock/platform-shared/src/mixins/NotificationMixin';
 import { debounce } from 'lodash';
+import { safeImageSrc } from '@forgerock/platform-shared/src/utils/safeImageSrc';
 import {
   getCertificationUserFilter,
   getCertificationApplicationFilter,
@@ -269,6 +270,7 @@ export default {
     },
   },
   methods: {
+    safeImageSrc,
     getUserSelected() {
       return this.formFields?.user?.name || this.$t('governance.certificationTask.allUsers');
     },

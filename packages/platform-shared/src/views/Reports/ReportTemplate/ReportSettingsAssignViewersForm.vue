@@ -28,7 +28,7 @@ of the MIT license. See the LICENSE file for details. -->
               <BAvatar
                 size="24"
                 variant="light"
-                :src="user.profileImage || require('@forgerock/platform-shared/src/assets/images/avatar.png')" />
+                :src="safeImageSrc(user.profileImage, require('@forgerock/platform-shared/src/assets/images/avatar.png'))" />
             </BMediaAside>
             <BMediaBody class="overflow-hidden">
               <div class="mb-1 text-dark d-block text-truncate">
@@ -51,7 +51,7 @@ of the MIT license. See the LICENSE file for details. -->
                 <BAvatar
                   size="24"
                   variant="light"
-                  :src="option?.meta.profileImage || require('@forgerock/platform-shared/src/assets/images/avatar.png')" />
+                  :src="safeImageSrc(option?.meta.profileImage, require('@forgerock/platform-shared/src/assets/images/avatar.png'))" />
               </BMediaAside>
               <BMediaBody class="overflow-hidden">
                 <div class="mb-1 text-dark d-block text-truncate">
@@ -95,6 +95,7 @@ import { debounce, isEqual } from 'lodash';
 import FrField from '@forgerock/platform-shared/src/components/Field';
 import { showErrorMessage } from '@forgerock/platform-shared/src/utils/notification';
 import i18n from '@forgerock/platform-shared/src/i18n';
+import { safeImageSrc } from '@forgerock/platform-shared/src/utils/safeImageSrc';
 import store from '@/store';
 import { MANAGED_RESOURCE_TYPES, useManagedResource } from '../../../composables/useManagedResource';
 import { REPORT_VIEWER_GROUP } from '../utils/constants';

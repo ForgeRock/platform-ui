@@ -80,7 +80,7 @@ of the MIT license. See the LICENSE file for details. -->
                   height="36"
                   width="36"
                   alt=""
-                  :src="owner.profileImage || require('@forgerock/platform-shared/src/assets/images/avatar.png')"
+                  :src="safeImageSrc(owner.profileImage, require('@forgerock/platform-shared/src/assets/images/avatar.png'))"
                   fluid />
                 <div class="media-body">
                   <h5 class="m-0">
@@ -125,6 +125,7 @@ import { getApplicationDisplayName, getApplicationLogo } from '@forgerock/platfo
 import FrIcon from '@forgerock/platform-shared/src/components/Icon';
 import { blankValueIndicator } from '@forgerock/platform-shared/src/utils/governance/constants';
 import { onImageError } from '@forgerock/platform-shared/src/utils/applicationImageResolver';
+import { safeImageSrc } from '@forgerock/platform-shared/src/utils/safeImageSrc';
 
 export default {
   name: 'ApplicationModal',
@@ -181,6 +182,7 @@ export default {
     },
   },
   methods: {
+    safeImageSrc,
     getFullName(givenName, sn) {
       return this.$t('common.userFullName', {
         givenName,

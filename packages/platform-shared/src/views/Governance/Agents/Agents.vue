@@ -239,7 +239,7 @@ of the MIT license. See the LICENSE file for details. -->
                           <BImg
                             class="mr-3 rounded-circle size-28"
                             :alt="item.user.fullName"
-                            :src="item.user.profileImage || require('@forgerock/platform-shared/src/assets/images/avatar.png')" />
+                            :src="safeImageSrc(item.user.profileImage, require('@forgerock/platform-shared/src/assets/images/avatar.png'))" />
                           <BMediaBody class="owner-name text-truncate">
                             <div class="mb-0 h5">
                               {{ item.user.fullName }}
@@ -335,6 +335,7 @@ import {
 import { getApplicationLogo, loadAppTemplates } from '@forgerock/platform-shared/src/utils/appSharedUtils';
 import { escapeQueryFilterValue } from '@forgerock/platform-shared/src/utils/queryFilterUtils';
 import useBvModal from '@forgerock/platform-shared/src/composables/bvModal';
+import { safeImageSrc } from '@forgerock/platform-shared/src/utils/safeImageSrc';
 import agentConstants from './utils/agentConstants';
 import { getAgentDisplayName, getAgentTemplateLabel } from './utils/agentUtility';
 import { useAgentConfig, resolveAgentIcon } from './utils/useAgentConfig';

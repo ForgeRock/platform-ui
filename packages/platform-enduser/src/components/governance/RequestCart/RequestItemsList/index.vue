@@ -37,7 +37,7 @@ of the MIT license. See the LICENSE file for details. -->
               height="24"
               alt=""
               :class="{ 'rounded-circle': context === 'user' }"
-              :src="item.icon || require('@forgerock/platform-shared/src/assets/images/avatar.png')" />
+              :src="safeImageSrc(item.icon, require('@forgerock/platform-shared/src/assets/images/avatar.png'))" />
             <BMediaBody class="overflow-hidden">
               <template v-if="context === 'accessItem'">
                 <div class="mb-1 h6 text-muted font-weight-normal text-uppercase">
@@ -108,6 +108,7 @@ import {
   BMediaBody,
 } from 'bootstrap-vue';
 import FrIcon from '@forgerock/platform-shared/src/components/Icon';
+import { safeImageSrc } from '@forgerock/platform-shared/src/utils/safeImageSrc';
 /**
  * Lists out the selected access request items
  */
@@ -150,6 +151,9 @@ export default {
       type: Boolean,
       default: true,
     },
+  },
+  methods: {
+    safeImageSrc,
   },
 };
 </script>

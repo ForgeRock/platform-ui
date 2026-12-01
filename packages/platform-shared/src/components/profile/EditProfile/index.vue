@@ -16,7 +16,7 @@ of the MIT license. See the LICENSE file for details. -->
           <BAvatar
             size="112px"
             aria-hidden="true"
-            :src="profileImage || require('@forgerock/platform-shared/src/assets/images/avatar.png')" />
+            :src="safeImageSrc(profileImage, require('@forgerock/platform-shared/src/assets/images/avatar.png'))" />
           <div
             v-if="showImageUpload"
             aria-hidden="true"
@@ -65,6 +65,7 @@ import {
 } from 'bootstrap-vue';
 import FrEditPersonalInfo from '@forgerock/platform-shared/src/components/profile/EditPersonalInfo';
 import FrIcon from '@forgerock/platform-shared/src/components/Icon';
+import { safeImageSrc } from '@forgerock/platform-shared/src/utils/safeImageSrc';
 import FrImageModal from './ImageModal';
 
 /**
@@ -132,6 +133,7 @@ export default {
     },
   },
   methods: {
+    safeImageSrc,
     updateProfile(payload, config = {}) {
       this.$emit('updateProfile', payload, config);
     },

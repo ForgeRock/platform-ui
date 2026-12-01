@@ -22,7 +22,7 @@ of the MIT license. See the LICENSE file for details. -->
                 width="24"
                 :alt="$t('common.avatar')"
                 aria-hidden
-                :src="manager.profileImage || require('@forgerock/platform-shared/src/assets/images/avatar.png')" />
+                :src="safeImageSrc(manager.profileImage, require('@forgerock/platform-shared/src/assets/images/avatar.png'))" />
             </template>
             <div
               class="media-body">
@@ -51,6 +51,7 @@ of the MIT license. See the LICENSE file for details. -->
 import { isEmpty, uniq } from 'lodash';
 import { BImg, BMedia } from 'bootstrap-vue';
 import { blankValueIndicator } from '@forgerock/platform-shared/src/utils/governance/constants';
+import { safeImageSrc } from '@forgerock/platform-shared/src/utils/safeImageSrc';
 
 export default {
   name: 'UserDetailsTab',
@@ -86,6 +87,7 @@ export default {
     },
   },
   methods: {
+    safeImageSrc,
     isEmpty,
     getLabelForProperty(property) {
       let label = this.$t(`common.user.${property}`);

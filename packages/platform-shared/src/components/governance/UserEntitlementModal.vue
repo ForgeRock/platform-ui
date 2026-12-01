@@ -101,7 +101,7 @@ of the MIT license. See the LICENSE file for details. -->
                     height="36"
                     width="36"
                     :alt="$t('common.avatar')"
-                    :src="owner.profileImage || require('@forgerock/platform-shared/src/assets/images/avatar.png')" />
+                    :src="safeImageSrc(owner.profileImage, require('@forgerock/platform-shared/src/assets/images/avatar.png'))" />
                   <BMediaBody>
                     <h3 class="h5 mb-0 text-dark text-truncate">
                       {{ $t('common.userFullName', { givenName: owner.givenName, sn: owner.sn }) }}
@@ -175,6 +175,7 @@ import FrContentDetailsTab from '@forgerock/platform-shared/src/components/gover
 import FrGlossaryDisplayForm from '@forgerock/platform-shared/src/components/governance/GlossaryDisplayForm';
 import FrIcon from '@forgerock/platform-shared/src/components/Icon';
 import FrSpinner from '@forgerock/platform-shared/src/components/Spinner';
+import { safeImageSrc } from '@forgerock/platform-shared/src/utils/safeImageSrc';
 
 const props = defineProps({
   displayData: {

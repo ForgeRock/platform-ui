@@ -53,7 +53,7 @@ of the MIT license. See the LICENSE file for details. -->
                   width="36"
                   :alt="reviewer.givenName"
                   :aria-hidden="true"
-                  :src="reviewer.profileImage || require('@forgerock/platform-shared/src/assets/images/avatar.png')" />
+                  :src="safeImageSrc(reviewer.profileImage, require('@forgerock/platform-shared/src/assets/images/avatar.png'))" />
               </BMediaAside>
               <BMediaBody class="text-truncate">
                 <p class="h5 mb-0 text-truncate">
@@ -157,6 +157,7 @@ import FrButtonWithSpinner from '@forgerock/platform-shared/src/components/Butto
 import FrForwardModalContent from '@forgerock/platform-shared/src/views/Governance/ForwardModalContent';
 import { ResourceType } from '@forgerock/platform-shared/src/utils/governance/types';
 import FrField from '@forgerock/platform-shared/src/components/Field';
+import { safeImageSrc } from '@forgerock/platform-shared/src/utils/safeImageSrc';
 
 const DEFAULT_PERMISSIONS = {
   decide: true,
@@ -225,6 +226,7 @@ export default {
     };
   },
   methods: {
+    safeImageSrc,
     closeModal() {
       this.$emit('close-modal');
     },

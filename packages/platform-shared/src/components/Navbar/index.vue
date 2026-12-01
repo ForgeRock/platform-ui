@@ -183,7 +183,7 @@ of the MIT license. See the LICENSE file for details. -->
                     <BAvatar
                       size="34"
                       variant="light"
-                      :src="profileImage.length ? profileImage : require('@forgerock/platform-shared/src/assets/images/avatar.png')" />
+                      :src="safeImageSrc(profileImage, require('@forgerock/platform-shared/src/assets/images/avatar.png'))" />
                   </template>
                   <div class="d-none d-lg-block sidebar-item-text fr-dropdown-button-content">
                     <div class="h5 my-0 text-truncate">
@@ -244,6 +244,7 @@ import useBreadcrumb from '@forgerock/platform-shared/src/composables/breadcrumb
 import { mapState } from 'pinia';
 import { useUserStore } from '@forgerock/platform-shared/src/stores/user';
 import { useEnduserStore } from '@forgerock/platform-shared/src/stores/enduser';
+import { safeImageSrc } from '@forgerock/platform-shared/src/utils/safeImageSrc';
 import ToolbarNotification from '../ToolbarNotification';
 
 /**
@@ -398,6 +399,7 @@ export default {
     },
   },
   methods: {
+    safeImageSrc,
     /**
      * From the navbar button toggling is possible with keyboard but not mouse or touch.
      */

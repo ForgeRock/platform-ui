@@ -60,7 +60,7 @@ of the MIT license. See the LICENSE file for details. -->
             no-body
             class="py-1">
             <BImg
-              :src="option.value.profileImage || require('@forgerock/platform-shared/src/assets/images/avatar.png')"
+              :src="safeImageSrc(option.value.profileImage, require('@forgerock/platform-shared/src/assets/images/avatar.png'))"
               alt=""
               aria-hidden="true"
               class="mr-2 align-self-center rounded rounded-circle"
@@ -83,7 +83,7 @@ of the MIT license. See the LICENSE file for details. -->
               no-body
               class="py-1">
               <BImg
-                :src="option.value.profileImage || require('@forgerock/platform-shared/src/assets/images/avatar.png')"
+                :src="safeImageSrc(option.value.profileImage, require('@forgerock/platform-shared/src/assets/images/avatar.png'))"
                 alt=""
                 aria-hidden="true"
                 class="mr-2 align-self-center rounded rounded-circle"
@@ -167,6 +167,7 @@ import FrIcon from '@forgerock/platform-shared/src/components/Icon';
 import FrGovernanceFilterBuilder from '@forgerock/platform-shared/src/components/filterBuilder/GovernanceFilterBuilder';
 import FrResourceSelect from '@forgerock/platform-shared/src/components/Field/ResourceSelect';
 import { getEventEntityMeta } from '@forgerock/platform-shared/src/views/Governance/utils/events';
+import { safeImageSrc } from '@forgerock/platform-shared/src/utils/safeImageSrc';
 
 const emit = defineEmits(['input', 'toggle-valid']);
 

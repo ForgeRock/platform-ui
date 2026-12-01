@@ -11,7 +11,7 @@ of the MIT license. See the LICENSE file for details. -->
         width="24"
         :alt="$t('common.avatar')"
         :aria-hidden="true"
-        :src="userObject?.profileImage || require('@forgerock/platform-shared/src/assets/images/avatar.png')" />
+        :src="safeImageSrc(userObject?.profileImage, require('@forgerock/platform-shared/src/assets/images/avatar.png'))" />
     </template>
     <div
       v-if="userObject.id !== 'SYSTEM'"
@@ -34,6 +34,7 @@ of the MIT license. See the LICENSE file for details. -->
 </template>
 
 <script setup>
+import { safeImageSrc } from '@forgerock/platform-shared/src/utils/safeImageSrc';
 
 defineProps({
   userObject: {

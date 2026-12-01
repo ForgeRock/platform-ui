@@ -122,7 +122,7 @@ of the MIT license. See the LICENSE file for details. -->
                           <BImg
                             class="mr-3 rounded-circle size-28"
                             :alt="item.user.fullName"
-                            :src="item.user.profileImage || require('@forgerock/platform-shared/src/assets/images/avatar.png')" />
+                            :src="safeImageSrc(item.user.profileImage, require('@forgerock/platform-shared/src/assets/images/avatar.png'))" />
                           <BMediaBody class="owner-name text-truncate">
                             <div class="mb-0 h5">
                               {{ item.user.fullName }}
@@ -336,6 +336,7 @@ import FrAssignOwnerModal from '@forgerock/platform-shared/src/components/govern
 import FrRemoveOwnerModal from '@forgerock/platform-shared/src/components/governance/LCM/Accounts/Remove/RemoveOwnerModal';
 import useBvModal from '@forgerock/platform-shared/src/composables/bvModal';
 import { useUserStore } from '@forgerock/platform-shared/src/stores/user';
+import { safeImageSrc } from '@forgerock/platform-shared/src/utils/safeImageSrc';
 import accountConstants from './utils/accountConstants';
 import { getAccountTypeVariant, getAccountDisplayName } from './utils/accountUtility';
 import i18n from '@/i18n';

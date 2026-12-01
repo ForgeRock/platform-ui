@@ -1206,6 +1206,7 @@
           "aspectHelp": "The image will be scaled up or down to fit within the avatar's bounding box.",
           "profileImageUrl": "Profile Image URL",
           "validUrl": "Please provide a valid URL.",
+          "unsafeUrl": "Profile image must be an http(s) URL or a base64-encoded image (png, jpg, gif, webp, or svg).",
           "tips": "TIPS"
         }
       },

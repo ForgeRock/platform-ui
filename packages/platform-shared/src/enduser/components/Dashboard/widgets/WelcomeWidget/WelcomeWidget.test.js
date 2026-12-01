@@ -17,7 +17,7 @@ describe('WelcomeWidget.vue', () => {
       name: 'bob loblaw',
     },
     enduser: {
-      profileImage: 'my-avatar.jpg',
+      profileImage: 'https://example.com/my-avatar.jpg',
     },
   });
   function mountComponent(propsData, overrideData = {}) {
@@ -122,7 +122,7 @@ describe('WelcomeWidget.vue', () => {
   it('returns an avatar source in the avatarSource computed property', () => {
     const wrapper = mountComponent();
 
-    expect(wrapper.vm.avatarSource).toBe('my-avatar.jpg');
+    expect(wrapper.vm.avatarSource).toBe('https://example.com/my-avatar.jpg');
   });
 
   it('updates route to Profile after clicking on the edit profile button', () => {

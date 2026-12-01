@@ -72,7 +72,7 @@ describe('enduser store', () => {
         preferences: {
           pref1: 'fine',
         },
-        profileImage: 'profileImage',
+        profileImage: 'https://example.com/profileImage',
       });
 
       expect(enduserStore.aliasList).toStrictEqual(['aliasList']);
@@ -80,7 +80,7 @@ describe('enduser store', () => {
       expect(enduserStore.preferences).toStrictEqual({
         pref1: 'fine',
       });
-      expect(enduserStore.profileImage).toBe('profileImage');
+      expect(enduserStore.profileImage).toBe('https://example.com/profileImage');
     });
 
     it('sets the aliasList to an empty array if it is not included in the passed data', () => {
@@ -93,7 +93,7 @@ describe('enduser store', () => {
         preferences: {
           pref1: 'fine',
         },
-        profileImage: 'profileImage',
+        profileImage: 'https://example.com/profileImage',
       });
 
       expect(enduserStore.aliasList).toStrictEqual([]);
@@ -101,7 +101,7 @@ describe('enduser store', () => {
       expect(enduserStore.preferences).toStrictEqual({
         pref1: 'fine',
       });
-      expect(enduserStore.profileImage).toBe('profileImage');
+      expect(enduserStore.profileImage).toBe('https://example.com/profileImage');
     });
 
     it('sets the consentedMappings to null if it is not included in the passed data', () => {
@@ -114,7 +114,7 @@ describe('enduser store', () => {
         preferences: {
           pref1: 'fine',
         },
-        profileImage: 'profileImage',
+        profileImage: 'https://example.com/profileImage',
       });
 
       expect(enduserStore.aliasList).toStrictEqual(['aliasList']);
@@ -122,7 +122,7 @@ describe('enduser store', () => {
       expect(enduserStore.preferences).toStrictEqual({
         pref1: 'fine',
       });
-      expect(enduserStore.profileImage).toBe('profileImage');
+      expect(enduserStore.profileImage).toBe('https://example.com/profileImage');
     });
 
     it('sets the preferences to an empty object if it is not included in the passed data', () => {
@@ -133,13 +133,13 @@ describe('enduser store', () => {
       enduserStore.setProfile({
         aliasList: ['aliasList'],
         consentedMappings: 'consentedMappings',
-        profileImage: 'profileImage',
+        profileImage: 'https://example.com/profileImage',
       });
 
       expect(enduserStore.aliasList).toStrictEqual(['aliasList']);
       expect(enduserStore.consentedMappings).toStrictEqual('consentedMappings');
       expect(enduserStore.preferences).toStrictEqual({});
-      expect(enduserStore.profileImage).toBe('profileImage');
+      expect(enduserStore.profileImage).toBe('https://example.com/profileImage');
     });
 
     it('sets the profileImage to an empty string if it is not included in the passed data', () => {
@@ -173,7 +173,7 @@ describe('enduser store', () => {
         preferences: {
           pref1: 'fine',
         },
-        profileImage: 'profileImage',
+        profileImage: 'https://example.com/profileImage',
         givenName: 'gn',
         sn: 'sn',
         mail: 'email',
@@ -188,7 +188,7 @@ describe('enduser store', () => {
       expect(enduserStore.preferences).toStrictEqual({
         pref1: 'fine',
       });
-      expect(enduserStore.profileImage).toBe('profileImage');
+      expect(enduserStore.profileImage).toBe('https://example.com/profileImage');
 
       // Check the user values
       expect(userStore.givenName).toBe('gn');

@@ -53,7 +53,7 @@ describe('DirectReportDetail', () => {
     jest.spyOn(DirectoryApi, 'getDirectReportUserInfo').mockReturnValue(Promise.resolve({
       data: {
         givenName: 'Test',
-        profileImage: './test/img',
+        profileImage: 'https://example.com/test/img',
         sn: 'User',
         userName: 'Test.User@forgerock.com',
         _refResourceId: 'id',
@@ -76,7 +76,7 @@ describe('DirectReportDetail', () => {
       const wrapper = setup('account');
       await flushPromises();
       const directReportDetailHeader = findByTestId(wrapper, 'detail-report-header');
-      expect(directReportDetailHeader.find('img').attributes('src')).toBe('./test/img');
+      expect(directReportDetailHeader.find('img').attributes('src')).toBe('https://example.com/test/img');
       expect(directReportDetailHeader.find('h1').text()).toBe('Test User');
       expect(directReportDetailHeader.find('p').text()).toBe('Test.User@forgerock.com');
     });

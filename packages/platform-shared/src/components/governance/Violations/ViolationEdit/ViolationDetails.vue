@@ -21,7 +21,7 @@ of the MIT license. See the LICENSE file for details. -->
               alt=""
               class="rounded-circle size-28"
               :aria-hidden="true"
-              :src="column.value.profileImage || require('@forgerock/platform-shared/src/assets/images/avatar.png')" />
+              :src="safeImageSrc(column.value.profileImage, require('@forgerock/platform-shared/src/assets/images/avatar.png'))" />
           </template>
           <BMediaBody>
             <p class="h5 m-0">
@@ -67,6 +67,7 @@ import {
   BRow,
 } from 'bootstrap-vue';
 import { blankValueIndicator } from '@forgerock/platform-shared/src/utils/governance/constants';
+import { safeImageSrc } from '@forgerock/platform-shared/src/utils/safeImageSrc';
 import i18n from '@/i18n';
 
 defineEmits(['view-conflicts']);

@@ -35,7 +35,7 @@ of the MIT license. See the LICENSE file for details. -->
                 width="36"
                 :alt="item.givenName"
                 :aria-hidden="true"
-                :src="item.profileImage || require('@forgerock/platform-shared/src/assets/images/avatar.png')" />
+                :src="safeImageSrc(item.profileImage, require('@forgerock/platform-shared/src/assets/images/avatar.png'))" />
             </BMediaAside>
             <BMediaBody class="text-truncate">
               <h5 class="mb-0 text-truncate">
@@ -135,6 +135,7 @@ import {
 import FrActionsCell from '@forgerock/platform-shared/src/components/cells/ActionsCell';
 import FrIcon from '@forgerock/platform-shared/src/components/Icon';
 import { ResourceType } from '@forgerock/platform-shared/src/utils/governance/types';
+import { safeImageSrc } from '@forgerock/platform-shared/src/utils/safeImageSrc';
 
 export default {
   name: 'ReviewersModal',
@@ -189,6 +190,7 @@ export default {
     };
   },
   methods: {
+    safeImageSrc,
     openAddReviewerModal() {
       this.$emit('open-edit-reviewer-modal');
     },

@@ -365,7 +365,7 @@ of the MIT license. See the LICENSE file for details. -->
                 <BImg
                   class="mr-3 rounded-circle size-28"
                   :alt="campaignOwnerName"
-                  :src="summary.additionalOptions.escalationOwnerInfo.profileImage || require('@forgerock/platform-shared/src/assets/images/avatar.png')"
+                  :src="safeImageSrc(summary.additionalOptions.escalationOwnerInfo.profileImage, require('@forgerock/platform-shared/src/assets/images/avatar.png'))"
                 />
                 <div class="owner-name media-body">
                   <div class="mb-0">
@@ -461,6 +461,7 @@ import {
   startCase,
 } from 'lodash';
 import FrEventDetailsSummary from '@forgerock/platform-shared/src/views/Governance/Events/EventEdit/EventDetailsSummary';
+import { safeImageSrc } from '@forgerock/platform-shared/src/utils/safeImageSrc';
 import { types, uiTypeMap, isAgentType } from '../../templateTypes';
 
 export default {
@@ -497,6 +498,7 @@ export default {
     };
   },
   methods: {
+    safeImageSrc,
     startCaseTranslationKey(translationKey) {
       return startCase(this.$t(translationKey));
     },

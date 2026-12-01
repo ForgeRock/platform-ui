@@ -13,7 +13,7 @@ of the MIT license. See the LICENSE file for details. -->
       :width="picDimension"
       data-testid="profile-picture"
       alt=""
-      :src="user.profileImage || require('@forgerock/platform-shared/src/assets/images/avatar.png')" />
+      :src="safeImageSrc(user.profileImage, require('@forgerock/platform-shared/src/assets/images/avatar.png'))" />
     <div
       v-else
       data-testid="role-icon"
@@ -46,6 +46,7 @@ import {
   BMediaBody,
 } from 'bootstrap-vue';
 import FrIcon from '@forgerock/platform-shared/src/components/Icon';
+import { safeImageSrc } from '@forgerock/platform-shared/src/utils/safeImageSrc';
 import i18n from '@/i18n';
 
 const prop = defineProps({

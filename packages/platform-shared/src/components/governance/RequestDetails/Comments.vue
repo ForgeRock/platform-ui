@@ -81,7 +81,7 @@ of the MIT license. See the LICENSE file for details. -->
                   class="rounded-circle size-28"
                   alt=""
                   :aria-hidden="true"
-                  :src="commentObj.user.profileImage || require('@forgerock/platform-shared/src/assets/images/avatar.png')" />
+                  :src="safeImageSrc(commentObj.user.profileImage, require('@forgerock/platform-shared/src/assets/images/avatar.png'))" />
               </template>
               <div class="text-dark d-flex flex-wrap justify-content-start">
                 <div class="font-weight-bold">
@@ -137,6 +137,7 @@ import {
 import { computed, ref } from 'vue';
 import FrIcon from '@forgerock/platform-shared/src/components/Icon';
 import FrPagination from '@forgerock/platform-shared/src/components/Pagination';
+import { safeImageSrc } from '@forgerock/platform-shared/src/utils/safeImageSrc';
 import i18n from '@/i18n';
 
 const props = defineProps({

@@ -31,7 +31,7 @@ of the MIT license. See the LICENSE file for details. -->
             width="24"
             :alt="$t('common.avatar')"
             :aria-hidden="true"
-            :src="user.profileImage || require('@forgerock/platform-shared/src/assets/images/avatar.png')" />
+            :src="safeImageSrc(user.profileImage, require('@forgerock/platform-shared/src/assets/images/avatar.png'))" />
         </template>
         <div class="media-body">
           <h3 class="h5 mb-0 text-dark text-truncate">
@@ -59,7 +59,7 @@ of the MIT license. See the LICENSE file for details. -->
               width="24"
               :alt="$t('common.avatar')"
               :aria-hidden="true"
-              :src="manager.profileImage || require('@forgerock/platform-shared/src/assets/images/avatar.png')" />
+              :src="safeImageSrc(manager.profileImage, require('@forgerock/platform-shared/src/assets/images/avatar.png'))" />
           </template>
           <div class="media-body">
             <h3 class="h5 mb-0 text-dark text-truncate">
@@ -105,6 +105,7 @@ import useBvModal from '@forgerock/platform-shared/src/composables/bvModal';
 import FrGovernanceUserDetailsModal from '@forgerock/platform-shared/src/components/governance/UserDetailsModal';
 import FrIcon from '@forgerock/platform-shared/src/components/Icon';
 import { getIgaUiConfig } from '@forgerock/platform-shared/src/api/governance/CommonsApi';
+import { safeImageSrc } from '@forgerock/platform-shared/src/utils/safeImageSrc';
 
 defineProps({
   manager: {
