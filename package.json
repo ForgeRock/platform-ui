@@ -148,7 +148,8 @@
     "vue-i18n": "11.4.14",
     "ws": "8.21.1",
     "yaml@npm:1.10.0": "1.10.2",
-    "yaml@npm:^2": "2.8.3"
+    "yaml@npm:^2": "2.8.3",
+    "webpack": "5.113.0"
   },
   "workspaces": {
     "packages": [
