@@ -72,7 +72,6 @@ const defaultState = {
   enableMonitoringUI: false,
   enablePingRecognizeServices: false,
   devAppTemplatesEnabled: false,
-  secretMappingsEnabled: false,
   protectedResourcesEnabled: false,
 };
 
@@ -298,10 +297,6 @@ const mutations = {
 
     if (env.VUE_APP_ENABLE_ACCOUNTS?.toString() === 'true') {
       state.accountsEnabled = true;
-    }
-
-    if (env.VUE_APP_ENABLE_SECRET_MAPPINGS?.toString() === 'true') {
-      state.secretMappingsEnabled = true;
     }
 
     if (env.VUE_APP_ENABLE_PING_RECOGNIZE_SERVICES?.toString() === 'true') {
