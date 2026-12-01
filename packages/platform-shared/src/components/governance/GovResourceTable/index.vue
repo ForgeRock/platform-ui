@@ -298,6 +298,7 @@ of the MIT license. See the LICENSE file for details. -->
         @on-page-size-change="loadData({ paginationPageSize: $event, paginationPage: 1 })" />
     </BCard>
     <FrGovAssignResourceModal
+      :account-type-options-provider="accountTypeOptionsProvider"
       :entitlement-options="entitlementOptions"
       :initial-application-id="initialApplicationId"
       :initial-application-logo="initialApplicationLogo"
@@ -308,6 +309,7 @@ of the MIT license. See the LICENSE file for details. -->
       :require-request-justification="requireRequestJustification"
       :resource-type="pluralizedGrantType"
       :scope-permission="scopePermission"
+      :show-account-type="showAccountTypeField"
       :show-justification="showJustification"
       :user-id="userId"
       @assign-resources="$emit('assign-resources', $event)"
@@ -586,6 +588,14 @@ export default {
       type: Boolean,
       default: null,
     },
+    /**
+     * (applicationId) => Promise<{text, value}[]> supplying account type options for the
+     * assign modal's account type select; forwarded from the parent (admin-only wiring).
+     */
+    accountTypeOptionsProvider: {
+      type: Function,
+      default: null,
+    },
     userId: {
       type: String,
       default: '',
@@ -690,6 +700,12 @@ export default {
     },
     resourceIsRole() {
       return this.parentResourceName.endsWith('role');
+    },
+    // Optional chaining: this component renders in non-Vuex contexts (Storybook)
+    showAccountTypeField() {
+      return !!this.$store?.state?.SharedStore?.accountsEnabled
+        && this.resourceIsRole
+        && this.grantType === 'entitlement';
     },
     revokeModalId() {
       return `${this.modalId}-revoke`;

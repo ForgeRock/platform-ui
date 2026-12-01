@@ -313,6 +313,92 @@ describe('GovResourceTable', () => {
     ]]);
   });
 
+  describe('account type forwarding to assign modal', () => {
+    async function mountWithStore(overrideProps, sharedStoreState) {
+      jest.clearAllMocks();
+      setupTestPinia({ user: { userId: 'testId' } });
+      const domWrapper = new DOMWrapper(document.body);
+      const wrapper = mount(GovResourceTable, {
+        attachTo: createAppContainer(),
+        global: {
+          plugins: [i18n, Notifications],
+          mocks: {
+            $bvModal: {
+              show: jest.fn(),
+              hide: jest.fn(),
+            },
+            $store: { state: { SharedStore: sharedStoreState } },
+          },
+        },
+        props: {
+          allowSelect: true,
+          defaultSort: 'application.name',
+          fields: [
+            {
+              key: 'appName',
+              label: '',
+            },
+            {
+              key: 'actions',
+              label: '',
+            },
+          ],
+          ...overrideProps,
+        },
+      });
+      await flushPromises();
+      return { wrapper, domWrapper };
+    }
+
+    it('passes show-account-type and provider to the assign modal for role entitlements when accountsEnabled', async () => {
+      const accountTypeOptionsProvider = jest.fn();
+      const { wrapper } = await mountWithStore({
+        showViewDetails: true,
+        grantType: 'entitlement',
+        parentResourceName: 'alpha_role',
+        accountTypeOptionsProvider,
+      }, { accountsEnabled: true });
+
+      expect(wrapper.vm.showAccountTypeField).toBe(true);
+      const assignModal = wrapper.findComponent({ name: 'GovAssignResourceModal' });
+      expect(assignModal.props('showAccountType')).toBe(true);
+      expect(assignModal.props('accountTypeOptionsProvider')).toBe(accountTypeOptionsProvider);
+    });
+
+    it('keeps show-account-type false when accountsEnabled is false', async () => {
+      const { wrapper } = await mountWithStore({
+        showViewDetails: true,
+        grantType: 'entitlement',
+        parentResourceName: 'alpha_role',
+      }, { accountsEnabled: false });
+
+      const assignModal = wrapper.findComponent({ name: 'GovAssignResourceModal' });
+      expect(assignModal.props('showAccountType')).toBe(false);
+    });
+
+    it('keeps show-account-type false for non-role parent resources', async () => {
+      const { wrapper } = await mountWithStore({
+        showViewDetails: true,
+        grantType: 'entitlement',
+        parentResourceName: 'account',
+      }, { accountsEnabled: true });
+
+      const assignModal = wrapper.findComponent({ name: 'GovAssignResourceModal' });
+      expect(assignModal.props('showAccountType')).toBe(false);
+    });
+
+    it('keeps show-account-type false for non-entitlement grant types', async () => {
+      const { wrapper } = await mountWithStore({
+        showViewDetails: true,
+        grantType: 'account',
+        parentResourceName: 'alpha_role',
+      }, { accountsEnabled: true });
+
+      const assignModal = wrapper.findComponent({ name: 'GovAssignResourceModal' });
+      expect(assignModal.props('showAccountType')).toBe(false);
+    });
+  });
+
   it('should show floating bar when row is selected, and show revoke modal when revoke button is clicked', async () => {
     const { wrapper } = await mountComponent({ showViewDetails: true, grantType: 'entitlement' });
     const revoke = jest.spyOn(wrapper.vm, 'showRevokeModal');

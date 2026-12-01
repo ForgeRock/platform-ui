@@ -154,6 +154,30 @@ describe('GovResourceSelect Component', () => {
     expect(wrapper.emitted('input')[0][0]).toEqual('managed/alpha_role/roleId2');
   });
 
+  it('restores the selected option from initialData without a name re-search', async () => {
+    // Back-navigation remount path: initialData carries the prior selection, so the
+    // component must not re-query the id as a resource name (a search that finds
+    // nothing and blanks the displayed label), and the label must survive the
+    // selection being outside the fetched options page.
+    CommonsApi.getResource.mockClear();
+    CommonsApi.getResource.mockResolvedValue({ data: { result: [{ name: 'role 2', id: 'roleId2' }] } });
+
+    const wrapper = mountComponent({
+      initialData: { name: 'role 1', id: 'roleId1' },
+      resourcePath: '/openidm/managed/alpha_role',
+    });
+    await flushPromises();
+
+    const searchCalls = CommonsApi.getResource.mock.calls.filter(
+      ([, params]) => params?.queryString === 'roleId1',
+    );
+    expect(searchCalls).toHaveLength(0);
+
+    const singleLabel = wrapper.find('.multiselect__single');
+    expect(singleLabel.text()).toBe('role 1');
+    expect(wrapper.emitted('input')[0][0]).toEqual('managed/alpha_role/roleId1');
+  });
+
   it('retrieves options when the customQuery changes', async () => {
     const resourceSpy = jest.spyOn(CommonsApi, 'getResource');
     const wrapper = mountComponent({

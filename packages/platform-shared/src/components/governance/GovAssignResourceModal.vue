@@ -56,6 +56,7 @@ of the MIT license. See the LICENSE file for details. -->
       <template v-if="stepIndex === STEPS.ChooseApplication">
         <FrGovResourceSelect
           v-model="selectedApplication"
+          :initial-data="applicationInitialData"
           name="applicationSelect"
           resource-path="application"
           :option-function="applicationOptionFunction"
@@ -99,6 +100,15 @@ of the MIT license. See the LICENSE file for details. -->
           :value="selectedAccountId"
           @input="selectedAccountId = $event" />
         <FrField
+          v-if="accountTypeFieldActive"
+          v-model="accountType"
+          class="mb-3"
+          name="accountType"
+          type="select"
+          :description="$t('governance.resource.assignResourceModal.accountTypeDescription')"
+          :label="$t('common.accountType')"
+          :options="accountTypeOptions" />
+        <FrField
           v-model="selectedEntitlements"
           :internal-search="false"
           :label="$t('governance.resource.assignResourceModal.resourceToGrant', { resource: capitalizedResourceType })"
@@ -141,7 +151,7 @@ of the MIT license. See the LICENSE file for details. -->
         <FrButtonWithSpinner
           v-else
           :button-text="$t('governance.resource.assignResourceModal.grantResource', { resource: capitalizedResourceType })"
-          :disabled="!valid || (accountGrants.length > 1 && !selectedAccountId)"
+          :disabled="!valid || (accountGrants.length > 1 && !selectedAccountId) || accountTypeOptionsLoading"
           :show-spinner="isSaving"
           :spinner-text="$t('common.saving')"
           @click="submitAssignment" />
@@ -238,16 +248,43 @@ const props = defineProps({
     type: String,
     default: 'createEntitlement',
   },
+  /**
+   * Master visibility gate for the account type select (role + Accounts feature context).
+   * The field additionally requires an options provider and entitlements resource type.
+   */
+  showAccountType: {
+    type: Boolean,
+    default: false,
+  },
+  /**
+   * (applicationId) => Promise<{text, value}[]>. Must resolve (never reject);
+   * an empty array means the app has no account types, hiding the field and granting
+   * without _accountType (preserves legacy-edge behavior for non-provisioned apps).
+   */
+  accountTypeOptionsProvider: {
+    type: Function,
+    default: null,
+  },
 });
 
 const emit = defineEmits(['assign-resources', 'get-entitlements']);
+
+const DEFAULT_ACCOUNT_TYPE = 'default';
 
 // Data
 // Cache of every entitlement option seen this session (searches replace the
 // option list) — keeps the assignmentId resolvable at submit time.
 const entitlementOptionsCache = ref({});
+// Tokens sequence the modal-owned loaders: the provider is cached per app in the
+// admin wiring, so a slow uncached response can resolve after a later fast one.
+// Only the latest-issued request may write state or clear its loading flag.
+let accountGrantsRequestToken = 0;
+let accountTypeOptionsRequestToken = 0;
 const accountGrants = ref([]);
 const accountGrantsLoading = ref(false);
+const accountType = ref(DEFAULT_ACCOUNT_TYPE);
+const accountTypeOptions = ref([]);
+const accountTypeOptionsLoading = ref(false);
 const appLogoSource = ref('');
 let debouncedSearch;
 const selectedAccountId = ref(null);
@@ -262,6 +299,21 @@ const STEPS = Object.freeze({
 });
 
 const capitalizedResourceType = computed(() => capitalize(props.resourceType));
+// Seeds the remounted step-0 picker (Previous from step 1) with the current selection,
+// so it restores by id instead of re-searching the id as an application name. Shape
+// mirrors the commons/search application resource that applicationOptionFunction expects.
+const applicationInitialData = computed(() => (
+  selectedApplication.value
+    ? { id: selectedApplication.value.split('/').pop(), application: { name: selectedApplicationName.value } }
+    : {}
+));
+const showAccountTypeField = computed(() => props.showAccountType
+  && props.resourceType === 'entitlements'
+  && typeof props.accountTypeOptionsProvider === 'function');
+// Empty options after loading means the app has no account types: hide the field
+// and grant without an accountType (provider contract).
+const accountTypeFieldActive = computed(() => (
+  showAccountTypeField.value && !accountTypeOptionsLoading.value && accountTypeOptions.value.length > 0));
 const modalTitle = computed(() => {
   if (stepIndex.value === STEPS.ChooseApplication) {
     return i18n.global.t('governance.resource.assignResourceModal.title', { resourceType: i18n.global.t('common.entitlements') });
@@ -277,7 +329,9 @@ const stepDescription = computed(() => {
 
 function buildApplicationQueryParamFunction(query) {
   let baseFilter = 'application.objectTypes.accountAttribute co ""';
-  if (props.resourceType === 'roles') {
+  // Role contexts (role details' entitlements tab, or granting a role to a user) exclude
+  // disconnected applications — matches GovResourceTable's resourceIsRole check
+  if (props.resourceType === 'roles' || props.parentResourceName?.endsWith?.('role')) {
     baseFilter += ' and !(application.isDisconnected eq "true")';
   }
   return {
@@ -314,6 +368,8 @@ async function fetchAccountGrants() {
   if (!props.userId) return;
   const applicationPath = selectedApplication.value.split('/');
   const applicationId = applicationPath[applicationPath.length - 1];
+  accountGrantsRequestToken += 1;
+  const requestToken = accountGrantsRequestToken;
   accountGrantsLoading.value = true;
   accountGrants.value = [];
   selectedAccountId.value = null;
@@ -325,6 +381,8 @@ async function fetchAccountGrants() {
       _fields: 'keys,descriptor',
       _queryFilter: `application.id eq '${applicationId}'`,
     });
+    // A newer request (app re-select, step change, modal reopen) supersedes this one
+    if (requestToken !== accountGrantsRequestToken) return;
     accountGrants.value = (data?.result || []).flatMap((grant) => {
       const displayName = grant.descriptor?.idx?.['/account']?.displayName;
       const accountId = grant.keys?.accountId;
@@ -334,7 +392,39 @@ async function fetchAccountGrants() {
       selectedAccountId.value = accountGrants.value[0].value;
     }
   } finally {
-    accountGrantsLoading.value = false;
+    if (requestToken === accountGrantsRequestToken) {
+      accountGrantsLoading.value = false;
+    }
+  }
+}
+
+/**
+ * Loads account type options for the selected application from the provider.
+ * Resets the selection to the default type; an empty/failed result hides the field.
+ * Sequenced by token: the provider is cached per app upstream, so an uncached app's
+ * slow response can otherwise land after a later cached one and show wrong options.
+ */
+async function loadAccountTypeOptions() {
+  if (!showAccountTypeField.value || !selectedApplication.value) return;
+  const applicationId = selectedApplication.value.split('/').pop();
+  accountTypeOptionsRequestToken += 1;
+  const requestToken = accountTypeOptionsRequestToken;
+  accountType.value = DEFAULT_ACCOUNT_TYPE;
+  accountTypeOptions.value = [];
+  accountTypeOptionsLoading.value = true;
+  try {
+    const options = await props.accountTypeOptionsProvider(applicationId) || [];
+    if (requestToken !== accountTypeOptionsRequestToken) return;
+    accountTypeOptions.value = options;
+  } catch {
+    // Provider contract is resolve-never-reject, but guard anyway: no options = hidden field
+    if (requestToken === accountTypeOptionsRequestToken) {
+      accountTypeOptions.value = [];
+    }
+  } finally {
+    if (requestToken === accountTypeOptionsRequestToken) {
+      accountTypeOptionsLoading.value = false;
+    }
   }
 }
 
@@ -349,12 +439,21 @@ function cacheEntitlementOptions(options) {
 }
 
 function initializeData() {
+  // Invalidate any in-flight requests from the previous modal session first — the
+  // reopen path may not issue new requests (no initialApplicationId), so a stale
+  // response would otherwise find its token still current and write state
+  accountGrantsRequestToken += 1;
+  accountTypeOptionsRequestToken += 1;
+  accountGrantsLoading.value = false;
   entitlementOptionsCache.value = {};
   cacheEntitlementOptions(props.entitlementOptions);
   selectedEntitlements.value = [];
   accountGrants.value = [];
   selectedAccountId.value = null;
   justificationText.value = '';
+  accountType.value = DEFAULT_ACCOUNT_TYPE;
+  accountTypeOptions.value = [];
+  accountTypeOptionsLoading.value = false;
   if (props.initialApplicationId) {
     selectedApplication.value = `managed/application/${props.initialApplicationId}`;
     selectedApplicationName.value = props.initialApplicationName;
@@ -362,6 +461,7 @@ function initializeData() {
     stepIndex.value = STEPS.ChooseEntitlement;
     getEntitlements('');
     fetchAccountGrants();
+    loadAccountTypeOptions();
   } else {
     selectedApplication.value = '';
     selectedApplicationName.value = '';
@@ -371,6 +471,9 @@ function initializeData() {
 }
 
 function setValuesFromApplicationSelect(option) {
+  // The remounted picker's restore emits an empty option when the selected app isn't
+  // in the fetched page — keep the modal's name/logo rather than blanking them.
+  if (!option.name) return;
   selectedApplicationName.value = option.name;
   appLogoSource.value = getApplicationLogo(option);
 }
@@ -382,7 +485,12 @@ function submitAssignment() {
     entitlementId: id,
     assignmentId: entitlementOptionsCache.value[id]?.assignmentId,
   }));
-  emit('assign-resources', { entitlements, accountId: selectedAccountId.value, justification: justificationText.value });
+  emit('assign-resources', {
+    entitlements,
+    accountId: selectedAccountId.value,
+    justification: justificationText.value,
+    ...(accountTypeFieldActive.value && { accountType: accountType.value }),
+  });
 }
 
 function changeStep(changeValue) {
@@ -391,9 +499,13 @@ function changeStep(changeValue) {
     selectedEntitlements.value = [];
     accountGrants.value = [];
     selectedAccountId.value = null;
+    accountType.value = DEFAULT_ACCOUNT_TYPE;
+    accountTypeOptions.value = [];
+    accountTypeOptionsLoading.value = false;
   } else {
     getEntitlements('');
     fetchAccountGrants();
+    loadAccountTypeOptions();
   }
 }
 

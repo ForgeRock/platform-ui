@@ -67,11 +67,25 @@ describe('getGovernanceGrants', () => {
   });
 
   it('assigns resources as relationships to IDM-resource', async () => {
-    jest.spyOn(ManagedResourceApi, 'patchManagedResource').mockReturnValue({ data: { errors: [] } });
+    const patchSpy = jest.spyOn(ManagedResourceApi, 'patchManagedResource').mockReturnValue({ data: { errors: [] } });
 
     const response = await assignResourcesToIDM('parentResourceName', 'parentResourceId', ['resourceIds'], 'managedResourceRev');
 
     expect(response.status).toEqual('success');
+    expect(patchSpy).toHaveBeenCalledWith('parentResourceName', 'parentResourceId', [
+      { operation: 'add', field: '/assignments/-', value: { _ref: 'resourceIds' } },
+    ], { headers: { 'if-match': 'managedResourceRev' } });
+  });
+
+  it('sets _refProperties on each relationship edge when refProperties is passed', async () => {
+    const patchSpy = jest.spyOn(ManagedResourceApi, 'patchManagedResource').mockReturnValue({ data: { errors: [] } });
+
+    await assignResourcesToIDM('parentResourceName', 'parentResourceId', ['resourceId1', 'resourceId2'], 'managedResourceRev', { _accountType: 'default' });
+
+    expect(patchSpy).toHaveBeenCalledWith('parentResourceName', 'parentResourceId', [
+      { operation: 'add', field: '/assignments/-', value: { _ref: 'resourceId1', _refProperties: { _accountType: 'default' } } },
+      { operation: 'add', field: '/assignments/-', value: { _ref: 'resourceId2', _refProperties: { _accountType: 'default' } } },
+    ], { headers: { 'if-match': 'managedResourceRev' } });
   });
 
   it('Displays error if patchManagedResource fails', async () => {

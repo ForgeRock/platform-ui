@@ -25,15 +25,16 @@ import i18n from '@/i18n';
  * @param {String} parentResourceId id of parent IDM resource
  * @param {Array} resourceIds list of resources to create relationship to IDM resource
  * @param {String} managedResourceRev revision id of IDM resource
+ * @param {Object|null} refProperties optional _refProperties (e.g. { _accountType }) set on each created relationship edge
  * @returns {String} saving status
  */
-export async function assignResourcesToIDM(parentResourceName, parentResourceId, resourceIds, managedResourceRev) {
+export async function assignResourcesToIDM(parentResourceName, parentResourceId, resourceIds, managedResourceRev, refProperties = null) {
   const saveData = [];
   resourceIds.forEach((resourceId) => {
     saveData.push({
       operation: 'add',
       field: '/assignments/-',
-      value: { _ref: resourceId },
+      value: { _ref: resourceId, ...(refProperties && { _refProperties: refProperties }) },
     });
   });
 
@@ -228,7 +229,6 @@ export async function getManagedResourceWithIGADetails(resourceName, resourceId,
       }),
       totalCount: managedAssignmentData.totalPagedResults,
       pagedResultsCookie: managedAssignmentData.pagedResultsCookie,
-      assignments: managedAssignmentData.result,
     };
   } catch (error) {
     showErrorMessage(error, i18n.global.t('governance.access.errorGettingData', { grantType: i18n.global.t('common.entitlements') }));

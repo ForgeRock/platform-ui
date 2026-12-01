@@ -3835,6 +3835,7 @@
     },
     "resource": {
       "assignResourceModal": {
+        "accountTypeDescription": "Type of account to assign these entitlements.",
         "appLogoAltText": "Application Logo - {appName}",
         "grantResource": "Grant {resource}",
         "resourceToGrant": "{resource} to Grant",
