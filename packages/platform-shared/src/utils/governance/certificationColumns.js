@@ -218,7 +218,7 @@ const OOTBColumns = {
   riskScore: {
     key: 'riskScore',
     label: i18n.global.t('governance.riskScore.riskScoreColumn'),
-    sortable: false,
+    sortable: true,
     category: 'review',
     class: 'w-140px fr-access-cell',
     show: true,

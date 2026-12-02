@@ -80,13 +80,56 @@ describe('EntitlementRiskScoreModal', () => {
       expect(wrapper.text()).toContain('Role Risk Score');
     });
 
-    it('renders every scored factor with its weight and points', () => {
+    it('renders the bare score without the /100 suffix', () => {
+      wrapper = setup();
+      const scoreEl = wrapper.find('.risk-score-modal__score');
+      expect(scoreEl.text()).toContain('34');
+      expect(scoreEl.text()).not.toContain('/100');
+    });
+
+    it('renders scored factors with their points but no weight sentence', () => {
       wrapper = setup();
       expect(wrapper.text()).toContain('Role Governance');
-      expect(wrapper.text()).toContain('counts for 18%');
+      expect(wrapper.text()).not.toContain('counts for');
       expect(wrapper.text()).toContain('+33');
       expect(wrapper.text()).toContain('Number of Holders');
       expect(wrapper.text()).toContain('<1');
+    });
+
+    it('collapses to three factors with a show-more toggle when more are scored', async () => {
+      wrapper = setup();
+      const factorCards = wrapper.findAll('.risk-score-modal__factor');
+      expect(factorCards).toHaveLength(3);
+      // The 4th ranked factor is hidden behind the toggle
+      expect(wrapper.text()).not.toContain('Narrow Distribution');
+      expect(wrapper.text()).toContain('Show 1 more factors');
+
+      const toggle = wrapper.findAll('button')
+        .find((b) => b.text().includes('Show 1 more factors'));
+      await toggle.trigger('click');
+      await wrapper.vm.$nextTick();
+
+      expect(wrapper.findAll('.risk-score-modal__factor')).toHaveLength(4);
+      expect(wrapper.text()).toContain('Narrow Distribution');
+      expect(wrapper.text()).toContain('Show less');
+    });
+
+    it('shows no toggle when three or fewer factors are scored', () => {
+      wrapper = setup({
+        parsedScore: parseRiskScore({
+          score: 34,
+          factorDetail: JSON.stringify({
+            roleGovernance: {
+              score: 100, weight: 18, rawValue: 1, label: 'Role Governance',
+            },
+            holderCount: {
+              score: 2, weight: 12, rawValue: 13, label: 'Number of Holders',
+            },
+          }),
+        }),
+      });
+      expect(wrapper.findAll('.risk-score-modal__factor')).toHaveLength(2);
+      expect(wrapper.text()).not.toContain('more factors');
     });
 
     it('renders factor descriptions from the raw value', () => {

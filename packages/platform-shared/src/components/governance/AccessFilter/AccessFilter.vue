@@ -298,6 +298,22 @@ function getSpecificFilter(filter, value) {
     // eslint-disable-next-line no-param-reassign
     value = value._id;
   }
+  // Range filters (e.g. the risk score slider) carry a [min, max] array and
+  // become an AND of GTE/LTE — operators the backend already accepts. A
+  // full-span range means "no filter" and yields no clause.
+  if (inputFilters[filter] && inputFilters[filter].operator === 'RANGE') {
+    const specificFilter = inputFilters[filter];
+    if (Array.isArray(value) && value.length === 2 && (value[0] > 0 || value[1] < 100)) {
+      return {
+        operator: 'AND',
+        operand: [
+          getBasicFilter('GTE', specificFilter.path, value[0]),
+          getBasicFilter('LTE', specificFilter.path, value[1]),
+        ],
+      };
+    }
+    return null;
+  }
   if (inputFilters[filter] && inputFilters[filter].operator === 'IN' && value.length > 0) {
     const specificFilter = inputFilters[filter];
     return getBasicFilter(specificFilter.operator, specificFilter.path, value);
@@ -392,7 +408,13 @@ function updateAccessFilter() {
  * @param {String} value the value that is being searched for the given filter
  */
 function searchFilter(field, value) {
-  if (startsWith(value, 'managed')) {
+  if (Array.isArray(value)) {
+    // Range values (risk score slider) are passed through as-is
+    filterData.value[field].value = value;
+    updateAccessFilter();
+    return;
+  }
+  if (startsWith(String(value ?? ''), 'managed')) {
     // eslint-disable-next-line prefer-destructuring, no-param-reassign
     value = value.split('/')[2];
   }

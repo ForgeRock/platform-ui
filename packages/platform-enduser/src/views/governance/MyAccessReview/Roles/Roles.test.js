@@ -41,6 +41,9 @@ describe('Roles', () => {
       global: {
         plugins: [i18n],
         mocks: {
+          $store: {
+            state: { govRiskScoring: false },
+          },
         },
       },
     });

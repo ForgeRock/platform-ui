@@ -7,6 +7,7 @@
 
 import { createStore } from 'vuex';
 import Shared from '@forgerock/platform-shared/src/store/modules/Shared';
+import { RISK_SCORE_ROLES } from '@forgerock/platform-shared/src/utils/governance/riskScore';
 
 export default createStore({
   state: {
@@ -46,6 +47,7 @@ export default createStore({
     govAccessRequests: false,
     govCertAdmin: false,
     govCertAdminGroup: false,
+    govRiskScoring: false,
 
     // governance autoid settings
     govAutoIdSettings: {},
@@ -171,6 +173,14 @@ export default createStore({
     setGovCertAdmin(state, { groups, owner }) {
       state.govCertAdminGroup = Array.isArray(groups) && groups.includes('certification-admin');
       state.govCertAdmin = (state.govCertAdminGroup) || (owner && owner.certification === true);
+    },
+
+    setGovRiskScoring(state, { groups }) {
+      // The global config must enable the feature, and the user needs one of
+      // the risk score roles (admin-console users bypass roles via the
+      // config-only gate there)
+      const hasRole = Array.isArray(groups) && groups.some((group) => group === RISK_SCORE_ROLES.RISK_SCORE_VIEW || group === RISK_SCORE_ROLES.RISK_SCORE_ADMIN);
+      state.govRiskScoring = state.SharedStore.riskScoresEnabled && hasRole;
     },
   },
   modules: {

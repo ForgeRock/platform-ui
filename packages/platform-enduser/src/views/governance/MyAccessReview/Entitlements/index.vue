@@ -15,6 +15,7 @@ of the MIT license. See the LICENSE file for details. -->
         :fields="fields"
         grant-type="entitlement"
         :items="resourceItems"
+        :show-risk-score="$store.state.govRiskScoring"
         :total-count="resourceTotalCount"
         :user-id="userId"
         @load-data="queryResource"
@@ -64,6 +65,14 @@ export default {
           key: 'grantEndDate',
           label: this.$t('governance.accessRequest.newRequest.accessEndDate'),
         },
+        // Risk score column renders only when the viewer has
+        // risk score roles; the badge cell reads item.riskScore
+        ...((this.$store.state.govRiskScoring) ? [{
+          key: 'riskScore',
+          label: this.$t('governance.riskScore.riskScoreColumn'),
+          sortable: true,
+          class: 'w-140px fr-no-resize',
+        }] : []),
         {
           key: 'actions',
           label: this.$t('common.actions'),

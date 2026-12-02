@@ -21,7 +21,8 @@ of the MIT license. See the LICENSE file for details. -->
         :md="props.item?.rawData?.user ? '6' : '12'">
         <FrRequestedItemCard
           :request="{ ...props.item.rawData, application: accountApplication || props.item.rawData.application }"
-          :request-type="requestType" />
+          :request-type="requestType"
+          :show-risk-score="!!store.state.SharedStore.riskScoresEnabled" />
       </BCol>
       <BCol
         v-if="props.item?.rawData?.user"
@@ -49,8 +50,8 @@ of the MIT license. See the LICENSE file for details. -->
       <FrRequestedItemCard
         :request="props.item?.rawData || {}"
         :glossary-schema="glossarySchema"
-        :is-admin="props.type === 'adminRequest'"
-        :request-type="requestType" />
+        :request-type="requestType"
+        :show-risk-score="!!store.state.SharedStore.riskScoresEnabled" />
     </BCol>
     <BCol
       v-if="props.item?.rawData?.user"
@@ -147,6 +148,7 @@ import FrUserInfoCard from '@forgerock/platform-shared/src/components/governance
 import FrRequestFormManager from '@forgerock/platform-shared/src/components/governance/RequestDetails/RequestFormManager';
 import FrRequestRoleDetails from '@forgerock/platform-shared/src/components/governance/RequestDetails/RequestRoleDetails';
 import FrRequestAccountDetails from '@forgerock/platform-shared/src/components/governance/RequestDetails/RequestAccountDetails';
+import store from '@/store';
 import i18n from '@/i18n';
 
 const router = useRouter();

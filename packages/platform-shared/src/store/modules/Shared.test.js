@@ -151,6 +151,28 @@ describe('setBaseURLs gatewayConfigBaseURL', () => {
   });
 });
 
+describe('setRiskScoresEnabled', () => {
+  it('sets riskScoresEnabled only when the config payload carries enableRiskScores true', () => {
+    const state = { riskScoresEnabled: false };
+    shared.mutations.setRiskScoresEnabled(state, { enableRiskScores: true });
+    expect(state.riskScoresEnabled).toBe(true);
+  });
+
+  it('keeps riskScoresEnabled false for a false payload, a missing key, or a failed call', () => {
+    const falseState = { riskScoresEnabled: false };
+    shared.mutations.setRiskScoresEnabled(falseState, { enableRiskScores: false });
+    expect(falseState.riskScoresEnabled).toBe(false);
+
+    const missingKeyState = { riskScoresEnabled: false };
+    shared.mutations.setRiskScoresEnabled(missingKeyState, {});
+    expect(missingKeyState.riskScoresEnabled).toBe(false);
+
+    const nullState = { riskScoresEnabled: false };
+    shared.mutations.setRiskScoresEnabled(nullState, null);
+    expect(nullState.riskScoresEnabled).toBe(false);
+  });
+});
+
 describe('should handle relative paths for FRaaS urls', () => {
   let windowSpy;
 

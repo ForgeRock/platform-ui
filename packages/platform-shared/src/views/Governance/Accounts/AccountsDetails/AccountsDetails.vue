@@ -55,7 +55,7 @@ of the MIT license. See the LICENSE file for details. -->
             parent-resource-name="account"
             :require-request-justification="requireRequestJustification"
             :saving-status="savingGovernanceResourcesStatus"
-            :show-risk-score="!props.isEndUser"
+            :show-risk-score="!props.isEndUser && !!store.state.SharedStore.riskScoresEnabled"
             show-view-details
             :total-count="entitlementTotalCount"
             :user-id="account?.user?.id"
@@ -196,8 +196,9 @@ const entitlementTableFields = [
     label: i18n.global.t('common.accountAttribute'),
     class: 'w-25',
   },
-  // Risk score column is admin-only: the badge cell renders nothing for end users
-  ...(!props.isEndUser ? [{
+  // Same gate as the badge cell (show-risk-score prop below) so the header
+  // can't outlive the column when the config flag is off
+  ...(!props.isEndUser && !!store.state.SharedStore.riskScoresEnabled ? [{
     key: 'riskScore',
     label: i18n.global.t('governance.riskScore.riskScoreColumn'),
     sortable: false,

@@ -5,6 +5,7 @@ of the MIT license. See the LICENSE file for details. -->
 <template>
   <FrAccessRequestTable
     is-admin
+    :show-risk-score="riskScoresEnabled"
     :access-requests="accessRequests"
     :is-loading="isLoading"
     :title="title"
@@ -18,11 +19,12 @@ of the MIT license. See the LICENSE file for details. -->
 </template>
 
 <script setup>
+import { ref, computed } from 'vue';
+import { useStore } from 'vuex';
 import { getRequests } from '@forgerock/platform-shared/src/api/governance/AccessRequestApi';
 import FrAccessRequestTable from '@forgerock/platform-shared/src/components/governance/AccessRequestTable';
 import { getRequestFilter, getRequestTypeDisplayNames } from '@forgerock/platform-shared/src/utils/governance/AccessRequestUtils';
 import { showErrorMessage } from '@forgerock/platform-shared/src/utils/notification';
-import { ref } from 'vue';
 import i18n from '@/i18n';
 
 defineProps({
@@ -35,6 +37,8 @@ defineProps({
 const accessRequests = ref([]);
 const totalAccessRequests = ref(0);
 const isLoading = ref(false);
+const store = useStore();
+const riskScoresEnabled = computed(() => store.state.SharedStore.riskScoresEnabled);
 
 /**
  * Get current users access requests based on query params and target filter

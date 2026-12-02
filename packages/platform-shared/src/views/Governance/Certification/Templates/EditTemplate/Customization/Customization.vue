@@ -40,6 +40,7 @@ of the MIT license. See the LICENSE file for details. -->
  */
 import { computed, ref, watch } from 'vue';
 import { cloneDeep, isEmpty } from 'lodash';
+import store from '@/store';
 import { baseColumnConfig } from './baseColumnConfig';
 import CertColumnConfiguration from './CertColumnConfiguration';
 import i18n from '@/i18n';
@@ -128,6 +129,11 @@ const grantTypes = computed(() => {
  * Set the initial column configuration based on the template configuration
  */
 function init() {
+  // riskScore is only offered when the tenant config enables risk scoring —
+  // stripped from the defaults and from saved template configs so a config
+  // saved while enabled cannot keep surfacing the column
+  const riskScoreAllowed = !!store.state.SharedStore.riskScoresEnabled;
+  const stripRiskScore = (columns) => (riskScoreAllowed ? columns : columns.filter((col) => col !== 'review.riskScore'));
   const columnConfig = cloneDeep(baseColumnConfig);
 
   if (!props.autoIdEnabled) {
@@ -147,6 +153,9 @@ function init() {
     if (templateConfig.resource?.length) columnConfig.resource = [...templateConfig.resource];
     if (templateConfig.nonHumanIdentity?.length) columnConfig.nonHumanIdentity = [...templateConfig.nonHumanIdentity];
   }
+  Object.keys(columnConfig).forEach((key) => {
+    columnConfig[key] = stripRiskScore(columnConfig[key]);
+  });
   updatedColumnConfig.value = columnConfig;
 
   const savedSortable = props.value?.sortableColumnConfig || {};

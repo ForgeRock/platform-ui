@@ -742,6 +742,7 @@ export default {
         appName: 'application.name',
         entitlementName: 'descriptor.idx./entitlement.displayName',
         entitlementNameAppName: 'descriptor.idx./entitlement.displayName',
+        riskScore: 'riskScore.score',
         roleName: 'role.name',
         status: '',
       };

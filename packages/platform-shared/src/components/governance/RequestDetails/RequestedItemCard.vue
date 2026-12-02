@@ -28,7 +28,7 @@ of the MIT license. See the LICENSE file for details. -->
           {{ roleName || blankValueIndicator }}
         </BButton>
         <FrRiskScoreBadge
-          v-if="isAdmin && request.riskScore"
+          v-if="showRiskScore && request.riskScore"
           class="ml-2"
           :risk-score="request.riskScore"
           entity="role"
@@ -85,7 +85,7 @@ of the MIT license. See the LICENSE file for details. -->
           {{ entitlementName || blankValueIndicator }}
         </BButton>
         <FrRiskScoreBadge
-          v-if="isAdmin && request.riskScore"
+          v-if="showRiskScore && request.riskScore"
           class="ml-2"
           :risk-score="request.riskScore"
           entity="entitlement"
@@ -215,15 +215,14 @@ const props = defineProps({
     type: String,
     default: '',
   },
-  // Risk score is admin-only for now — the badge renders nothing for end users
-  isAdmin: {
+  // Renders a risk score badge beside the requested item when the record carries a riskScore block
+  showRiskScore: {
     type: Boolean,
     default: false,
   },
 });
 
 const { bvModal } = useBvModal();
-const showRiskModal = ref(false);
 
 const isRoleRequestType = computed(() => ['roleGrant', 'roleRemove'].includes(props.requestType));
 const isEntitlementRequestType = computed(() => ['entitlementGrant', 'entitlementRemove'].includes(props.requestType));
@@ -267,6 +266,7 @@ const applicationLogo = computed(() => getApplicationLogo(resolvedApplication.va
 // so the stamped fields are adapted into a grant — no agent API call, since the
 // request viewer may lack agent read permissions
 const agentConfig = ref(null);
+const showRiskModal = ref(false);
 const agentView = computed(() => buildAgentView(props.request, agentConfig.value));
 const agentRecord = computed(() => props.request?.account || null);
 const agentGrant = computed(() => (agentRecord.value ? {

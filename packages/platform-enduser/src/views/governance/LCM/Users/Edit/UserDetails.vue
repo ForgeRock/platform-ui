@@ -35,6 +35,12 @@ of the MIT license. See the LICENSE file for details. -->
           <span class="text-muted">
             {{ user.userName }}
           </span>
+          <FrRiskScoreBadge
+            v-if="store.state.govRiskScoring && user.riskScore"
+            class="ml-2 align-middle"
+            :risk-score="user.riskScore"
+            entity="user"
+            @open-modal="showRiskModal = true" />
         </BMediaBody>
       </BMedia>
       <BButton
@@ -72,6 +78,7 @@ of the MIT license. See the LICENSE file for details. -->
                 :grant-type="tab.grantType"
                 :fields="tab.fields"
                 :items="resourceItems"
+                :show-risk-score="store.state.govRiskScoring"
                 :total-count="resourceTotalCount"
                 :modal-id="`${tab.displayName}-modal`"
                 :user-id="userId"
@@ -82,6 +89,13 @@ of the MIT license. See the LICENSE file for details. -->
           </template>
         </BTabs>
       </BCard>
+      <EntitlementRiskScoreModal
+        v-if="showRiskModal && user.riskScore"
+        :parsed-score="parseRiskScore(user.riskScore)"
+        :display-name="$t('common.userFullName', { givenName: user.givenName, sn: user.sn })"
+        :entity-descriptor="user.userName || ''"
+        entity="user"
+        @close="showRiskModal = false" />
     </template>
   </BContainer>
 </template>
@@ -102,9 +116,13 @@ import {
 } from 'bootstrap-vue';
 import { useRoute, useRouter } from 'vue-router';
 import { getManagedResource } from '@forgerock/platform-shared/src/api/ManagedResourceApi';
+import { getUserById } from '@forgerock/platform-shared/src/api/governance/CommonsApi';
 import { showErrorMessage } from '@forgerock/platform-shared/src/utils/notification';
 import { getGovernanceGrants, revokeResourcesFromIGA } from '@forgerock/platform-shared/src/utils/governance/resource';
 import { getPermissionsForUser } from '@forgerock/platform-shared/src/api/governance/PermissionsApi';
+import { parseRiskScore } from '@forgerock/platform-shared/src/utils/governance/riskScore';
+import FrRiskScoreBadge from '@forgerock/platform-shared/src/components/governance/RiskScore/RiskScoreBadge';
+import EntitlementRiskScoreModal from '@forgerock/platform-shared/src/components/governance/RiskScore/EntitlementRiskScoreModal';
 import useBvModal from '@forgerock/platform-shared/src/composables/bvModal';
 import useBreadcrumb from '@forgerock/platform-shared/src/composables/breadcrumb';
 import FrSpinner from '@forgerock/platform-shared/src/components/Spinner';
@@ -125,6 +143,15 @@ const resourceItems = ref([]);
 const resourceTotalCount = ref(0);
 const modifyPermissions = ref(false);
 const viewUserAccess = ref(false);
+const showRiskModal = ref(false);
+// Risk score column renders only when the viewer has
+// risk score roles; the badge cell reads item.riskScore
+const riskScoreField = {
+  key: 'riskScore',
+  label: i18n.global.t('governance.riskScore.riskScoreColumn'),
+  sortable: true,
+  class: 'w-140px fr-no-resize',
+};
 const grantTabItems = [
   {
     displayName: i18n.global.t('common.accounts'),
@@ -147,6 +174,7 @@ const grantTabItems = [
         key: 'grantEndDate',
         label: i18n.global.t('governance.accessRequest.newRequest.accessEndDate'),
       },
+      ...((store.state.govRiskScoring) ? [riskScoreField] : []),
       {
         key: 'actions',
         label: i18n.global.t('common.actions'),
@@ -181,6 +209,7 @@ const grantTabItems = [
         key: 'grantEndDate',
         label: i18n.global.t('governance.accessRequest.newRequest.accessEndDate'),
       },
+      ...((store.state.govRiskScoring) ? [riskScoreField] : []),
       {
         key: 'actions',
         label: i18n.global.t('common.actions'),
@@ -210,6 +239,7 @@ const grantTabItems = [
         key: 'grantEndDate',
         label: i18n.global.t('governance.accessRequest.newRequest.accessEndDate'),
       },
+      ...((store.state.govRiskScoring) ? [riskScoreField] : []),
       {
         key: 'actions',
         label: i18n.global.t('common.actions'),
@@ -240,8 +270,14 @@ async function loadUser() {
     const { data: permissionsData } = await getPermissionsForUser(userId.value);
     modifyPermissions.value = permissionsData.result?.[0]?.permissions?.modifyUser;
     viewUserAccess.value = permissionsData.result?.[0]?.permissions?.viewUserAccess;
-    const { data } = await getManagedResource('alpha_user', userId.value, { fields: '*,manager/*' });
-    user.value = data;
+    if (store.state.govRiskScoring) {
+      // The IGA user endpoint enriches the record with the riskScore block
+      const { data } = await getUserById(userId.value);
+      user.value = data.result?.[0] || data;
+    } else {
+      const { data } = await getManagedResource('alpha_user', userId.value, { fields: '*,manager/*' });
+      user.value = data;
+    }
   } catch (error) {
     showErrorMessage(error, i18n.global.t('governance.user.errorGettingSchema'));
   }

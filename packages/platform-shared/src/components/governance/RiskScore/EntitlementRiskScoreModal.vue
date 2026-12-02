@@ -61,7 +61,6 @@ of the MIT license. See the LICENSE file for details. -->
       <div class="risk-score-modal__summary">
         <div class="risk-score-modal__score">
           {{ score }}
-          <small>/{{ scoreScaleMax }}</small>
         </div>
         <div class="flex-grow-1 ml-4">
           <div class="risk-score-modal__gauge">
@@ -94,9 +93,10 @@ of the MIT license. See the LICENSE file for details. -->
         {{ $t('governance.riskScore.whatsDriving') }}
       </h3>
 
-      <!-- Ranked factor cards: label, description, points, bar -->
+      <!-- Ranked factor cards: label, description, points, bar.
+           More than VISIBLE_FACTOR_COUNT factors collapse behind a show/hide toggle. -->
       <div
-        v-for="factor in rankedFactors"
+        v-for="factor in visibleFactors"
         :key="factor.key"
         class="risk-score-modal__factor">
         <div class="d-flex justify-content-between align-items-start">
@@ -104,9 +104,6 @@ of the MIT license. See the LICENSE file for details. -->
             <span class="risk-score-modal__factor-label">
               {{ factor.label || $t(`governance.riskScore.factors.${props.entity}.${factor.key}`) }}
             </span>
-            <small class="text-muted ml-1">
-              {{ $t('governance.riskScore.countsFor', { weight: factor.weight }) }}
-            </small>
           </div>
           <span class="risk-score-modal__factor-points">
             +{{ formatPoints(factor.points) }}
@@ -120,10 +117,20 @@ of the MIT license. See the LICENSE file for details. -->
             :value="factor.score"
             :class="`risk-score-bg--${factorVariant(factor)}`" />
         </BProgress>
-        <small class="text-muted">
-          {{ factor.score }}/100
-        </small>
       </div>
+      <BButton
+        v-if="rankedFactors.length > visibleFactorCount"
+        variant="link"
+        class="p-0 risk-score-modal__factors-toggle"
+        :aria-expanded="allFactorsVisible.toString()"
+        @click="allFactorsVisible = !allFactorsVisible">
+        {{ allFactorsVisible
+          ? $t('common.showLess')
+          : $t('governance.riskScore.showMoreFactors', { count: rankedFactors.length - visibleFactorCount }) }}
+        <FrIcon
+          :name="allFactorsVisible ? 'expand_less' : 'expand_more'"
+          icon-class="ml-1" />
+      </BButton>
 
       <!-- Confidence section from coverage -->
       <div
@@ -245,7 +252,7 @@ const props = defineProps({
     type: String,
     default: '',
   },
-  /** Scored entity type: entitlement (default), account, or role —
+  /** Scored entity type: entitlement (default), account, role, or user —
    *  selects the header label, factor labels and summary sentence */
   entity: {
     type: String,
@@ -271,12 +278,11 @@ defineEmits(['close']);
 
 const modalId = `entitlement-risk-score-modal-${uuid()}`;
 const missingVisible = ref(false);
+// Factor cards collapse to the top three; the toggle reveals the rest
+const allFactorsVisible = ref(false);
 
 const parsed = computed(() => props.parsedScore);
 const score = computed(() => parsed.value.score);
-const scoreScaleMax = computed(
-  () => props.riskLevels?.[props.riskLevels.length - 1]?.upperInclusive ?? 100,
-);
 const coverage = computed(() => parsed.value.coverage ?? 0);
 const factors = computed(() => parsed.value.factors);
 
@@ -284,11 +290,13 @@ const headerIcon = computed(() => ({
   entitlement: 'vpn_key',
   account: 'person',
   role: 'assignment_ind',
+  user: 'person',
 }[props.entity] || 'vpn_key'));
 
 const modalTitleKey = computed(() => ({
   account: 'governance.riskScore.accountRiskScore',
   role: 'governance.riskScore.roleRiskScore',
+  user: 'governance.riskScore.userRiskScore',
 }[props.entity] || 'governance.riskScore.entitlementRiskScore'));
 
 const gaugeLevels = computed(() => (props.riskLevels?.length ? props.riskLevels : DEFAULT_RISK_LEVELS));
@@ -302,6 +310,12 @@ const {
   factorVariant,
   formatPoints,
 } = useRiskScoreDisplay(parsed, props.entity);
+
+// Number of factor cards shown before the show-more toggle appears
+const visibleFactorCount = 3;
+const visibleFactors = computed(() => (allFactorsVisible.value
+  ? rankedFactors.value
+  : rankedFactors.value.slice(0, visibleFactorCount)));
 
 const formattedScoredAt = computed(() => (parsed.value.scoredAt
   ? dayjs(parsed.value.scoredAt).format('MMM D, YYYY · h:mm A')
@@ -444,13 +458,18 @@ function factorLabel(key) {
   }
 
   &__confidence {
-    padding: 16px 0;
-    margin-top: 8px;
+    padding: 16px 0 8px;
+    margin-top: 16px;
     border-top: 1px solid $gray-300;
   }
 
   &__confidence-note {
-    margin: 8px 0 4px;
+    margin: 12px 0 8px;
+  }
+
+  &__factors-toggle {
+    display: block;
+    padding: 4px 0;
   }
 
   &__missing-groups {

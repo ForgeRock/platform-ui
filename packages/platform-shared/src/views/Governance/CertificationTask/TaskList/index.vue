@@ -689,6 +689,7 @@ import {
   APPLICATION_FILTERS,
   CERTIFICATION_FILTERS,
   ACCOUNT_FILTERS,
+  RISK_SCORE_FILTERS,
   addFilterTypes,
   resetFilterTypes,
 } from './utils/taskFilterUtils';
@@ -832,6 +833,14 @@ export default {
       default: '',
     },
     isAdmin: {
+      type: Boolean,
+      default: false,
+    },
+    // Whether the viewer may see the risk score column at all — hosts pass
+    // the SharedStore.riskScoresEnabled config (enduser also checks the risk
+    // score roles). When false the column is stripped from the table, the
+    // picker, and the defaults.
+    showRiskScore: {
       type: Boolean,
       default: false,
     },
@@ -985,6 +994,8 @@ export default {
       accountFilters: ACCOUNT_FILTERS,
       certificationFilter: CERTIFICATION_FILTERS,
       filterTypes: null,
+      // Whether any loaded item carries a riskScore block; gates the slider in the filter panel
+      hasRiskScoreData: false,
     };
   },
   computed: {
@@ -1015,14 +1026,23 @@ export default {
           return { ...col, key: 'manager' };
         }
         return col;
-      }).filter((col) => (col.key !== 'riskScore' || this.isAdmin));
+      }).filter((col) => (col.key !== 'riskScore' || this.showRiskScore));
     },
     columnPickerAvailableColumns() {
-      return this.columnCategories.map((category) => ({
+      const categories = this.columnCategories.map((category) => ({
         key: category.name,
         label: category.header,
         children: category.items,
       }));
+      // Viewers without risk score access never see the column in the picker,
+      // so a saved/default selection cannot surface it
+      if (!this.showRiskScore) {
+        return categories.map((category) => ({
+          ...category,
+          children: category.children.filter((item) => item.key !== 'riskScore'),
+        }));
+      }
+      return categories;
     },
     /**
      * Entity type the risk score describes, derived from the campaign's
@@ -1198,10 +1218,23 @@ export default {
     if (swapAgentColumns) {
       allColumnCategories = swapUserCategoriesForAgent(allColumnCategories);
     }
-    this.columnCategories = allColumnCategories;
+    this.columnCategories = this.showRiskScore
+      ? allColumnCategories
+      // Viewers without risk score access lose the column everywhere — the
+      // picker registry, saved-selection restore, and the defaults below —
+      // so a prior selection or template config cannot surface it
+      : allColumnCategories.map((category) => ({
+        ...category,
+        items: category.items.filter((item) => item.key !== 'riskScore'),
+      }));
     const customColumnConfig = this.campaignDetails?.uiConfig?.columnConfig;
     const columnSortConfig = this.campaignDetails?.uiConfig?.columnSortConfig;
     const initialColumns = getInitialColumns(this.certificationGrantType, this.entitlementUserId, this.showAccountDrilldown, customColumnConfig, allColumnCategories, this.autoIdSettings, columnSortConfig);
+    // Viewers without risk score access drop the column from the defaults too —
+    // a saved template config can name review.riskScore and must not surface it
+    const permissionedColumns = this.showRiskScore
+      ? initialColumns
+      : initialColumns.filter((col) => col.key !== 'riskScore');
     if (swapAgentColumns) {
       // agentAccess items only consistently carry the agent's user identity, so the
       // reference column is the agent name regardless of saved config —
@@ -1212,16 +1245,19 @@ export default {
       const fallbackAgentColumns = (allColumnCategories.find((category) => category.name === 'agent')?.items || [])
         .filter((item) => item.value === 'agent.agent');
       this.tasksFields = swapUserColumnsForAgent(
-        initialColumns,
+        permissionedColumns,
         agentSwapColumns.length ? agentSwapColumns : fallbackAgentColumns,
       );
     } else {
-      this.tasksFields = initialColumns;
+      this.tasksFields = permissionedColumns;
     }
 
     resetFilterTypes();
     this.filterData = getInitialFilterData();
-    this.filterTypes = await generateFilter(this.certificationGrantType, this.campaignId, this.actorId, null, this.debounceUserSearch);
+    // risk score slider is added later, once items confirm the data exists —
+    // initializeColumns passes the known availability so a scored campaign's
+    // first render doesn't regenerate the whole panel a second time
+    this.filterTypes = await generateFilter(this.certificationGrantType, this.campaignId, this.actorId, null, this.debounceUserSearch, this.hasRiskScoreData);
 
     try {
       await this.getItems(this.paginationPage);
@@ -1346,7 +1382,31 @@ export default {
         grantTypes: [accessConstants.GRANT_TYPES.ACCOUNT, accessConstants.GRANT_TYPES.ENTITLEMENT],
       };
       addFilterTypes(newFilter, type);
-      this.filterTypes = await generateFilter(this.certificationGrantType, this.campaignId, this.actorId, null, this.debounceUserSearch);
+      this.filterTypes = await generateFilter(this.certificationGrantType, this.campaignId, this.actorId, null, this.debounceUserSearch, this.hasRiskScoreData);
+    },
+    /**
+     * The risk score filter slider only applies when the viewer has risk score
+     * visibility (same gate as the column — otherwise the slider leaks scores
+     * by iteration) and the campaign's items actually carry risk score data —
+     * regenerated after each page load so a campaign without scores never
+     * shows the slider.
+     */
+    async updateRiskScoreFilterAvailability() {
+      const hadRiskScore = this.hasRiskScoreData;
+      this.hasRiskScoreData = this.showRiskScore && this.items.some((item) => item.riskScore != null);
+      if (this.hasRiskScoreData !== hadRiskScore) {
+        if (!this.hasRiskScoreData) {
+          // The group is leaving the panel — clear any dragged range so a
+          // stale invisible clause cannot keep filtering the list
+          this.filterData.riskScore = {
+            value: [0, 100],
+            grantTypes: RISK_SCORE_FILTERS.filters.riskScore.grantTypes,
+          };
+        }
+        // reuse the user options the previous pass fetched — only the risk
+        // group changes here
+        this.filterTypes = await generateFilter(this.certificationGrantType, this.campaignId, this.actorId, null, this.debounceUserSearch, this.hasRiskScoreData, this.filterTypes?.user?.components?.[0]?.props?.options);
+      }
     },
     isItemSelected(itemId) {
       return this.allSelected || this.selectedItems.some((item) => item.id === itemId);
@@ -1364,6 +1424,7 @@ export default {
         prediction: getPredictionDisplayInfo(item, this.autoIdSettings, this.filterSchema.user),
         agent: buildAgentView(item, this.agentViewConfig),
       }));
+      this.updateRiskScoreFilterAvailability();
       this.$emit('check-progress');
       if (this.totalRows === 0) {
         this.$emit('hide-group-by');
@@ -1556,6 +1617,8 @@ export default {
           return 'role.name';
         case 'prediction':
           return 'prediction.confidence';
+        case 'riskScore':
+          return 'riskScore.score';
         case 'entitlement':
           return 'descriptor.idx./entitlement.displayName';
         case 'agent':
@@ -1567,6 +1630,7 @@ export default {
     getSortType(sortBy) {
       switch (sortBy) {
         case 'prediction':
+        case 'riskScore':
           return 'int';
         default:
           return null;

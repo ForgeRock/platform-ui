@@ -7,6 +7,7 @@
 
 import { mount } from '@vue/test-utils';
 import { find } from 'lodash';
+import store from '@/store';
 import CertColumnConfiguration from './CertColumnConfiguration';
 import i18n from '@/i18n';
 
@@ -38,6 +39,12 @@ describe('CertColumnConfiguration', () => {
       },
     });
   }
+
+  beforeEach(() => {
+    // riskScore is selectable by default in these tests; the disabled state is
+    // covered explicitly below
+    store.replaceState({ SharedStore: { riskScoresEnabled: true } });
+  });
 
   it('emits update:modelValue with correct payload when handleUpdate is called', async () => {
     wrapper = mountComponent();
@@ -158,5 +165,15 @@ describe('CertColumnConfiguration', () => {
     expect(keys).not.toContain('application');
     expect(keys).not.toContain('account');
     expect(keys).not.toContain('entitlement');
+  });
+
+  it('omits the risk score column from the review options when risk scoring is disabled', () => {
+    store.replaceState({ SharedStore: { riskScoresEnabled: false } });
+    wrapper = mountComponent(modelValue, 'entitlements');
+
+    const reviewFields = find(wrapper.vm.selectFields, { key: 'review' });
+    const values = reviewFields.options.map((o) => o.value);
+    expect(values).not.toContain('review.riskScore');
+    expect(values).toContain('review.flags');
   });
 });

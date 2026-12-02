@@ -22,6 +22,7 @@ of the MIT license. See the LICENSE file for details. -->
 import { computed } from 'vue';
 import { startCase } from 'lodash';
 import FrColumnConfiguration from '@forgerock/platform-shared/src/components/ColumnConfiguration/ColumnConfiguration';
+import store from '@/store';
 import { OOTBColumns } from './baseColumnConfig';
 
 const emit = defineEmits(['update:modelValue', 'update:sortableColumns']);
@@ -61,7 +62,8 @@ const props = defineProps({
  * @returns {Array} An array of column definitions associated with the specified category.
  */
 function getOOTBColumns(category) {
-  const columns = Object.keys(OOTBColumns).filter((column) => column.startsWith(category) && (props.autoIdEnabled || column !== 'review.prediction'));
+  // riskScore is only selectable when the tenant config enables risk scoring
+  const columns = Object.keys(OOTBColumns).filter((column) => column.startsWith(category) && (props.autoIdEnabled || column !== 'review.prediction') && (store.state.SharedStore.riskScoresEnabled || column !== 'review.riskScore'));
   return columns.map((column) => ({
     selectLabel: OOTBColumns[column].label,
     listLabel: OOTBColumns[column].label,

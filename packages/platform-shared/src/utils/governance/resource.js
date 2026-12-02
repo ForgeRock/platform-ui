@@ -152,8 +152,14 @@ export async function getEntitlements(resourceIsUser, searchValue, selectedAppli
 export async function getGovernanceGrants(grantType, resourceId, params) {
   try {
     const queryParams = grantType === 'entitlement'
-      ? { ...params, _fields: 'application,catalog,descriptor,entitlement,entitlementOwner,glossary,item,keys,relationship,assignment.id' }
+      // riskScore rides along so the table can render the risk score badge —
+      // the backend projects the response to this field list (ES _source filter)
+      ? { ...params, _fields: 'application,catalog,descriptor,entitlement,entitlementOwner,glossary,item,keys,relationship,assignment.id,riskScore' }
       : params;
+    // riskScore.score is a number; without the int hint the backend sorts it as a string
+    if (queryParams.sortBy === 'riskScore.score') {
+      queryParams.sortType = 'int';
+    }
     const { data } = await getUserGrants(resourceId, queryParams);
     return { items: data.result, totalCount: data.totalCount };
   } catch (err) {

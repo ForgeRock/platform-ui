@@ -1,4 +1,4 @@
-<!-- Copyright (c) 2023 ForgeRock. All rights reserved.
+<!-- Copyright (c) 2023-2026 ForgeRock. All rights reserved.
 
 This software may be modified and distributed under the terms
 of the MIT license. See the LICENSE file for details. -->
@@ -21,6 +21,7 @@ of the MIT license. See the LICENSE file for details. -->
         :campaign-details="campaignDetails"
         :refresh-tasks="refreshTasks"
         :is-admin="isAdmin"
+        :show-risk-score="showRiskScore"
         :actor-id="actorId"
         :task-status="taskStatus"
         modal-prefix="account"
@@ -76,6 +77,7 @@ of the MIT license. See the LICENSE file for details. -->
         :campaign-details="campaignDetails"
         :refresh-tasks="refreshGroupByEntitlementTasks"
         :is-admin="isAdmin"
+        :show-risk-score="showRiskScore"
         :actor-id="actorId"
         :entitlement-user-id="userId"
         :task-status="taskStatus"
@@ -137,6 +139,11 @@ export default {
       default: false,
     },
     isAdmin: {
+      type: Boolean,
+      default: false,
+    },
+    // Whether the viewer may see the risk score column — threaded to the task lists
+    showRiskScore: {
       type: Boolean,
       default: false,
     },

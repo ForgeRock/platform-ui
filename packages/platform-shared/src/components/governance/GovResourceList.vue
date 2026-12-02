@@ -177,6 +177,13 @@ const props = defineProps({
     type: Function,
     required: true,
   },
+  // When true, the user list is served by the IGA governance/user endpoint
+  // (risk-score enriched) instead of the IDM managed-resource query — the
+  // response reports totalCount and has no pagedResultsCookie
+  useIgaUsers: {
+    type: Boolean,
+    default: false,
+  },
   listName: {
     type: String,
     default: '',
@@ -268,6 +275,9 @@ const resourcePath = computed(() => {
 const totalResultsPath = computed(() => {
   switch (props.resource) {
     case 'user':
+      // The IGA user list (getUsers) reports totalCount like entitlements;
+      // the IDM managed-resource list uses totalPagedResults
+      return props.useIgaUsers ? 'totalCount' : 'totalPagedResults';
     case 'role':
     case 'organization':
       return 'totalPagedResults';
@@ -412,6 +422,10 @@ function queryParamFunction(resourceType, queryString, page, pageSize) {
     queryParams.sortKeys = sortDesc.value
       ? `-${sortBy.value}`
       : sortBy.value;
+    // numeric columns sort lexicographically without the backend's int hint
+    if (sortBy.value === 'riskScore.score') {
+      queryParams.sortType = 'int';
+    }
   }
   queryParams.queryFilter = queryFilter;
   if (props.customFilter) {
@@ -449,16 +463,21 @@ async function loadData() {
     const { data } = await props.resourceFunction(resourcePath.value, queryParams);
 
     if (props.resource === 'user') {
-      const userIds = data.result.map((user) => user._id);
+      // IDM managed-user rows key on _id; IGA governance user rows on id
+      const userKey = (user) => user._id ?? user.id;
+      const userIds = data.result.map(userKey);
       const { data: permissionsData } = await getPermissionsForUsers(userIds, 'deleteUser');
       items.value = data.result.map((user) => {
-        const userPermissions = permissionsData.result.find((permission) => permission.id === user._id);
+        const userPermissions = permissionsData.result.find((permission) => permission.id === userKey(user));
         return {
           ...user,
           canDelete: userPermissions?.permissions?.deleteUser,
         };
       });
-      if (data.pagedResultsCookie) {
+      if (props.useIgaUsers) {
+        // The IGA list reports totalCount, so totalRows already drives pagination
+        lastPage.value = true;
+      } else if (data.pagedResultsCookie) {
         lastPage.value = false;
       } else {
         lastPage.value = true;

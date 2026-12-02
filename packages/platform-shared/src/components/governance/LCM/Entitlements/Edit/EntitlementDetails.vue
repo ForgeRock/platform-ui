@@ -12,7 +12,7 @@ of the MIT license. See the LICENSE file for details. -->
         :subtitle="entitlement.descriptor?.idx?.['/entitlement']?.displayName"
         :image-source="getApplicationLogo(entitlement.application)">
         <FrRiskScoreBadge
-          v-if="userStore.adminUser && entitlement.riskScore"
+          v-if="showRiskScore && entitlement.riskScore"
           class="mt-2"
           :risk-score="entitlement.riskScore"
           entity="entitlement"
@@ -72,6 +72,15 @@ const userStore = useUserStore();
 // Composables
 const route = useRoute();
 const { setBreadcrumb } = useBreadcrumb();
+
+defineProps({
+  // Hosts gate risk score visibility on the SharedStore.riskScoresEnabled
+  // config (enduser additionally checks the risk score roles)
+  showRiskScore: {
+    type: Boolean,
+    default: false,
+  },
+});
 
 const entitlementId = ref(route.params.entitlementId);
 const entitlement = ref(null);

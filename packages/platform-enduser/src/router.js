@@ -61,12 +61,16 @@ const router = createRouter({
               path: '',
               name: 'AdministerEntitlements',
               component: () => import('@forgerock/platform-shared/src/components/governance/LCM/Entitlements/EntitlementList'),
+              // function form: govRiskScoring hydrates after the router module loads
+              props: () => ({ showRiskScore: store.state.govRiskScoring }),
               beforeEnter: (to, from, next) => checkIfRouteCanBeAccessed(next, [store.state.govLcmEntitlement]),
             },
             {
               path: ':entitlementId',
               name: 'EntitlementDetails',
               component: () => import('@forgerock/platform-shared/src/components/governance/LCM/Entitlements/Edit/EntitlementDetails'),
+              // function form: govRiskScoring hydrates after the router module loads
+              props: () => ({ showRiskScore: store.state.govRiskScoring }),
               beforeEnter: (to, from, next) => checkIfRouteCanBeAccessed(next, [store.state.govLcmEntitlement]),
             },
           ],
@@ -263,6 +267,8 @@ const router = createRouter({
       name: 'CertificationTask',
       component: () => import('@forgerock/platform-shared/src/views/Governance/CertificationTask'),
       meta: { hideNavBar: true, hideSideMenu: true, authenticate: true },
+      // function form: govRiskScoring hydrates after the router module loads
+      props: () => ({ showRiskScore: store.state.govRiskScoring }),
     },
     {
       path: '/applications',
@@ -511,7 +517,7 @@ const router = createRouter({
           name: 'CampaignDetailsTask',
           component: () => import('@forgerock/platform-shared/src/views/Governance/CertificationTask'),
           meta: { hideNavBar: true, hideSideMenu: true },
-          props: { isAdmin: true },
+          props: () => ({ isAdmin: true, showRiskScore: store.state.govRiskScoring }),
         },
       ],
     },

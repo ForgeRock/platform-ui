@@ -3996,6 +3996,7 @@
     },
     "riskScore": {
       "riskScoreColumn": "Risk score",
+      "filterLabel": "Risk score between",
       "bandRiskLabel": "{band} risk",
       "entitlementRiskScore": "Entitlement Risk Score",
       "accountRiskScore": "Account Risk Score",
@@ -4004,9 +4005,9 @@
       "points": "Points",
       "viewFullBreakdown": "View full breakdown",
       "whatsDriving": "What's driving this score",
-      "countsFor": "counts for {weight}%",
       "ofSignals": "{coverage}% of signals",
       "showMissingSignals": "Show missing signals",
+      "showMoreFactors": "Show {count} more factors",
       "noDataHeading": "No data yet · can't be scored",
       "turnedOffHeading": "Turned off by your administrator",
       "scoredAt": "Scored {scoredAt}",
@@ -4017,7 +4018,8 @@
       "summary": {
         "entitlement": "Risk comes mostly from {factor}.",
         "account": "Risk comes mostly from {factor}.",
-        "role": "Risk comes mostly from {factor}."
+        "role": "Risk comes mostly from {factor}.",
+        "user": "Risk comes mostly from {factor}."
       },
       "factors": {
         "entitlement": {
@@ -4047,6 +4049,14 @@
           "soDConflictCount": "Separation-of-Duties Conflicts",
           "roleReviewAge": "Review Age",
           "isOrphan": "Orphan Role"
+        },
+        "user": {
+          "userCriticality": "User Criticality",
+          "accountRisk": "Account Risk",
+          "entitlementRisk": "Entitlement Risk",
+          "roleRisk": "Role Risk",
+          "policyConflictCount": "Policy Conflicts",
+          "isOrphan": "Orphan Account"
         }
       },
       "descriptions": {
@@ -4061,7 +4071,8 @@
           "outlierTrue": "Held by a suspiciously small group — possible separation-of-duties concentration.",
           "outlierFalse": "No — holders look similar to their peers."
         }
-      }
+      },
+      "userRiskScore": "User Risk Score"
     },
     "requestForm": {
       "errorSubmittingRequest": "Error submitting request"

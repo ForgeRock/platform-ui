@@ -16,7 +16,8 @@ of the MIT license. See the LICENSE file for details. -->
       resource="user"
       :columns="activeColumns"
       :query-fields="queryFields"
-      :resource-function="getManagedResourceList"
+      :resource-function="resourceFunction"
+      :use-iga-users="useIgaUsers"
       :custom-filter="customUserFilter"
       :show-add-button="allowCreate"
       :query-threshold="queryThreshold"
@@ -56,10 +57,23 @@ of the MIT license. See the LICENSE file for details. -->
           {{ $t(item.accountStatus === 'active' ? 'common.active' : 'common.inactive') }}
         </BBadge>
       </template>
+      <template #cell(riskScore)="{ item }">
+        <FrRiskScoreBadge
+          :risk-score="item.riskScore"
+          entity="user"
+          @open-modal="riskModalItem = item" />
+      </template>
     </FrGovResourceList>
     <FrColumnPicker
       v-bind="pickerProps"
       :available-columns="tableFields" />
+    <EntitlementRiskScoreModal
+      v-if="riskModalItem"
+      :parsed-score="parseRiskScore(riskModalItem.riskScore)"
+      :display-name="userDisplayName(riskModalItem)"
+      :entity-descriptor="riskModalItem.userName || ''"
+      entity="user"
+      @close="riskModalItem = null" />
     <FrAddUserModal />
     <FrDeleteUserModal
       :user-id="deleteUserId" />
@@ -84,8 +98,11 @@ import FrGovResourceList from '@forgerock/platform-shared/src/components/governa
 import FrHeader from '@forgerock/platform-shared/src/components/PageHeader';
 import FrIcon from '@forgerock/platform-shared/src/components/Icon';
 import FrUserBasicInfo from '@forgerock/platform-shared/src/components/UserGroupList/UserBasicInfo';
+import FrRiskScoreBadge from '@forgerock/platform-shared/src/components/governance/RiskScore/RiskScoreBadge';
+import EntitlementRiskScoreModal from '@forgerock/platform-shared/src/components/governance/RiskScore/EntitlementRiskScoreModal';
+import { parseRiskScore } from '@forgerock/platform-shared/src/utils/governance/riskScore';
 import { getManagedResourceList } from '@forgerock/platform-shared/src/api/ManagedResourceApi';
-import { getFilterSchema } from '@forgerock/platform-shared/src/api/governance/CommonsApi';
+import { getUsers, getFilterSchema } from '@forgerock/platform-shared/src/api/governance/CommonsApi';
 import { getPrivileges } from '@forgerock/platform-shared/src/api/governance/PermissionsApi';
 import { showErrorMessage } from '@forgerock/platform-shared/src/utils/notification';
 import { useUserStore } from '@forgerock/platform-shared/src/stores/user';
@@ -107,9 +124,57 @@ const customUserFilter = computed(() => (userAgentProperty ? `!(${userAgentPrope
 // data
 const allowCreate = ref(false);
 const deleteUserId = ref(null);
+const riskModalItem = ref(null);
 const filterSchemaFields = ref([]);
 const userViewPrivileges = ref([]);
 const queryThreshold = ref(0);
+// Viewers with a risk score role get the list from the IGA
+// governance/user endpoint, which enriches rows with the riskScore block
+const useIgaUsers = store.state.govRiskScoring;
+// riskScore rides along on the IGA list so the badge can read it — it goes in
+// the _fields projection only, never the searchable fields: it is not an IDM
+// schema field and a `riskScore sw "<term>"` clause is invalid against the
+// object-typed value
+const igaFieldProjection = 'riskScore';
+
+/**
+ * Resolves the list data source: IGA users (risk-score enriched) when the
+ * viewer has a risk score role, IDM managed users otherwise. The IGA
+ * governance/user contract takes the underscore forms (_queryFilter,
+ * _sortKeys, _pagedResultsOffset, _fields) directly — getUsers does not
+ * underscore-prefix — so GovResourceList's bare keys are mapped here.
+ * @param {string} resourcePath - unused; kept for GovResourceList's signature
+ * @param {Object} queryParams - page size/offset, fields, sort, and filter
+ * @returns {Promise} list response with result rows and totalCount
+ */
+function resourceFunction(resourcePath, queryParams) {
+  if (!useIgaUsers) return getManagedResourceList(resourcePath, queryParams);
+  const {
+    fields, pageSize, pagedResultsOffset, sortKeys, sortType, queryFilter, totalPagedResultsPolicy,
+    ...rest
+  } = queryParams;
+  const igaParams = {
+    _fields: [fields, igaFieldProjection].filter(Boolean).join(','),
+    _pageSize: pageSize,
+    _pagedResultsOffset: pagedResultsOffset,
+    ...rest,
+  };
+  if (sortKeys) igaParams._sortKeys = sortKeys;
+  if (sortType) igaParams._sortType = sortType;
+  if (queryFilter) igaParams._queryFilter = queryFilter;
+  return getUsers(igaParams);
+}
+
+/**
+ * Full display name for the risk score modal header, falling back through
+ * given+sn to userName.
+ * @param {Object} user - the user row carrying the riskScore block
+ * @returns {String} display name
+ */
+function userDisplayName(user) {
+  if (user.givenName && user.sn) return `${user.givenName} ${user.sn}`;
+  return user.userName || user.givenName || user.sn || '';
+}
 const availableColumns = [
   {
     column: {
@@ -140,6 +205,19 @@ const availableColumns = [
     },
     permissions: ['accountStatus'],
   },
+  // Risk score column renders only when the viewer has
+  // risk score roles; the badge cell reads item.riskScore
+  // (empty permissions: gated by the store flag, not an IDM VIEW property)
+  ...((store.state.govRiskScoring) ? [{
+    column: {
+      key: 'riskScore',
+      label: i18n.global.t('governance.riskScore.riskScoreColumn'),
+      sortable: true,
+      sortKey: 'riskScore.score',
+      class: 'w-140px fr-no-resize',
+    },
+    permissions: [],
+  }] : []),
 ];
 
 /**

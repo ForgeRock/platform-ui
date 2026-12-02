@@ -10,6 +10,7 @@ import { showErrorMessage } from '@forgerock/platform-shared/src/utils/notificat
 import FrField from '@forgerock/platform-shared/src/components/Field';
 import FrSearchInput from '@forgerock/platform-shared/src/components/SearchInput';
 import FrGovResourceSelect from '@forgerock/platform-shared/src/components/governance/GovResourceSelect';
+import ThresholdSlider from '@forgerock/platform-shared/src/components/governance/ThresholdSlider';
 import accessConstants from '../../../Access/utils/accessConstants';
 import i18n from '@/i18n';
 
@@ -67,6 +68,10 @@ export function getInitialFilterData() {
     user: {
       value: '',
       grantTypes: [accessConstants.GRANT_TYPES.ACCOUNT, accessConstants.GRANT_TYPES.ENTITLEMENT],
+    },
+    riskScore: {
+      value: [0, 100],
+      grantTypes: [accessConstants.GRANT_TYPES.ACCOUNT, accessConstants.GRANT_TYPES.ENTITLEMENT, accessConstants.GRANT_TYPES.ROLE],
     },
   };
 }
@@ -146,6 +151,33 @@ export const ENTITLEMENT_FILTERS = {
       name: 'entitlementName',
     },
   }],
+};
+export const RISK_SCORE_FILTERS = {
+  name: i18n.global.t('governance.riskScore.riskScoreColumn'),
+  filters: {
+    riskScore: {
+      operator: 'RANGE',
+      path: 'riskScore.score',
+    },
+  },
+  components: [
+    {
+      id: 'risk-score-range',
+      component: ThresholdSlider,
+      modelKey: 'riskScore',
+      props: {
+        value: filterData?.riskScore.value,
+        min: 0,
+        max: 100,
+        interval: 1,
+        marks: [0, 100],
+        hideLabels: true,
+        class: 'mb-4 mt-2 w-100',
+        name: 'riskScore',
+        ariaLabel: i18n.global.t('governance.riskScore.filterLabel'),
+      },
+    },
+  ],
 };
 export const GENERAL_FILTERS = {
   name: i18n.global.t('governance.access.filter.generalFilters'),
@@ -355,6 +387,10 @@ const initialFilterStates = {
     components: [...ACCOUNT_FILTERS.components],
     filters: { ...ACCOUNT_FILTERS.filters },
   },
+  RISK_SCORE_FILTERS: {
+    components: [...RISK_SCORE_FILTERS.components],
+    filters: { ...RISK_SCORE_FILTERS.filters },
+  },
 };
 
 export function resetFilterTypes() {
@@ -370,6 +406,8 @@ export function resetFilterTypes() {
   ROLE_FILTERS.filters = { ...initialFilterStates.ROLE_FILTERS.filters };
   ACCOUNT_FILTERS.components = [...initialFilterStates.ACCOUNT_FILTERS.components];
   ACCOUNT_FILTERS.filters = { ...initialFilterStates.ACCOUNT_FILTERS.filters };
+  RISK_SCORE_FILTERS.components = [...initialFilterStates.RISK_SCORE_FILTERS.components];
+  RISK_SCORE_FILTERS.filters = { ...initialFilterStates.RISK_SCORE_FILTERS.filters };
 }
 
 export async function getUserInfoFilter(campaignId, actorId, queryString) {
@@ -387,8 +425,16 @@ export async function getUserInfoFilter(campaignId, actorId, queryString) {
     });
 }
 
-export async function generateFilter(certificationGrantType, campaignId, actorId, queryString, debounceUserSearch) {
-  USER_FILTERS.components[0].props.options = await getUserInfoFilter(campaignId, actorId, queryString);
+/**
+ * Builds the filter config for the certification task list side panel. The
+ * risk score group is only included when `includeRiskScore` is true — i.e.
+ * the viewer has risk score visibility and the campaign's items carry data.
+ * When `userOptions` is provided the user-select refresh call is skipped —
+ * callers regenerating the panel for a risk-group flip reuse the options the
+ * previous pass already fetched instead of re-fetching them.
+ */
+export async function generateFilter(certificationGrantType, campaignId, actorId, queryString, debounceUserSearch, includeRiskScore = false, userOptions = null) {
+  USER_FILTERS.components[0].props.options = userOptions ?? await getUserInfoFilter(campaignId, actorId, queryString);
   USER_FILTERS.components[0].on = {
     searchChange: (value) => {
       debounceUserSearch(value);
@@ -398,6 +444,9 @@ export async function generateFilter(certificationGrantType, campaignId, actorId
     general: GENERAL_FILTERS,
     certs: CERTIFICATION_FILTERS,
   };
+  if (includeRiskScore) {
+    filters.risk = RISK_SCORE_FILTERS;
+  }
   switch (certificationGrantType) {
     case 'roles':
       filters.role = ROLE_FILTERS;

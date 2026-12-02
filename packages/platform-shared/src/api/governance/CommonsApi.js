@@ -55,6 +55,14 @@ export async function getIgaUiConfig() {
 }
 
 /**
+ * Fetches the IGA risk score configuration
+ * @returns {Promise} A promise that resolves to the IGA risk score configuration object.
+ */
+export async function getIgaRiskScoreConfig() {
+  return generateIgaApi().get('commons/config/iga_risk_score');
+}
+
+/**
  * Query users in IGA
  * @param {Object} params - parameters to filter the list
  * @returns {Promise} User results

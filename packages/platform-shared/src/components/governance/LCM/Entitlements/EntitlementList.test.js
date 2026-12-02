@@ -181,6 +181,13 @@ describe('EntitlementList', () => {
     expect(entitlementRow.text()).toMatch('christian.marnell');
   });
 
+  it('hides the risk score column by default — hosts opt in via showRiskScore', async () => {
+    wrapper = mountComponent();
+    await flushPromises();
+
+    expect(wrapper.find('thead tr').text()).not.toMatch('Risk score');
+  });
+
   it('shows the risk score badge with band styling when the record carries a riskScore', async () => {
     EntitlementApi.getEntitlementList.mockImplementationOnce(() => Promise.resolve({
       data: {
@@ -227,7 +234,7 @@ describe('EntitlementList', () => {
       },
     }));
 
-    wrapper = mountComponent();
+    wrapper = mountComponent({ showRiskScore: true });
     await flushPromises();
 
     const badge = wrapper.find('[data-testid="risk-score-badge"]');
@@ -237,7 +244,7 @@ describe('EntitlementList', () => {
   });
 
   it('renders a blank indicator in the risk score column when the record has no riskScore', async () => {
-    wrapper = mountComponent();
+    wrapper = mountComponent({ showRiskScore: true });
     await flushPromises();
 
     const badge = wrapper.find('[data-testid="risk-score-badge"]');
@@ -290,7 +297,7 @@ describe('EntitlementList', () => {
       },
     }));
 
-    wrapper = mountComponent();
+    wrapper = mountComponent({ showRiskScore: true });
     await flushPromises();
 
     await wrapper.find('[data-testid="risk-score-badge"]').trigger('click');
@@ -366,7 +373,7 @@ describe('EntitlementList', () => {
   });
 
   it('should maintain all available columns in the picker when some are deselected and preserve actions column', async () => {
-    wrapper = mountComponent();
+    wrapper = mountComponent({ showRiskScore: true });
     await flushPromises();
 
     // Total fields defined in tableFields is 7 (including actions and riskScore)

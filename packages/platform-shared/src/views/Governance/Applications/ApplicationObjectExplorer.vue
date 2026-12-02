@@ -84,6 +84,9 @@ function embeddedProps(applicationId, applicationName, objectTab) {
     applicationName,
     logoSource: props.logoSource,
     objectTab,
+    // embedded views are admin surfaces: the risk score column applies when the
+    // tenant config enables risk scoring
+    showRiskScore: !!store.state.SharedStore.riskScoresEnabled,
   };
 }
 

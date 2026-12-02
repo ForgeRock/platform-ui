@@ -108,7 +108,19 @@ of the MIT license. See the LICENSE file for details. -->
           </BMediaBody>
         </BMedia>
       </template>
+      <template #cell(riskScore)="{ item }">
+        <FrRiskScoreBadge
+          :risk-score="item.riskScore"
+          entity="entitlement"
+          @open-modal="riskModalItem = item" />
+      </template>
     </BTable>
+    <EntitlementRiskScoreModal
+      v-if="riskModalItem"
+      :parsed-score="parseRiskScore(riskModalItem.riskScore)"
+      :display-name="riskModalItem.descriptor?.idx?.['/entitlement']?.displayName || blankValueIndicator"
+      :entity-descriptor="riskModalItem.application?.name || ''"
+      @close="riskModalItem = null" />
     <FrPagination
       :value="currentPage"
       :per-page="currentPageSize"
@@ -229,6 +241,10 @@ import { getApplicationLogo, getApplicationDisplayName } from '@forgerock/platfo
 import FrField from '@forgerock/platform-shared/src/components/Field';
 import { getEntitlementList } from '@forgerock/platform-shared/src/api/governance/EntitlementApi';
 import FrAppAndObjectType from '@forgerock/platform-shared/src/components/governance/LCM/Entitlements/Add/Steps/AppAndObjectType';
+import FrRiskScoreBadge from '@forgerock/platform-shared/src/components/governance/RiskScore/RiskScoreBadge';
+import EntitlementRiskScoreModal from '@forgerock/platform-shared/src/components/governance/RiskScore/EntitlementRiskScoreModal';
+import { parseRiskScore } from '@forgerock/platform-shared/src/utils/governance/riskScore';
+import { blankValueIndicator } from '@forgerock/platform-shared/src/utils/governance/constants';
 
 import i18n from '@/i18n';
 
@@ -245,7 +261,8 @@ const sortDesc = ref(false);
 const entitlements = ref([]);
 const entitlementCount = ref(0);
 const entitlementOptions = ref([]);
-const entitlementColumns = [
+const riskModalItem = ref(null);
+const baseEntitlementColumns = [
   {
     key: 'selected',
     label: '',
@@ -337,7 +354,25 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  /** Renders the risk score badge column + breakdown modal for scored entitlements */
+  showRiskScore: {
+    type: Boolean,
+    default: false,
+  },
 });
+
+// Risk score column renders only when the host page opts in; the badge
+// cell reads item.riskScore
+const entitlementColumns = computed(() => [
+  ...baseEntitlementColumns,
+  ...(props.showRiskScore ? [{
+    key: 'riskScore',
+    label: i18n.global.t('governance.riskScore.riskScoreColumn'),
+    sortable: true,
+    sortKey: 'riskScore.score',
+    class: 'w-140px fr-no-resize',
+  }] : []),
+]);
 
 /**
  * Update the role's entitlements.
@@ -454,7 +489,10 @@ async function pageChange(pageNum) {
  * Get current entitlements based on sort query params
  */
 async function sortChanged(sort) {
-  emit('load-data', { sortDir: sort.sortDesc ? 'desc' : 'asc', sortBy: sort.sortBy });
+  // sortType rides along so the backend sorts riskScore.score numerically
+  const params = { sortDir: sort.sortDesc ? 'desc' : 'asc', sortBy: sort.sortBy };
+  if (sort.sortBy === 'riskScore.score') params.sortType = 'int';
+  emit('load-data', params);
 }
 
 /**

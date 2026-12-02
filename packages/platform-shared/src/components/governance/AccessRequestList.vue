@@ -32,7 +32,7 @@ of the MIT license. See the LICENSE file for details. -->
             </h2>
             <div class="mb-1">
               <FrRiskScoreBadge
-                v-if="showRiskScore && isAdmin && item.rawData.riskScore"
+                v-if="showRiskScore && item.rawData.riskScore"
                 class="mb-1"
                 :risk-score="item.rawData.riskScore"
                 :entity="item.rawData.requestType === 'roleGrant' || item.rawData.requestType === 'roleRemove' ? 'role' : 'entitlement'"
@@ -150,11 +150,11 @@ import {
   computed,
 } from 'vue';
 import dayjs from 'dayjs';
+import FrIcon from '@forgerock/platform-shared/src/components/Icon';
+import FrSpinner from '@forgerock/platform-shared/src/components/Spinner';
 import FrRiskScoreBadge from '@forgerock/platform-shared/src/components/governance/RiskScore/RiskScoreBadge';
 import EntitlementRiskScoreModal from '@forgerock/platform-shared/src/components/governance/RiskScore/EntitlementRiskScoreModal';
 import { parseRiskScore } from '@forgerock/platform-shared/src/utils/governance/riskScore';
-import FrIcon from '@forgerock/platform-shared/src/components/Icon';
-import FrSpinner from '@forgerock/platform-shared/src/components/Spinner';
 import { buildRequestDisplay, getPriorityImageSrc, getPriorityImageAltText } from '@forgerock/platform-shared/src/utils/governance/AccessRequestUtils';
 import FrRecommendationIcon from '@forgerock/platform-shared/src/components/governance/Recommendations/RecommendationIcon';
 import i18n from '@/i18n';
@@ -188,11 +188,6 @@ const prop = defineProps({
   },
   // Renders a risk score badge on rows whose request record carries a riskScore block
   showRiskScore: {
-    type: Boolean,
-    default: false,
-  },
-  // Risk score is admin-only for now — the badge renders nothing for end users
-  isAdmin: {
     type: Boolean,
     default: false,
   },

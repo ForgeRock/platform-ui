@@ -75,13 +75,16 @@ const createData = (params = {}, totalCount = 100, { withUser = true, accountTyp
 };
 
 describe('Accounts Unit', () => {
-  function mountComponentOptions({ admin = true } = {}) {
+  function mountComponentOptions({ admin = true, showRiskScore = true } = {}) {
     setupTestPinia({
       user: admin
         ? { idmRoles: ['adminUser'], idmUIAdminRoles: ['adminUser'] }
         : { idmRoles: [], idmUIAdminRoles: [] },
     });
     return {
+      props: {
+        showRiskScore,
+      },
       global: {
         // Accounts.vue relies on the app's global BootstrapVue plugin for
         // BDropdownItem; register it so the custom row actions resolve
@@ -639,5 +642,14 @@ describe('Accounts Unit', () => {
       expect(menuItems.some((text) => text.includes('Remove Owner'))).toBe(false);
       wrapper.unmount();
     });
+  });
+
+  it('renders the risk score column when showRiskScore is true and hides it when false', () => {
+    standardAccountMocks();
+    const withRisk = mountComponent({ showRiskScore: true });
+    expect(withRisk.vm.fields.some((field) => field.key === 'riskScore')).toBe(true);
+
+    const withoutRisk = mountComponent({ showRiskScore: false });
+    expect(withoutRisk.vm.fields.some((field) => field.key === 'riskScore')).toBe(false);
   });
 });

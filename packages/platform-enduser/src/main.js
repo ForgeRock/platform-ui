@@ -24,7 +24,7 @@ import { useUserStore } from '@forgerock/platform-shared/src/stores/user';
 import { useEnduserStore } from '@forgerock/platform-shared/src/stores/enduser';
 import { getSchema } from '@forgerock/platform-shared/src/api/SchemaApi';
 import { getAmServerInfo } from '@forgerock/platform-shared/src/api/ServerinfoApi';
-import { getIgaUiConfig, getIgaAutoIdConfig } from '@forgerock/platform-shared/src/api/governance/CommonsApi';
+import { getIgaUiConfig, getIgaAutoIdConfig, getIgaRiskScoreConfig } from '@forgerock/platform-shared/src/api/governance/CommonsApi';
 import { getIgaUserInfo } from '@forgerock/platform-shared/src/api/governance/PermissionsApi';
 import { getSessionTimeoutInfo } from '@forgerock/platform-shared/src/api/SessionsApi';
 import { overrideTranslations, setLocales } from '@forgerock/platform-shared/src/utils/overrideTranslations';
@@ -221,11 +221,19 @@ const startApp = async () => {
       const { data: autoIdData } = await getIgaAutoIdConfig();
       store.commit('setGovAutoIdSettings', autoIdData);
 
+      // risk score global config — must succeed and set enableRiskScores: true
+      // for the column to show anywhere; a failing/missing endpoint or key
+      // keeps the feature off
+      const { data: riskScoreConfig } = await getIgaRiskScoreConfig().catch(() => ({ data: null }));
+      store.commit('SharedStore/setRiskScoresEnabled', riskScoreConfig);
+
       // User privileges info for role mining
       const { data: userInfoData } = await getIgaUserInfo();
       store.commit('setGovRoleMining', userInfoData);
       store.commit('setGovAccessRequests', userInfoData);
       store.commit('setGovCertAdmin', userInfoData);
+      // risk score visibility on end-user pages
+      store.commit('setGovRiskScoring', userInfoData);
       // agent lcm
       store.commit('setGovLcmAgent', userInfoData);
     }

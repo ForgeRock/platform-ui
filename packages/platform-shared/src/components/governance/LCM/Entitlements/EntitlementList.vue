@@ -225,6 +225,12 @@ const props = defineProps({
     type: String,
     default: '',
   },
+  // Hosts gate risk score visibility on the SharedStore.riskScoresEnabled
+  // config; pass false to drop the column entirely
+  showRiskScore: {
+    type: Boolean,
+    default: false,
+  },
 });
 
 // data
@@ -261,6 +267,8 @@ const baseTableFields = [
   {
     key: 'riskScore',
     label: i18n.global.t('governance.riskScore.riskScoreColumn'),
+    sortable: true,
+    sortKey: 'riskScore.score',
     class: 'w-140px fr-no-resize',
   },
 ];
@@ -270,7 +278,9 @@ const baseTableFields = [
 const queryFields = ['application', 'descriptor', 'entitlementOwner', 'item', 'glossary', 'riskScore'];
 
 const tableFields = computed(() => [
-  ...baseTableFields,
+  // Hosts gate risk score visibility on the SharedStore.riskScoresEnabled
+  // config; showRiskScore: false drops the column
+  ...baseTableFields.filter((col) => props.showRiskScore || col.key !== 'riskScore'),
   ...(filterSchema.value.entitlement || []).filter((field) => field.type !== 'managedObject').map((field) => ({
     key: field.key.includes('glossary.') ? field.key.replace('glossary.', 'glossary.idx./entitlement.') : field.key,
     label: field.displayName,

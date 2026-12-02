@@ -366,6 +366,11 @@ const props = defineProps({
     type: String,
     default: '',
   },
+  // Renders the risk score column and its sort
+  showRiskScore: {
+    type: Boolean,
+    default: false,
+  },
 });
 
 const router = useRouter();
@@ -433,7 +438,7 @@ const fields = computed(() => {
     {
       key: 'riskScore',
       label: i18n.global.t('governance.riskScore.riskScoreColumn'),
-      sortable: false,
+      sortable: true,
       class: 'w-140px fr-no-resize',
     },
     {
@@ -443,6 +448,10 @@ const fields = computed(() => {
       class: 'w-120px justify-content-end fr-no-resize sticky-right',
     },
   ];
+  // Risk score column renders only when the host passes the config gate
+  if (!props.showRiskScore) {
+    return tableFields.filter((field) => field.key !== 'riskScore');
+  }
   // Don't show type or user for machine tab
   if (selectedTab.value === 3) {
     return tableFields.filter((field) => field.key !== 'type' && field.key !== 'user');
@@ -504,6 +513,8 @@ function getSortParam(sortByVal) {
       return 'descriptor.idx./account.displayName';
     case 'user':
       return 'user.userName';
+    case 'riskScore':
+      return 'riskScore.score';
     default:
       return sortBy.value;
   }
@@ -562,6 +573,10 @@ async function search(page = null) {
     sortDir: sortDesc.value ? 'desc' : 'asc',
     queryFilter: getQueryFilterForAccounts(selectedTab.value),
   };
+  // riskScore.score is a number; without the int hint the backend sorts it as a string
+  if (getSortParam(sortBy) === 'riskScore.score') {
+    searchParameters.sortType = 'int';
+  }
 
   // When the account type is hosted externally (object explorer side nav), the
   // internal filter tabs are hidden and their counts are never rendered — skip

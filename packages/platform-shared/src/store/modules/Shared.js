@@ -40,6 +40,7 @@ const defaultState = {
   governanceRoleMiningEnabled: false,
   governanceUnmanagedAppsEnabled: false,
   roleRequestMembersEnabled: false,
+  riskScoresEnabled: false,
   hasAmUrl: false,
   helixEnvironmentId: '',
   helixEnvironmentUrl: '',
@@ -190,6 +191,10 @@ const mutations = {
 
   setUiConfig(state, newValue) {
     state.uiConfig = newValue;
+  },
+
+  setRiskScoresEnabled(state, newValue) {
+    state.riskScoresEnabled = newValue?.enableRiskScores === true;
   },
 
   setCurrentPackage(state, newValue) {

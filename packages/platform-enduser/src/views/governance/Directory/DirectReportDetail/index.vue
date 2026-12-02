@@ -92,6 +92,7 @@ of the MIT license. See the LICENSE file for details. -->
               :fields="getTableFields(tab.grantType)"
               :grant-type="tab.grantType"
               :items="resourceItems"
+              :show-risk-score="$store.state.govRiskScoring"
               :require-request-justification="requireRequestJustification"
               :total-count="resourceTotalCount"
               :modal-id="`${tab.displayName}-modal`"
@@ -214,6 +215,14 @@ export default {
   methods: {
     pluralizeValue,
     getTableFields(grantType) {
+      // Risk score column renders only when the viewer has
+      // risk score roles; the badge cell reads item.riskScore
+      const riskScoreFields = (this.$store.state.govRiskScoring) ? [{
+        key: 'riskScore',
+        label: this.$t('governance.riskScore.riskScoreColumn'),
+        sortable: true,
+        class: 'w-140px fr-no-resize',
+      }] : [];
       const sharedFields = [
         {
           key: 'grantStartDate',
@@ -249,6 +258,7 @@ export default {
               label: this.$t('pages.myAccess.accountName'),
               sortable: true,
             },
+            ...riskScoreFields,
             ...sharedFields,
           ];
         case 'role':
@@ -258,6 +268,7 @@ export default {
               label: this.$t('common.name'),
               sortable: true,
             },
+            ...riskScoreFields,
             ...sharedFields,
           ];
         case 'entitlement':
@@ -277,6 +288,7 @@ export default {
               label: this.$t('pages.myAccess.accountName'),
               sortable: true,
             },
+            ...riskScoreFields,
             ...sharedFields,
           ];
         default:

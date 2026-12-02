@@ -44,6 +44,7 @@ of the MIT license. See the LICENSE file for details. -->
                 :campaign-details="campaignDetails"
                 :refresh-tasks="refreshTasks"
                 :is-admin="isAdmin"
+                :show-risk-score="showRiskScore"
                 :actor-id="actorId"
                 :task-status="taskStatus"
                 :self-user-id="actorId"
@@ -80,6 +81,7 @@ of the MIT license. See the LICENSE file for details. -->
                     :campaign-details="campaignDetails"
                     :refresh-tasks="refreshTasks"
                     :is-admin="isAdmin"
+                    :show-risk-score="showRiskScore"
                     :actor-id="actorId"
                     :task-status="taskStatus"
                     :self-user-id="actorId"
@@ -99,6 +101,7 @@ of the MIT license. See the LICENSE file for details. -->
                 :campaign-details="campaignDetails"
                 :refresh-tasks="refreshTasks"
                 :is-admin="isAdmin"
+                :show-risk-score="showRiskScore"
                 :actor-id="actorId"
                 :task-status="taskStatus"
                 :self-user-id="actorId"
@@ -119,6 +122,7 @@ of the MIT license. See the LICENSE file for details. -->
           :campaign-details="campaignDetails"
           :refresh-tasks="refreshTasks"
           :is-admin="isAdmin"
+          :show-risk-score="showRiskScore"
           :actor-id="actorId"
           :show-group-by="isGroupByAccount"
           :task-status="taskStatus"
@@ -192,6 +196,13 @@ export default {
   },
   props: {
     isAdmin: {
+      type: Boolean,
+      default: false,
+    },
+    // Whether the viewer may see the risk score column (hosts pass the
+    // SharedStore.riskScoresEnabled config; enduser also checks the risk
+    // score roles) — threaded to every task list
+    showRiskScore: {
       type: Boolean,
       default: false,
     },

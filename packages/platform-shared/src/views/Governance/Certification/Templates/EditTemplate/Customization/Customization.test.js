@@ -6,6 +6,7 @@
  */
 
 import { mount, flushPromises } from '@vue/test-utils';
+import store from '@/store';
 import Customization from './Customization';
 import i18n from '@/i18n';
 
@@ -51,6 +52,12 @@ describe('Customization', () => {
       },
     });
   }
+
+  beforeEach(() => {
+    // riskScore stays selectable by default in these tests; the disabled state
+    // is covered explicitly below
+    store.replaceState({ SharedStore: { riskScoresEnabled: true } });
+  });
 
   it('has tabs for each grant type', async () => {
     wrapper = mountComponent();
@@ -193,5 +200,35 @@ describe('Customization', () => {
     const certColConfigs = wrapper.findAllComponents({ name: 'CertColumnConfiguration' });
     expect(certColConfigs.length).toBe(1);
     expect(certColConfigs[0].props('grantType')).toBe('agentAccess');
+  });
+
+  it('strips review.riskScore from defaults and saved configs when risk scoring is disabled', async () => {
+    store.replaceState({ SharedStore: { riskScoresEnabled: false } });
+    // saved config carries review.riskScore (saved while the feature was on)
+    const savedWithRiskScore = {
+      columnConfig: {
+        ...value.columnConfig,
+        identityProfile: ['user.user', 'review.riskScore', 'review.flags', 'review.comments'],
+      },
+    };
+    wrapper = mountComponent(savedWithRiskScore);
+    await flushPromises();
+
+    const { columnConfig } = wrapper.emitted('input').pop()[0];
+    Object.values(columnConfig).forEach((columns) => {
+      expect(columns).not.toContain('review.riskScore');
+    });
+    // non-risk columns survive the strip
+    expect(columnConfig.identityProfile).toEqual(['user.user', 'review.flags', 'review.comments']);
+    // defaults are stripped too
+    expect(wrapper.vm.updatedColumnConfig.entitlementComposition).toEqual(['application.application', 'entitlement.entitlement', 'review.flags', 'review.comments']);
+  });
+
+  it('keeps review.riskScore in defaults and saved configs when risk scoring is enabled', async () => {
+    wrapper = mountComponent();
+    await flushPromises();
+
+    const { columnConfig } = wrapper.emitted('input').pop()[0];
+    expect(columnConfig.identityProfile).toContain('review.riskScore');
   });
 });

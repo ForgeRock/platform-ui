@@ -17,6 +17,13 @@
  * computes the per-factor "points" contribution shown in the UI.
  */
 
+// IGA internal roles that grant risk score visibility in the enduser app —
+// admins see it whenever the tenant config enables the feature
+export const RISK_SCORE_ROLES = Object.freeze({
+  RISK_SCORE_VIEW: 'risk_score_view',
+  RISK_SCORE_ADMIN: 'risk_score_admin',
+});
+
 // Fallback bands mirroring the shipped risk_score_config.json
 // (default-v1.5.0). Used when the tenant config isn't available — the config
 // endpoint is admin-gated, but table cells render for all users.

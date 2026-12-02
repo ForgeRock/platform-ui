@@ -20,9 +20,8 @@ of the MIT license. See the LICENSE file for details. -->
         <div class="d-flex flex-grow-1 table-container">
           <FrAccessRequestList
             :is-loading="isLoading"
-            :is-admin="props.isAdmin"
+            :show-risk-score="props.showRiskScore"
             :list-name="title"
-            show-risk-score
             :request-status="status"
             :requests="accessRequests"
             @open-detail="$emit('navigate-to-details', $event)">
@@ -174,6 +173,11 @@ const props = defineProps({
     default: false,
   },
   isAdmin: {
+    type: Boolean,
+    default: false,
+  },
+  // Renders a risk score badge on rows whose request record carries a riskScore block
+  showRiskScore: {
     type: Boolean,
     default: false,
   },

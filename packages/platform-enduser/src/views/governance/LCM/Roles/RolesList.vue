@@ -84,6 +84,12 @@ of the MIT license. See the LICENSE file for details. -->
                 <template #cell(description)="{ item }">
                   {{ item?.description || blankValueIndicator }}
                 </template>
+                <template #cell(riskScore)="{ item }">
+                  <FrRiskScoreBadge
+                    :risk-score="item.riskScore"
+                    entity="role"
+                    @open-modal="riskModalItem = item" />
+                </template>
                 <template #cell(actions)="{ item }">
                   <FrActionsCell
                     :divider="false"
@@ -176,6 +182,12 @@ of the MIT license. See the LICENSE file for details. -->
               <template #cell(description)="{ item }">
                 {{ item?.description || blankValueIndicator }}
               </template>
+              <template #cell(riskScore)="{ item }">
+                <FrRiskScoreBadge
+                  :risk-score="item.riskScore"
+                  entity="role"
+                  @open-modal="riskModalItem = item" />
+              </template>
               <template #cell(actions)="{ item }">
                 <FrActionsCell
                   :divider="false"
@@ -211,6 +223,12 @@ of the MIT license. See the LICENSE file for details. -->
       :request-id="requestId"
       router-path="AdministerRoles"
       :success-text="i18n.global.t('governance.administer.roles.successPublish')" />
+    <EntitlementRiskScoreModal
+      v-if="riskModalItem"
+      :parsed-score="parseRiskScore(riskModalItem.riskScore)"
+      :display-name="riskModalItem.name || blankValueIndicator"
+      entity="role"
+      @close="riskModalItem = null" />
   </BContainer>
 </template>
 
@@ -253,8 +271,12 @@ import FrSearchResultsAnnouncer from '@forgerock/platform-shared/src/components/
 import { blankValueIndicator } from '@forgerock/platform-shared/src/utils/governance/constants';
 import FrIcon from '@forgerock/platform-shared/src/components/Icon';
 import FrSpinner from '@forgerock/platform-shared/src/components/Spinner';
+import FrRiskScoreBadge from '@forgerock/platform-shared/src/components/governance/RiskScore/RiskScoreBadge';
+import EntitlementRiskScoreModal from '@forgerock/platform-shared/src/components/governance/RiskScore/EntitlementRiskScoreModal';
+import { parseRiskScore } from '@forgerock/platform-shared/src/utils/governance/riskScore';
 import FrRequestSubmitSuccessModal from '@/views/governance/LCM/RequestSubmitSuccessModal';
 import i18n from '@/i18n';
+import store from '@/store';
 
 // composables
 const router = useRouter();
@@ -306,6 +328,7 @@ const showAddButton = ref(false);
 const showDeleteButton = ref(false);
 const tabIndex = ref(0);
 const requestId = ref('');
+const riskModalItem = ref(null);
 const roleColumns = ref([
   {
     key: 'name',
@@ -318,6 +341,15 @@ const roleColumns = ref([
     key: 'description',
     label: i18n.global.t('common.description'),
   },
+  // Risk score column renders only when the viewer has
+  // risk score roles; the badge cell reads item.riskScore
+  ...((store.state.govRiskScoring) ? [{
+    key: 'riskScore',
+    label: i18n.global.t('governance.riskScore.riskScoreColumn'),
+    sortable: true,
+    sortKey: 'riskScore.score',
+    class: 'w-140px fr-no-resize',
+  }] : []),
   {
     key: 'actions',
     label: i18n.global.t('common.actions'),
@@ -352,6 +384,15 @@ async function queryRoles(resource = 'role') {
         roleStatus: roleStatus.value,
         _sortKeys: `${sortDesc.value ? '-' : ''}${sortBy.value}`,
       };
+      // riskScore.score is a number; without the int hint the backend sorts it as a string
+      if (sortBy.value === 'riskScore.score') {
+        roleSearchParams._sortType = 'int';
+      }
+      if (store.state.govRiskScoring) {
+        // riskScore rides along so the table can render the risk score badge —
+        // the backend projects the response to this field list
+        roleSearchParams._fields = 'role,riskScore';
+      }
       if (searchValue.value) {
         roleSearchParams._queryFilter = queryFields.map((field) => `${field} co "${searchValue.value}"`).join(' or ');
       }

@@ -17,6 +17,7 @@ import {
 import * as AccessRequestApi from '@forgerock/platform-shared/src/api/governance/AccessRequestApi';
 import * as CommonsApi from '@forgerock/platform-shared/src/api/governance/CommonsApi';
 import FrAccessRequestTable from '@forgerock/platform-shared/src/components/governance/AccessRequestTable';
+import store from '@/store';
 import i18n from '@/i18n';
 import RequestsTab from './RequestsTab';
 
@@ -36,7 +37,9 @@ jest.mock('@forgerock/platform-shared/src/api/CdnApi', () => ({
 describe('RequestsTab', () => {
   const stubProps = {
     global: {
-      plugins: [i18n],
+      // RequestsTab reads SharedStore.riskScoresEnabled for the request-row
+      // risk score badge — needs the Vuex store installed
+      plugins: [i18n, store],
       mocks: {
         $router: {
           push: jest.fn(),

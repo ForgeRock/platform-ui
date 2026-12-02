@@ -85,6 +85,7 @@ of the MIT license. See the LICENSE file for details. -->
             :count="countForTab"
             :hide-actions="tab.hideActions"
             :read-only="isReadOnly"
+            :show-risk-score="tab.key === 'entitlements' ? store.state.govRiskScoring : false"
             :type="tab.type"
             @load-data="loadDataForTab"
             @update-tab-data="updateTabData" />
@@ -155,6 +156,7 @@ import FrDetailsTab from '@forgerock/platform-shared/src/components/governance/L
 import FrRoleRequestProgressModal from '@forgerock/platform-shared/src/components/governance/LCM/Roles/RoleRequestProgressModal';
 import FrRequestSubmitSuccessModal from '@/views/governance/LCM/RequestSubmitSuccessModal';
 import i18n from '@/i18n';
+import store from '@/store';
 
 // Composables
 const route = useRoute();
@@ -257,10 +259,21 @@ async function loadRole() {
 
 /**
  * Get the role's entitlements.
+ * @param {Object} params - sortChanged/pageChange params from EntitlementsTab
  */
-async function loadRoleEntitlements() {
+async function loadRoleEntitlements(params = {}) {
   isLoading.value = true;
-  const { data } = await getRoleDataById(roleId.value, roleStatus.value, 'entitlements');
+  const queryParams = {
+    // riskScore rides along so the entitlements tab can render the risk score
+    // badge — the backend projects the response to this field list
+    _fields: 'application,assignment,descriptor,glossary,entitlement,catalog.id,item,riskScore',
+  };
+  if (params.sortBy) {
+    queryParams._sortKeys = `${params.sortDir === 'desc' ? '-' : ''}${params.sortBy}`;
+    // riskScore.score is a number; without the int hint the backend sorts it as a string
+    if (params.sortBy === 'riskScore.score') queryParams._sortType = 'int';
+  }
+  const { data } = await getRoleDataById(roleId.value, roleStatus.value, 'entitlements', queryParams);
   entitlements.value = data.result;
   entitlementCount.value = data.resultCount;
   isLoading.value = false;
