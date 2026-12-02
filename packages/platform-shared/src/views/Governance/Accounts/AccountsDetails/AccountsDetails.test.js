@@ -73,7 +73,7 @@ function mountComponent(accountType, props = {}, isAdmin = false) {
     delete account.user;
   }
   if (accountType === 'disconnected') {
-    // uncorrelated but still showing the entitlements tab (isCorrelated || isDisconnected)
+    // uncorrelated account on a disconnected application
     delete account.user;
     account.application.isDisconnected = true;
   }
@@ -396,14 +396,15 @@ describe('AccountsDetails', () => {
     expect(wrapper.vm.isDeleting).toBe(false);
   });
 
-  it('should not display entitlement tab for non user account', async () => {
+  it('shows the entitlement tab for an uncorrelated account', async () => {
     mountComponent('orphan');
     await flushPromises();
 
     const tabContainer = wrapper.find('.tabs');
     const tabs = tabContainer.findAll('li');
 
-    expect(tabs.length).toBe(1);
+    expect(tabs.length).toBe(2);
+    expect(tabs.map((tab) => tab.text())).toContain('governance.accounts.details.tabs.entitlements');
   });
 
   async function activateEntitlementsTab() {

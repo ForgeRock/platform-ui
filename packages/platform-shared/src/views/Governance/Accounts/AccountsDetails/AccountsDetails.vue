@@ -41,7 +41,6 @@ of the MIT license. See the LICENSE file for details. -->
         </BTab>
         <BTab
           :title="$t('governance.accounts.details.tabs.entitlements')"
-          v-if="isCorrelated || isDisconnected"
           key="entitlements"
           lazy>
           <FrGovResourceTable
@@ -172,14 +171,12 @@ const entitlementList = ref([]);
 const entitlementTotalCount = ref(0);
 const id = route.params.accountId;
 const isAdmin = computed(() => userStore.adminUser);
-const isCorrelated = computed(() => account.value.user);
-const isDisconnected = computed(() => account.value.application?.isDisconnected);
 const savingGovernanceResourcesStatus = ref('');
 const entitlements = ref([]);
 const requireRequestJustification = ref(false);
 const tabs = computed(() => [
   'details',
-  ...((isCorrelated.value || isDisconnected.value) ? ['entitlements'] : []),
+  'entitlements',
   ...(!props.isEndUser ? ['activity'] : []),
 ]);
 const entitlementTableFields = [
