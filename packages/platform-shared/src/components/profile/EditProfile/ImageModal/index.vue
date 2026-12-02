@@ -10,7 +10,7 @@ of the MIT license. See the LICENSE file for details. -->
     size="lg"
     title-class="h5"
     title-tag="h2"
-    :ok-disabled="imageError"
+    :ok-disabled="Boolean(imageError)"
     :ok-title="$t('common.save')"
     :title="$t('pages.profile.editProfile.profileImageModal.title')"
     @ok="saveProfileImage">
@@ -131,6 +131,12 @@ export default {
      * Update or remove a profile image
      */
     saveProfileImage() {
+      // Reject before persisting what safeImageSrc would only mask at render time
+      if (this.imageURL.length > 0 && !safeImageSrc(this.imageURL)) {
+        this.updateImageError('unsafeUrl');
+        return;
+      }
+
       if (this.imageURL.length === 0) {
         this.$emit('updateProfileImage', [{
           operation: 'remove',
@@ -150,7 +156,8 @@ export default {
       this.imageError = currentValue;
       this.errors = [];
       if (this.imageError) {
-        this.errors = [this.$t('pages.profile.editProfile.profileImageModal.validUrl')];
+        const key = currentValue === 'unsafeUrl' ? 'unsafeUrl' : 'validUrl';
+        this.errors = [this.$t(`pages.profile.editProfile.profileImageModal.${key}`)];
       }
     },
   },
