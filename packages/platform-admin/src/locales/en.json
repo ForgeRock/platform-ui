@@ -7052,5 +7052,208 @@
     "loadError": "Error loading PingOne Recognize Device settings.",
     "deleteSuccess": "PingOne Recognize Device deleted successfully.",
     "deleteError": "Error deleting PingOne Recognize Device."
+  },
+  "gatewayConfigSetModal": {
+    "titleCreate": "Create config set",
+    "toastCreated": "Config set created",
+    "steps": {
+      "identityDescription": "Name the config set so admins can tell it apart.",
+      "tlsTitle": "TLS",
+      "tlsDescription": "Gateways always serve HTTPS. Tell them where to find the server certificate on each gateway host.",
+      "advancedShow": "Show advanced settings",
+      "advancedHide": "Hide advanced settings",
+      "reviewTitle": "Review",
+      "reviewDescription": "Check the configuration before you save. Values you changed from the defaults are marked."
+    },
+    "footer": {
+      "create": "Create config set",
+      "creating": "Creating…"
+    },
+    "review": {
+      "headingIdentity": "Identity",
+      "headingTls": "TLS",
+      "headingAdvanced": "Advanced",
+      "headingFiles": "Files",
+      "labelName": "Name",
+      "labelGatewayUrl": "Gateway URL",
+      "labelCertType": "Certificate type",
+      "labelHttpsPort": "HTTPS port",
+      "labelKeystorePath": "Keystore path",
+      "labelPasswordFilePath": "Password file path",
+      "labelKeyAlias": "Key alias",
+      "labelPemDirectory": "Secrets directory",
+      "labelPemSecretId": "Secret ID",
+      "labelConnectionTimeout": "Connection timeout",
+      "labelSocketTimeout": "Socket timeout",
+      "fileAdmin": "admin.json",
+      "fileAdminDescription": "HTTPS listener and TLS key configuration",
+      "fileBootstrap": "config.json",
+      "fileBootstrapDescription": "Main router, common heap objects and JWT session",
+      "none": "None",
+      "changed": "Changed",
+      "seconds": "{'{'}value{'}'} seconds",
+      "certTypePkcs12": "PKCS#12",
+      "certTypePem": "PEM",
+      "createNote": "Creating saves admin.json and config.json for this config set. Gateways pick them up the next time they restart."
+    },
+    "errorsBlock": {
+      "duplicate": "A config set named “{name}” already exists in this realm.",
+      "nameCheckFailed": "We couldn’t check whether this name is available. Select Retry to try again.",
+      "nameRequired": "Enter a name.",
+      "tooLong": "Name must be 100 characters or fewer.",
+      "invalidUrl": "Enter a valid URL, such as https://gateway.example.com.",
+      "notInteger": "Enter a whole number from 1 to 65535.",
+      "outOfRange": "Enter a whole number from 1 to 65535.",
+      "reservedPort": "Port 8085 is reserved for the admin connector. Choose another port.",
+      "invalidAlias": "Use only lowercase letters, digits, dots, underscores and hyphens.",
+      "looksLikeKeyMaterial": "Enter paths and IDs only, never passwords or key material.",
+      "notANumber": "Enter a number of seconds greater than 0.",
+      "mustBePositive": "Enter a number of seconds greater than 0.",
+      "fieldRequired": "This field is required.",
+      "keystoreRequired": "Enter the keystore path.",
+      "pwFileRequired": "Enter the password file path.",
+      "aliasRequired": "Enter the key alias.",
+      "secretsDirRequired": "Enter the secrets directory.",
+      "secretIdRequired": "Enter the secret ID.",
+      "retry": "Retry",
+      "configSaveFailedTitle": "The configuration was not saved",
+      "configSaveFailedBody": "“{name}” was created but shows as Not configured until its configuration is saved. Your entries are kept: select Create config set to try again. {message}",
+      "createFailedTitle": "The config set could not be created",
+      "createFailedBody": "Nothing was saved. {message}",
+      "noFileName": "Enter the password file name after the last slash."
+    },
+    "common": {
+      "identity": {
+        "name": "Name",
+        "nameHelp": "A unique display name for this config set within the realm.",
+        "gatewayUrl": "Gateway URL (optional)",
+        "gatewayUrlHelp": "The external base URL clients use to reach gateways running this config set. For reference only."
+      },
+      "tls": {
+        "alertTitle": "Enter paths and IDs only",
+        "alertBody": "Never enter passwords or key material here. Install the certificate files on each gateway host yourself; this config only says where they are. Paths can use tokens such as &{'{'}ig.instance.dir{'}'}.",
+        "certType": "Certificate type",
+        "certTypePkcs12": "PKCS#12",
+        "certTypePem": "PEM",
+        "httpsPort": "HTTPS port",
+        "httpsPortHelp": "1–65535. Port 8085 is reserved for the admin connector.",
+        "keystorePath": "Keystore path",
+        "keystorePathHelp": "Path to the PKCS#12 keystore file on the gateway host.",
+        "passwordFilePath": "Keystore password file path",
+        "passwordFilePathHelp": "A file containing only the keystore password, with no trailing spaces or line breaks.",
+        "keyAlias": "Key alias",
+        "keyAliasHelp": "Lowercase letters, digits, dots, underscores and hyphens.",
+        "pemDirectory": "Secrets directory",
+        "pemDirectoryHelp": "Directory on the gateway host that holds the .pem file.",
+        "pemSecretId": "Secret ID (file name)",
+        "pemSecretIdHelp": "The gateway reads {fileName} from the secrets directory.",
+        "pemProvisioningHelp": "Each gateway host needs one PEM file holding the private key followed by the certificate. For example:",
+        "pemProvisioningExample": "cat server.key server.crt > {fileName}",
+        "pkcs12FooterNote": "Each gateway host needs the keystore file and the password file at these paths.",
+        "pemFooterNote": "Each gateway host needs the .pem file in this directory.",
+        "certTypePkcs12Description": "Gateway hosts load a PKCS#12 keystore file from their own filesystem.",
+        "certTypePemDescription": "Gateway hosts fetch the certificate and key from an AIC secret."
+      },
+      "advanced": {
+        "connectionTimeout": "Connection timeout (seconds)",
+        "connectionTimeoutHelp": "How long a gateway waits to connect to a protected service. Default 10.",
+        "socketTimeout": "Socket timeout (seconds)",
+        "socketTimeoutHelp": "How long a gateway waits for data on an open connection. Default 10."
+      }
+    }
+  },
+  "gatewayConfigSetDownloadModal": {
+    "cancel": "Cancel",
+    "config": {
+      "title": "Download config",
+      "intro": "Downloads the current service configuration for “{name}” as config.json.",
+      "footer": {
+        "download": "Download config",
+        "downloading": "Downloading config…"
+      }
+    },
+    "zip": {
+      "title": "Download zip",
+      "intro": "The entire package: base configuration and every route, in the layout PingGateway expects.",
+      "zipAlert": {
+        "title": "For manual distribution only",
+        "body": "These files are specific to this environment; for example, the authorization server location is built in. Don’t use them to move configuration to another AIC environment."
+      },
+      "fileRows": {
+        "adminJson": "config/admin.json",
+        "configJson": "config/config.json",
+        "routesJson": "config/routes/*.json"
+      },
+      "fileDescriptions": {
+        "adminJson": "HTTPS listener and TLS key configuration",
+        "configJson": "Main router, common heap objects and JWT session",
+        "routesJson": "One file per route ({count} files)",
+        "routesJsonNoCount": "One file per route"
+      },
+      "footer": {
+        "download": "Download .zip",
+        "downloading": "Downloading .zip…"
+      }
+    },
+    "errorsBlock": {
+      "title": "The download failed. Please try again.",
+      "retry": "Retry",
+      "missingConfig": "No config.json is available to download. Save the configuration, then try again."
+    }
+  },
+  "gatewayConfigSetDetail": {
+    "meta": {
+      "routesCount": "{count} routes",
+      "lastChanged": "Last changed"
+    },
+    "restartBanner": {
+      "title": "Restart needed",
+      "body": "The base configuration changed. Gateways using this config set load it the next time they restart. This notice clears once a gateway has read the new configuration."
+    },
+    "notConfiguredBanner": {
+      "title": "Configuration incomplete",
+      "body": "This config set has no saved base configuration, so gateways can’t start with it yet. Fill in the TLS settings on the Configuration tab and save."
+    },
+    "configLoadError": "The stored configuration could not be loaded. Saving is disabled until it loads so your stored settings stay unchanged.",
+    "tabs": {
+      "configuration": "Configuration",
+      "tls": "TLS",
+      "routes": "Routes",
+      "dependencies": "Dependencies"
+    },
+    "tabsPlaceholder": "This section is not available yet.",
+    "tls": {
+      "heading": "TLS",
+      "description": "How gateways serve HTTPS. Saving changes here means gateways need a restart."
+    },
+    "delete": {
+      "heading": "Delete config set",
+      "descriptionCount": "Warning: this can’t be undone. Deleting removes this config set and all {count} of its routes together. Service accounts, OAuth2 clients and agents aren’t affected. Gateways already running keep serving their last applied routes until you stop them.",
+      "descriptionOne": "Warning: this can’t be undone. Deleting removes this config set and its 1 route together. Service accounts, OAuth2 clients and agents aren’t affected. Gateways already running keep serving their last applied routes until you stop them.",
+      "descriptionUnknown": "Warning: this can’t be undone. Deleting removes this config set and all its routes together. Service accounts, OAuth2 clients and agents aren’t affected. Gateways already running keep serving their last applied routes until you stop them.",
+      "button": "Delete config set"
+    },
+    "notFound": {
+      "title": "Config set not found",
+      "subtitle": "This config set may have been deleted, or the link is wrong.",
+      "back": "Back to config sets"
+    },
+    "loadError": {
+      "title": "Something went wrong",
+      "subtitle": "Something went wrong, please try again.",
+      "retry": "Retry"
+    },
+    "card": {
+      "heading": "Base configuration",
+      "description": "How admins recognize this config set, plus optional connection settings. Changing the advanced settings means gateways need a restart.",
+      "identityHeading": "Identity",
+      "advancedNote": "Optional. The defaults work for most gateways.",
+      "advancedShow": "Show advanced settings",
+      "advancedHide": "Hide advanced settings",
+      "save": "Save",
+      "saving": "Saving…",
+      "changesSaved": "Changes saved",
+      "saveFailed": "The configuration was not saved. {message}"
+    }
   }
 }

@@ -440,6 +440,21 @@ describe('Field Component', () => {
       expect(input.attributes('readonly')).toBe('');
     });
 
+    it('keeps the normal input when ignoreEsvPlaceholders is set, even for placeholder-looking values', async () => {
+      // Gateway path tokens are runtime syntax, not ESV variables, so the field must stay editable.
+      wrapper = setup({
+        propsData: {
+          name: 'bob', value: '&{ig.instance.dir}/keystore.p12', type: 'string', ignoreEsvPlaceholders: true,
+        },
+      });
+
+      await flushPromises();
+
+      expect(wrapper.vm.component).toBe('FrBasicInput');
+      const input = wrapper.find('input');
+      expect(input.attributes('readonly')).toBeUndefined();
+    });
+
     it('switches to the ReadonlyPlaceholderInput instead of the normal input type when the value is changed to a placeholder string and placeholder entry is allowed', async () => {
       wrapper = setup({
         global: {

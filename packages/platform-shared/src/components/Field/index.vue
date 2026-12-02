@@ -111,10 +111,15 @@ export default {
       type: Boolean,
       default: false,
     },
+    /** Prevents runtime syntax such as Gateway path tokens from being mistaken for ESV variables. */
+    ignoreEsvPlaceholders: {
+      type: Boolean,
+      default: false,
+    },
   },
   data() {
     return {
-      fieldContainsPlaceholder: doesValueContainPlaceholder(this.$attrs.value),
+      fieldContainsPlaceholder: !this.ignoreEsvPlaceholders && doesValueContainPlaceholder(this.$attrs.value),
     };
   },
   watch: {
@@ -165,7 +170,7 @@ export default {
      * Top level component to be rendered by the Field
      */
     component() {
-      if (this.fieldContainsPlaceholder) {
+      if (this.fieldContainsPlaceholder && !this.ignoreEsvPlaceholders) {
         return 'FrReadonlyPlaceholderInput';
       }
       if (this.effectiveCanEnterPlaceholders && isFieldTypeSupportedForPlaceholderEntry(this.type)) {
@@ -220,7 +225,9 @@ export default {
      */
     valueUpdated(newVal) {
       // Only check value changes for placeholders in when the value can contain a placeholder change
-      if (this.component === 'FrReadonlyPlaceholderInput' || this.effectiveCanEnterPlaceholders) {
+      if (this.ignoreEsvPlaceholders) {
+        this.fieldContainsPlaceholder = false;
+      } else if (this.component === 'FrReadonlyPlaceholderInput' || this.effectiveCanEnterPlaceholders) {
         this.fieldContainsPlaceholder = doesValueContainPlaceholder(newVal);
       }
     },
