@@ -150,6 +150,26 @@ export default class ProvisioningTabPage {
     return cy.get('[data-testid="obj-recon-non-account"]', { timeout: 15000 });
   }
 
+  // ── Data tab (object-type editor) ─────────────────────────────────────────────
+
+  static get dataNavItem() {
+    return cy.get('.fr-simple-nav').contains('a, button', 'Data', { timeout: 15000 });
+  }
+
+  static get dataGridContainer() {
+    // DataList's testid falls through to the FrListResource root; it wraps the
+    // spinner, the empty state and the table (hidden via v-show when empty)
+    return cy.get('[data-testid="obj-data"]', { timeout: 15000 });
+  }
+
+  static get dataGridRows() {
+    return cy.get('[data-testid="obj-data"] table tbody tr:not(.b-table-empty-row)');
+  }
+
+  static get dataGridNoRecords() {
+    return cy.get('[data-testid="obj-data"] [data-testid="no-resources-found"]', { timeout: 15000 });
+  }
+
   static nonAccountReconHeading(appName, objectTypeName) {
     // "Reconcile <AppName> <ObjectType>" — the object type is startCased for display
     return ProvisioningTabPage.nonAccountReconContainer.findByRole('heading', { name: new RegExp(`Reconcile ${appName} ${objectTypeName}`, 'i') });
