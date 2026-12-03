@@ -6610,7 +6610,7 @@
       "inboundHeading": "Configure in your recognize tenant",
       "customerName": "Customer Name",
       "authenticationServiceUrl": "Authentication Service URL",
-      "serverApiUrl": "Server API URL",
+      "operationsServiceUrl": "Operations Service URL",
       "jwkUri": "JWK URI",
       "errors": {
         "loadError": "An error occurred while loading PingOne Recognize Environments",
