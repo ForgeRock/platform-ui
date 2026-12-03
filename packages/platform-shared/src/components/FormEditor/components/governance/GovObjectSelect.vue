@@ -68,7 +68,12 @@ const resourcePath = computed(() => (getResourcePath(propertyType.value)));
  * @param {String} value - The new value to be set.
  */
 function updateValue(value) {
-  const propValue = getValuePath(propertyType.value, value.split('/').pop());
+  // entitlement ids are stored raw: the account-attribute payload and the
+  // catalog id must match, and no consumer parses an entitlement/ resource
+  // path (managed object types keep the managed/ ref convention)
+  const propValue = propertyType.value === 'entitlement'
+    ? value.split('/').pop()
+    : getValuePath(propertyType.value, value.split('/').pop());
   emit('update:model', { path: props.property.model, value: propValue });
 }
 

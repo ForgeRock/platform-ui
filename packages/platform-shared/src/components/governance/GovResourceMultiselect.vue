@@ -126,14 +126,54 @@ const initialValuesLoad = ref(false);
 const options = ref([]);
 const optionsLoad = ref(false);
 const selectValue = ref([...props.value]);
+// value → display text captured from every option set this component has seen
+// (initial lookups, search results, preloaded sidecar data). Selected values
+// are filtered out of fetched results, so once a value is picked its named
+// option disappears from the list the field resolves labels against — the
+// cache re-supplies it so the tag keeps the display name.
+const displayNameCache = ref({});
+
+/**
+ * Records the display text of the given options in the cache.
+ * @param {Array} optionList - Options of { value, text } to remember.
+ */
+function cacheOptionNames(optionList) {
+  if (!Array.isArray(optionList) || !optionList.length) return;
+  const next = { ...displayNameCache.value };
+  optionList.forEach((option) => {
+    if (!option?.value || !option?.text) return;
+    // entitlement rows identify by a composite path (application/objectType/name)
+    // whose final segment is the bare value account attributes store — alias the
+    // segment to the name too, so stored bare values resolve to the same name
+    next[option.value] = option.text;
+    if (option.value.includes('/')) next[option.value.split('/').pop()] = option.text;
+  });
+  displayNameCache.value = next;
+}
 
 // computed
 // Selected users are filtered from the fetched list inside getResourceList;
 // dedupe here so an option that is both an initial value and a fetched
-// result does not render twice.
+// result does not render twice. Selected values whose named option was
+// filtered away are re-added from the display-name cache: hideSelected
+// keeps them out of the dropdown, but the field resolves its selected
+// labels against this list. A legacy path-shaped value (entitlement/ or
+// managed/ prefixed, or a composite id) resolves through its final segment,
+// since options are keyed by the bare value.
 const selectOptions = computed(() => {
   const merged = [...initialValues.value, ...options.value];
-  return merged.filter((option, index) => merged.findIndex((other) => other.value === option.value) === index);
+  const deduped = merged.filter((option, index) => merged.findIndex((other) => other.value === option.value) === index);
+  const listed = new Set(deduped.map((option) => option.value));
+  // singleSelect parents pass a bare id string rather than an array
+  const valueList = Array.isArray(props.value) ? props.value : [props.value].filter((value) => value !== '' && value !== null && value !== undefined);
+  valueList.forEach((value) => {
+    const segment = value?.includes?.('/') ? value.split('/').pop() : '';
+    const cachedName = displayNameCache.value[value] || (segment && displayNameCache.value[segment]);
+    if (!listed.has(value) && cachedName) {
+      deduped.push({ text: cachedName, value });
+    }
+  });
+  return deduped;
 });
 
 /**
@@ -151,7 +191,8 @@ async function getInitialValues(resourceIds) {
     initialValues.value = initialData.map((resourcePromise) => {
       const resource = resourcePromise.data.result[0];
       return props.optionFunction(resource, props.resource);
-    }) || [];
+    }).filter((option) => option?.value) || [];
+    cacheOptionNames(initialValues.value);
   } catch {
     initialValues.value = resourceIds.map((value) => props.optionFunction({ id: value, name: value }, null));
   } finally {
@@ -174,6 +215,7 @@ async function getResourceList(queryString, setValue) {
     selectValue.value = [...incoming];
   } else if (!initialValuesLoad.value && props.preloadedOptions.length && props.preloadedOptions.length === props.value.length) {
     initialValues.value = props.preloadedOptions;
+    cacheOptionNames(props.preloadedOptions);
     initialValuesLoad.value = true;
     selectValue.value = [...props.value];
   } else if ((setValue && !isEqual(props.value, selectValue.value)) || (!optionsLoad.value && props.value.length)) {
@@ -186,11 +228,16 @@ async function getResourceList(queryString, setValue) {
       props.resource,
       props.queryParamFunction(queryString, props.resource, false, props.customQuery),
     );
-    options.value = data.result
+    const mappedOptions = data.result
       ?.map((resource) => props.optionFunction(resource, props.resource))
-      ?.filter((option) => props.singleSelect || (!selectValue.value.includes(option.value)
-        && !initialValues.value.some((initial) => initial.value === option.value)))
+      .filter((option) => option?.value)
       || [];
+    // cache every fetched option's name before the selected-value filter runs:
+    // a picked value's option is filtered out of the list, and the cache is
+    // what keeps its display name resolvable for the tag afterwards
+    cacheOptionNames(mappedOptions);
+    options.value = mappedOptions.filter((option) => props.singleSelect || (!selectValue.value.includes(option.value)
+      && !initialValues.value.some((initial) => initial.value === option.value)));
   } catch {
     options.value = [];
   } finally {

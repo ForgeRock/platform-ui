@@ -53,12 +53,14 @@ const propertyType = computed(() => (isCustom.value
   : props.property.options.object
 ));
 const queryParamFunction = computed(() => (queryParamFunctionWithCustom(isCustom.value, props.property.options.queryProperties)));
-const optionFunction = computed(() => (optionFunctionWithCustom(isCustom.value, props.property.options.displayProperty)));
 
 const queryFilter = computed(() => props.property.options.queryFilter || '');
 const resourceFunction = computed(() => (getResourceFunction(propertyType.value)));
 const resourcePath = computed(() => (getResourcePath(propertyType.value)));
-const preloadedOptions = computed(() => (props.property.initialData || []).map((entry) => optionFunction.value(entry, resourcePath.value)));
+const optionFunction = computed(() => (optionFunctionWithCustom(isCustom.value, props.property.options.displayProperty)));
+const preloadedOptions = computed(() => (props.property.initialData || [])
+  .map((entry) => optionFunction.value(entry, resourcePath.value))
+  .filter((option) => option?.value));
 
 /**
  * Emits update:model event with the new value.
@@ -67,7 +69,10 @@ const preloadedOptions = computed(() => (props.property.initialData || []).map((
  */
 function updateValue(value) {
   const valuePaths = value.map((id) => {
-    if (propertyType.value === 'entitlement') return `entitlement/${id}`;
+    // entitlement ids are stored raw: the account-attribute payload and the
+    // catalog id must match, and no consumer parses an entitlement/ resource
+    // path (managed object types keep the managed/ ref convention)
+    if (propertyType.value === 'entitlement') return id;
     return `managed/${propertyType.value}/${id}`;
   });
   emit('update:model', { path: props.property.model, value: valuePaths });

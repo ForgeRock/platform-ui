@@ -5,6 +5,29 @@
  * of the MIT license. See the LICENSE file for details.
  */
 
+import { escapeQueryFilterValue } from '../queryFilterUtils';
+
+/**
+ * Extracts the source id stored on an account property from an entitlement's
+ * composite keys.entitlementId. Connected and disconnected catalog rows both
+ * use <applicationId>/<objectType>/<sourceId>; a bare source id is also valid.
+ * Connector-specific fields are consulted only when the account schema names
+ * one through referencedObjectField (for example, _id or __NAME__ on the
+ * entitlement object); otherwise no connector-specific fallback is attempted.
+ *
+ * @param {Object} resource - An entitlement catalog row or account grant.
+ * @param {String} [referencedObjectField] - Schema-declared entitlement property
+ *   to use instead of keys.entitlementId.
+ * @returns {String|undefined} The final non-empty id segment, if available.
+ */
+export function getEntitlementAccountValue(resource, referencedObjectField) {
+  const entitlementId = referencedObjectField
+    ? resource?.entitlement?.[referencedObjectField]
+    : resource?.keys?.entitlementId;
+  if (typeof entitlementId !== 'string' || !entitlementId) return undefined;
+  return entitlementId.split('/').pop() || undefined;
+}
+
 /**
  * Extracts the object type from an account resource.
  *
@@ -67,6 +90,69 @@ export function getAccountObjectTypeNameFromApp(app) {
 export function getAccountAttribute(item) {
   return item?.item?.accountAttribute
   || item?.application?.objectTypes?.find((x) => (x.name === item.item?.objectType))?.accountAttribute;
+}
+
+/**
+ * Maps the account attributes of an application that are provisioned through
+ * entitlements to the object type that provisions them: each object type that
+ * declares an accountAttribute maps grants of that object type onto the named
+ * account attribute (e.g. a '__GROUP__' type with accountAttribute 'memberOf'
+ * populates the account's memberOf field).
+ *
+ * @param {Object} app - The application object, as returned by getApplication.
+ * @returns {Object} Map of account attribute name → entitlement object type name.
+ */
+export function getEntitlementAccountAttributes(app) {
+  return (app?.objectTypes || [])
+    .filter((type) => type.accountAttribute)
+    .reduce((map, type) => ({ ...map, [type.accountAttribute]: type.name }), {});
+}
+
+/**
+ * Extracts the entitlement scope from an object-type schema's flagged
+ * properties: a property marked isEntitlement whose reference names an object
+ * type (e.g. an 'Entitlements' array referencing 'Entitlement') identifies the
+ * catalog object type its values come from, so the field can be searched even
+ * when neither the application's accountAttribute mapping nor the account's
+ * grants identify it. Connector schemas express the same scope with the
+ * non-account-object convention, where nonAccountObject holds the referenced
+ * object type name; a boolean nonAccountObject (the platform-admin NAO shape)
+ * names no type and cannot scope a search.
+ *
+ * @param {Object} properties - The schema's properties map, as returned by
+ *   getObjectTypeSchema (data.properties).
+ * @returns {Object} Map of property name → referenced entitlement object type.
+ */
+export function getEntitlementAttributesFromSchema(properties) {
+  return Object.entries(properties || {})
+    .filter(([, property]) => property?.isEntitlement)
+    .reduce((map, [name, property]) => {
+      const objectType = property.reference?.objectType
+        || (typeof property.nonAccountObject === 'string' ? property.nonAccountObject : undefined);
+      if (!objectType) return map;
+      return { ...map, [name]: objectType };
+    }, {});
+}
+
+/**
+ * Builds the entitlement-catalog scope clauses for an account attribute: the
+ * catalog must be filtered to the account's application and — when known — the
+ * entitlement object type that provisions the attribute, or searches return
+ * rows from every application/object type.
+ *
+ * @param {string} applicationId - The account's application id.
+ * @param {string} [objectType] - The entitlement object type provisioning the attribute,
+ *   when the application's accountAttribute mapping identified it.
+ * @returns {string[]} queryFilter clauses joined with ' and ' by the caller;
+ *   empty when the application id is unknown (no scope can be enforced).
+ */
+export function getEntitlementScopeClauses(applicationId, objectType) {
+  if (!applicationId) return [];
+  // ids are server-derived, so escape them like user input: an apostrophe in
+  // either value would break (or extend) the single-quoted filter literal
+  const clauses = [`application.id eq '${escapeQueryFilterValue(applicationId)}'`];
+  if (objectType) clauses.push(`item.objectType eq '${escapeQueryFilterValue(objectType)}'`);
+  return clauses;
 }
 
 /**

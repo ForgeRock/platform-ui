@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2024-2025 ForgeRock. All rights reserved.
+ * Copyright (c) 2024-2026 ForgeRock. All rights reserved.
  *
  * This software may be modified and distributed under the terms
  * of the MIT license. See the LICENSE file for details.
@@ -8,6 +8,7 @@
 import { getManagedResourceList } from '@forgerock/platform-shared/src/api/ManagedResourceApi';
 import { getEntitlementList } from '@forgerock/platform-shared/src/api/governance/EntitlementApi';
 import { getApplications } from '@forgerock/platform-shared/src/api/governance/ApplicationsApi';
+import { getEntitlementAccountValue } from '@forgerock/platform-shared/src/utils/governance/entitlements';
 import i18n from '@/i18n';
 
 /**
@@ -93,7 +94,7 @@ export function optionFunction(resource, resourceType) {
     case 'entitlement':
       return {
         text: resource.descriptor?.idx['/entitlement'].displayName || resource.entitlement?.__NAME__,
-        value: resource.id,
+        value: getEntitlementAccountValue(resource),
       };
     default:
       return {
@@ -186,10 +187,10 @@ export function queryParamFunction(queryString, resourceType, singleResource = f
     return queryParams;
   }
   if (resourceType === 'entitlement') {
-    const fields = ['id', 'descriptor.idx./entitlement.displayName', 'entitlement.__NAME__', 'application.name'];
+    const searchFields = ['descriptor.idx./entitlement.displayName', 'entitlement.__NAME__'];
     queryParams.pageSize = 10;
-    queryParams.fields = fields.join(',');
-    queryParams.queryFilter = getQueryFilterWithCustomFilter(queryString, fields, customQueryFilter);
+    queryParams.fields = 'id,keys,entitlement,descriptor,application.name';
+    queryParams.queryFilter = getQueryFilterWithCustomFilter(queryString, searchFields, customQueryFilter);
     return queryParams;
   }
   queryParams.queryString = queryString;

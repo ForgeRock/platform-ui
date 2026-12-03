@@ -149,7 +149,7 @@ export default {
       this.savedData = this.optionFunction(this.savedData, this.resource);
     }
 
-    if (!isEmpty(this.savedData)) {
+    if (!isEmpty(this.savedData) && this.savedData.value) {
       await this.getResourceList(false);
       this.handleInput(this.savedData.value, true);
     } else {
@@ -211,7 +211,9 @@ export default {
       if (this.showingInitialOptions && !queryString) return Promise.resolve();
 
       return this.resourceFunction(this.resource, this.queryParamFunction(queryString, this.resource, false, this.customQuery)).then(({ data }) => {
-        this.options = data.result.map((option) => this.optionFunction(option, this.resource));
+        this.options = data.result
+          .map((option) => this.optionFunction(option, this.resource))
+          .filter((option) => option?.value);
         this.showingInitialOptions = !queryString;
         const selectedValue = !isEmpty(this.savedData)
           ? this.savedData.value

@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2024-2025 ForgeRock. All rights reserved.
+ * Copyright (c) 2024-2026 ForgeRock. All rights reserved.
  *
  * This software may be modified and distributed under the terms
  * of the MIT license. See the LICENSE file for details.
@@ -71,9 +71,23 @@ describe('objectSelect utils', () => {
       expect(optionFunction(resource, 'alpha_role')).toEqual({ text: 'Admin', value: 'roleId1' });
     });
 
-    it('returns formatted entitlement option', () => {
-      const resource = { id: 'entitlementId1', descriptor: { idx: { '/entitlement': { displayName: 'Entitlement1' } } } };
-      expect(optionFunction(resource, 'entitlement')).toEqual({ text: 'Entitlement1', value: 'entitlementId1' });
+    it('returns the canonical account-property value for an entitlement option', () => {
+      const resource = {
+        id: 'entitlementId1',
+        keys: { entitlementId: 'app-1/__GROUP__/expected-value' },
+        entitlement: { objectGUID: 'wrong-value' },
+        descriptor: { idx: { '/entitlement': { displayName: 'Entitlement1' } } },
+      };
+      expect(optionFunction(resource, 'entitlement')).toEqual({ text: 'Entitlement1', value: 'expected-value' });
+    });
+
+    it('does not substitute connector-specific fields when keys.entitlementId is missing', () => {
+      const resource = {
+        id: 'appId/__GROUP__/wrong-value',
+        entitlement: { _id: 'also-wrong', objectGUID: 'wrong-value' },
+        descriptor: { idx: { '/entitlement': { displayName: 'Human Resources' } } },
+      };
+      expect(optionFunction(resource, 'entitlement')).toEqual({ text: 'Human Resources', value: undefined });
     });
 
     it('returns formatted default option', () => {

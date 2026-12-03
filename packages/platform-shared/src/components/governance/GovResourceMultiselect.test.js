@@ -207,4 +207,78 @@ describe('GovResourceMultiselect', () => {
       expect(wrapper.vm.selectValue).toEqual(['app2']);
     });
   });
+
+  it('keeps a picked option’s display name after later searches filter it from the list', async () => {
+    jest.useFakeTimers();
+    try {
+      // the search that found "App 2" runs before the pick; the round-trip and
+      // any later search then exclude the selected value from fetched options —
+      // the tag must still resolve to the display name, not the raw value
+      CommonsApi.getResource.mockImplementation((resource, params) => {
+        const found = params?.queryString === 'app2';
+        return Promise.resolve({
+          data: {
+            result: found
+              ? [{ name: 'App 2', id: 'app2' }]
+              : [{ name: 'App 1', id: 'app1' }],
+          },
+        });
+      });
+      wrapper = mountComponent();
+      await flushPromises();
+      const input = wrapper.findComponent('[name="testName"]');
+
+      // search finds the option, the user picks it, the value round-trips
+      input.vm.$emit('search-change', 'app2');
+      jest.advanceTimersByTime(600);
+      await flushPromises();
+      input.vm.$emit('input', ['app2']);
+      await flushPromises();
+      wrapper.setProps({ value: ['app2'] });
+      input.vm.$emit('search-change', '');
+      jest.advanceTimersByTime(600);
+      await flushPromises();
+
+      // the selected value's option is filtered out of fetched results; the
+      // display-name cache must re-supply it for the field's label resolution
+      const selected = wrapper.vm.selectOptions.find((option) => option.value === 'app2');
+      expect(selected).toEqual({ text: 'App 2', value: 'app2' });
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('keeps preloaded display names resolvable for their selected values', async () => {
+    wrapper = mountComponent({
+      value: ['app1'],
+      preloadedOptions: [{ text: 'App 1', value: 'app1' }],
+    });
+    await flushPromises();
+
+    // a later search without the selected value must not erase its name
+    CommonsApi.getResource.mockResolvedValue({
+      data: { result: [{ name: 'App 9', id: 'app9' }] },
+    });
+    const input = wrapper.findComponent('[name="testName"]');
+    input.vm.$emit('search-change', 'app9');
+    jest.advanceTimersByTime(600);
+    await flushPromises();
+
+    const selected = wrapper.vm.selectOptions.find((option) => option.value === 'app1');
+    expect(selected).toEqual({ text: 'App 1', value: 'app1' });
+  });
+
+  it('names a legacy path-shaped stored value through its final segment', async () => {
+    // accounts storing entitlement/ or managed/ prefixed (or composite) values
+    // predate the bare-id option convention — the segment fallback keeps their
+    // tag rendering under the display name of the matching bare option
+    wrapper = mountComponent({
+      value: ['entitlement/app2'],
+      preloadedOptions: [{ text: 'App 2', value: 'app2' }],
+    });
+    await flushPromises();
+
+    const selected = wrapper.vm.selectOptions.find((option) => option.value === 'entitlement/app2');
+    expect(selected).toEqual({ text: 'App 2', value: 'entitlement/app2' });
+  });
 });

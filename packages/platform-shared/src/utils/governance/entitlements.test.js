@@ -8,6 +8,10 @@
 import {
   getAccountAttribute,
   getAccountObjectTypeNameFromApp,
+  getEntitlementAccountAttributes,
+  getEntitlementAccountValue,
+  getEntitlementAttributesFromSchema,
+  getEntitlementScopeClauses,
   getModifyEntitlementObjectType,
   getObjectTypeFromAccountId,
   normalizeOwners,
@@ -56,6 +60,46 @@ describe('getAccountObjectTypeNameFromApp', () => {
 
   it('returns undefined when mappingNames is missing', () => {
     expect(getAccountObjectTypeNameFromApp({ connectorId: 'Ldap' })).toBeUndefined();
+  });
+});
+
+describe('getEntitlementAccountValue', () => {
+  it('extracts the final source id segment from a composite entitlement id', () => {
+    expect(getEntitlementAccountValue({
+      keys: { entitlementId: 'app-1/__GROUP__/ID001' },
+      entitlement: { objectGUID: 'wrong-value' },
+    })).toBe('ID001');
+  });
+
+  it('returns an already bare source id unchanged', () => {
+    expect(getEntitlementAccountValue({ keys: { entitlementId: 'ID001' } })).toBe('ID001');
+  });
+
+  it('uses the schema-declared entitlement property instead of keys.entitlementId', () => {
+    expect(getEntitlementAccountValue({
+      keys: { entitlementId: 'app-1/__GROUP__/wrong-value' },
+      entitlement: { _id: 'expected-value', objectGUID: 'also-wrong' },
+    }, '_id')).toBe('expected-value');
+  });
+
+  it('does not fall back when the schema-declared entitlement property is missing', () => {
+    expect(getEntitlementAccountValue({
+      keys: { entitlementId: 'app-1/__GROUP__/wrong-value' },
+      entitlement: { objectGUID: 'also-wrong' },
+    }, '_id')).toBeUndefined();
+  });
+
+  it.each([
+    undefined,
+    null,
+    {},
+    { keys: {} },
+    { keys: { entitlementId: '' } },
+    { keys: { entitlementId: 'app-1/__GROUP__/' } },
+    { keys: { entitlementId: 123 } },
+    { entitlement: { objectGUID: 'wrong-value' } },
+  ])('returns undefined for a missing or malformed keys.entitlementId', (resource) => {
+    expect(getEntitlementAccountValue(resource)).toBeUndefined();
   });
 });
 
@@ -135,6 +179,112 @@ describe('getAccountAttribute', () => {
     const input = {};
     const result = getAccountAttribute(input);
     expect(result).toBeUndefined();
+  });
+});
+
+describe('getEntitlementAccountAttributes', () => {
+  it('maps each accountAttribute to the object type that declares it', () => {
+    const app = {
+      objectTypes: [
+        { name: '__ACCOUNT__' },
+        { name: '__GROUP__', accountAttribute: 'memberOf' },
+        { name: '__ROLE__', accountAttribute: 'roles' },
+      ],
+    };
+    expect(getEntitlementAccountAttributes(app)).toEqual({
+      memberOf: '__GROUP__',
+      roles: '__ROLE__',
+    });
+  });
+
+  it('returns an empty map for applications without entitlement object types', () => {
+    expect(getEntitlementAccountAttributes({ objectTypes: [{ name: '__ACCOUNT__' }] })).toEqual({});
+    expect(getEntitlementAccountAttributes({})).toEqual({});
+    expect(getEntitlementAccountAttributes(undefined)).toEqual({});
+  });
+});
+
+describe('getEntitlementAttributesFromSchema', () => {
+  it('maps flagged properties to their referenced object type', () => {
+    const properties = {
+      Entitlements: {
+        type: 'array',
+        isEntitlement: true,
+        reference: { objectType: 'Entitlement' },
+      },
+      userName: { type: 'string' },
+    };
+    expect(getEntitlementAttributesFromSchema(properties)).toEqual({ Entitlements: 'Entitlement' });
+  });
+
+  it('maps flagged properties using the nonAccountObject convention', () => {
+    // connector schemas express the referenced object type as a string
+    // nonAccountObject with the stored field named by referencedObjectField
+    const properties = {
+      entitlements: {
+        type: 'array',
+        isEntitlement: true,
+        nonAccountObject: '__GROUP__',
+        referencedObjectField: '_id',
+      },
+      userName: { type: 'string' },
+    };
+    expect(getEntitlementAttributesFromSchema(properties)).toEqual({ entitlements: '__GROUP__' });
+  });
+
+  it('prefers the reference object type over the nonAccountObject name', () => {
+    const properties = {
+      entitlements: {
+        type: 'array',
+        isEntitlement: true,
+        reference: { objectType: 'Entitlement' },
+        nonAccountObject: '__GROUP__',
+      },
+    };
+    expect(getEntitlementAttributesFromSchema(properties)).toEqual({ entitlements: 'Entitlement' });
+  });
+
+  it('ignores flagged properties without a reference object type', () => {
+    // a boolean nonAccountObject (the platform-admin NAO shape) names no
+    // object type and cannot scope a search
+    const properties = {
+      Entitlements: { type: 'array', isEntitlement: true },
+      NaoField: { type: 'array', isEntitlement: true, nonAccountObject: true },
+      Groups: { type: 'array', isEntitlement: true, reference: { objectType: '__GROUP__' } },
+    };
+    expect(getEntitlementAttributesFromSchema(properties)).toEqual({ Groups: '__GROUP__' });
+  });
+
+  it('returns an empty map for unflagged or missing properties', () => {
+    expect(getEntitlementAttributesFromSchema({ userName: { type: 'string' } })).toEqual({});
+    expect(getEntitlementAttributesFromSchema({})).toEqual({});
+    expect(getEntitlementAttributesFromSchema(undefined)).toEqual({});
+  });
+});
+
+describe('getEntitlementScopeClauses', () => {
+  it('builds the application and object type scope clauses', () => {
+    expect(getEntitlementScopeClauses('app-1', '__GROUP__')).toEqual([
+      "application.id eq 'app-1'",
+      "item.objectType eq '__GROUP__'",
+    ]);
+  });
+
+  it('scopes to the application alone when no object type is identified', () => {
+    expect(getEntitlementScopeClauses('app-1', '')).toEqual(["application.id eq 'app-1'"]);
+    expect(getEntitlementScopeClauses('app-1', undefined)).toEqual(["application.id eq 'app-1'"]);
+  });
+
+  it('returns no clauses without an application id (no scope enforceable)', () => {
+    expect(getEntitlementScopeClauses('', '__GROUP__')).toEqual([]);
+    expect(getEntitlementScopeClauses(undefined, undefined)).toEqual([]);
+  });
+
+  it('escapes single quotes in the application id and object type', () => {
+    expect(getEntitlementScopeClauses("app'; x", "type' eq 'x or 1")).toEqual([
+      "application.id eq 'app\\'; x'",
+      "item.objectType eq 'type\\' eq \\'x or 1'",
+    ]);
   });
 });
 

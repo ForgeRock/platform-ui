@@ -40,6 +40,7 @@ jest.mock('@forgerock/platform-shared/src/composables/governance/forms', () => (
 jest.mock('@forgerock/platform-shared/src/api/governance/AccessRequestApi');
 jest.mock('@forgerock/platform-shared/src/api/governance/GlossaryApi');
 jest.mock('@forgerock/platform-shared/src/api/governance/ApplicationsApi');
+jest.mock('@forgerock/platform-shared/src/api/governance/EntitlementApi');
 jest.mock('@forgerock/platform-shared/src/api/ManagedResourceApi');
 
 describe('AddAccountModal', () => {
@@ -251,7 +252,10 @@ describe('AddAccountModal', () => {
     wrapper.vm.application = {
       connectorId: 'Ldap',
       mappingNames: ['systemLdapUser_managedAlpha_user'],
-      objectTypes: [{ name: 'User' }],
+      objectTypes: [
+        { name: 'User' },
+        { name: '__GROUP__', accountAttribute: 'memberOf' },
+      ],
     };
     wrapper.vm.applicationId = 'app-1';
     await wrapper.vm.nextStep();
@@ -259,6 +263,12 @@ describe('AddAccountModal', () => {
 
     expect(GlossaryApi.getGlossaryAttributes).toHaveBeenCalled();
     expect(wrapper.vm.glossarySchema).toHaveLength(2);
+    // the selected application's entitlement object types identify the
+    // account attributes provisioned through them
+    expect(wrapper.vm.entitlementAccountAttributes).toEqual({ memberOf: '__GROUP__' });
+    const editForm = wrapper.findComponent({ name: 'EntitlementEditForm' });
+    expect(editForm.props('entitlementAttributes')).toEqual({ memberOf: '__GROUP__' });
+    expect(editForm.props('applicationId')).toBe('app-1');
     expect(wrapper.findComponent({ name: 'GlossaryEditForm' }).exists()).toBe(true);
     expect(wrapper.findComponent({ name: 'EntitlementEditForm' }).exists()).toBe(true);
     expect(wrapper.text()).not.toContain('governance.accounts.newAccount.formUnavailable');

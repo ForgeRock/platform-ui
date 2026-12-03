@@ -122,6 +122,41 @@ describe('RequestAccountDetails', () => {
     expect(wrapper.findComponent({ name: 'ButtonWithSpinner' }).exists()).toBe(true);
   });
 
+  it('allows adding entitlement values in an editable pending request', async () => {
+    ApplicationsApi.getObjectTypeSchema.mockResolvedValue({
+      data: {
+        properties: {
+          groups: {
+            displayName: 'Groups', type: 'array', order: 1, flags: [], isEntitlement: true,
+          },
+        },
+      },
+    });
+    const wrapper = setup({
+      requestType: 'modifyAccount',
+      readOnly: false,
+      request: {
+        account: {
+          applicationId: 'app-1',
+          objectType: 'User',
+          object: { groups: ['existing-id'] },
+        },
+      },
+    });
+    await flushPromises();
+
+    expect(wrapper.findComponent({ name: 'MultiSelect' }).exists()).toBe(false);
+    expect(wrapper.findComponent({ name: 'Tag' }).exists()).toBe(true);
+    wrapper.findComponent({ name: 'ArrayDisplay' }).vm.$emit('update:model', {
+      path: 'groups',
+      value: ['existing-id', 'new-id'],
+    });
+    await flushPromises();
+    await wrapper.findComponent({ name: 'ButtonWithSpinner' }).vm.$emit('click');
+
+    expect(wrapper.emitted('save')[0][0].account.object.groups).toEqual(['existing-id', 'new-id']);
+  });
+
   it('emits save with the merged account payload', async () => {
     const wrapper = setup({
       requestType: 'modifyAccount',

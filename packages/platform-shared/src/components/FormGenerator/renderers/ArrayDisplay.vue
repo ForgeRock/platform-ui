@@ -1,4 +1,4 @@
-<!-- Copyright (c) 2021-2025 ForgeRock. All rights reserved.
+<!-- Copyright (c) 2021-2026 ForgeRock. All rights reserved.
 
 This software may be modified and distributed under the terms
 of the MIT license. See the LICENSE file for details. -->
@@ -11,10 +11,13 @@ of the MIT license. See the LICENSE file for details. -->
     :label="uiSchema.label"
     :name="nameProp ? uiSchema[nameProp] : uiSchema.label || uiSchema.id"
     :options="arrayOptions"
+    :taggable="uiSchema.taggable"
     :type="arrayType"
     :allow-empty="uiSchema.allowEmpty"
+    :internal-search="uiSchema.internalSearch"
     :validation="uiSchema.validation"
     :value="uiSchema.value"
+    @search-change="onSearchChange"
     @input="updateValue">
     <template
       v-for="(key, slotName) in $slots"
@@ -33,6 +36,9 @@ export default {
   components: {
     FrField,
   },
+  // declared so the parent's search-change listener is consumed here rather
+  // than also falling through to the root FrField as a second binding
+  emits: ['update:model', 'search-change'],
   props: {
     /**
      * Schema for field
@@ -81,6 +87,13 @@ export default {
         path: this.path,
         value,
       });
+    },
+    // undefined internalSearch keeps FrField's default (client-side search);
+    // callers opt into server search by setting internalSearch: false on the field
+    onSearchChange(value) {
+      if (this.uiSchema.internalSearch === false) {
+        this.$emit('search-change', { path: this.path, value });
+      }
     },
   },
 };

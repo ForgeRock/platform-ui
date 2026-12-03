@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2024-2025 ForgeRock. All rights reserved.
+ * Copyright (c) 2024-2026 ForgeRock. All rights reserved.
  *
  * This software may be modified and distributed under the terms
  * of the MIT license. See the LICENSE file for details.
@@ -221,6 +221,7 @@ describe('ObjectMultiselect', () => {
           result: [
             {
               id: 'entitlementId1',
+              keys: { entitlementId: 'app-1/__GROUP__/entitlementId1' },
               entitlement: {
                 __NAME__: 'test1',
                 id: 'applicationId1',
@@ -228,6 +229,7 @@ describe('ObjectMultiselect', () => {
             },
             {
               id: 'entitlementId2',
+              keys: { entitlementId: 'app-1/__GROUP__/entitlementId2' },
               descriptor: {
                 idx: {
                   '/entitlement': {
@@ -256,7 +258,7 @@ describe('ObjectMultiselect', () => {
       await flushPromises();
 
       expect(entitlementsSpy).toHaveBeenCalledWith('entitlement', {
-        fields: 'id,descriptor.idx./entitlement.displayName,entitlement.__NAME__,application.name',
+        fields: 'id,keys,entitlement,descriptor,application.name',
         pageSize: 10,
         queryFilter: true,
       });
@@ -274,9 +276,24 @@ describe('ObjectMultiselect', () => {
       mountComponent({ property: { ...property, value: ['entitlementId1'] } });
       await flushPromises();
       expect(entitlementsSpy).toHaveBeenCalledWith('entitlement', {
-        fields: 'id,descriptor.idx./entitlement.displayName,entitlement.__NAME__,application.name',
+        fields: 'id,keys,entitlement,descriptor,application.name',
         pageSize: 10,
-        queryFilter: 'id sw "entitlementId1" or descriptor.idx./entitlement.displayName sw "entitlementId1" or entitlement.__NAME__ sw "entitlementId1" or application.name sw "entitlementId1"',
+        queryFilter: 'descriptor.idx./entitlement.displayName sw "entitlementId1" or entitlement.__NAME__ sw "entitlementId1"',
+      });
+    });
+
+    it('emits the raw entitlement id without a resource-path prefix', async () => {
+      const wrapper = mountComponent({ property });
+      await flushPromises();
+
+      // the account-attribute payload must carry the catalog id itself, not a
+      // resource path — a prefixed value breaks the display-name round trip
+      const multiselect = wrapper.findComponent({ name: 'FrField' });
+      await multiselect.vm.$emit('input', ['entitlementId1']);
+      await flushPromises();
+
+      expect(wrapper.emitted('update:model')[0][0]).toEqual({
+        value: ['entitlementId1'],
       });
     });
   });

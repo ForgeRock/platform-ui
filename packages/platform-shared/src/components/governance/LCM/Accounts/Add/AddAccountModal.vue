@@ -23,7 +23,7 @@ of the MIT license. See the LICENSE file for details. -->
         <FrFormBuilder
           v-if="form"
           v-model:model-value="formValue"
-          :form="form.form"
+          :form="scopedForm.form"
           :read-only="false"
           @is-valid="isValidForm = $event" />
         <template v-else>
@@ -39,6 +39,8 @@ of the MIT license. See the LICENSE file for details. -->
               v-if="accountSchema && Object.keys(accountSchema).length"
               :entitlement-schema="accountSchema"
               :model-value="accountValues"
+              :application-id="applicationId"
+              :entitlement-attributes="entitlementAccountAttributes"
               @update:modelValue="accountValues = $event" />
           </BCard>
           <BCard
@@ -119,7 +121,12 @@ import FrRequestSubmitSuccess from '@forgerock/platform-shared/src/components/go
 import { submitCustomRequest } from '@forgerock/platform-shared/src/api/governance/AccessRequestApi';
 import { getObjectTypeSchema } from '@forgerock/platform-shared/src/api/governance/ApplicationsApi';
 import { showErrorMessage } from '@forgerock/platform-shared/src/utils/notification';
-import { getAccountObjectTypeNameFromApp } from '@forgerock/platform-shared/src/utils/governance/entitlements';
+import {
+  getAccountObjectTypeNameFromApp,
+  getEntitlementAccountAttributes,
+  getEntitlementAttributesFromSchema,
+  getEntitlementScopeClauses,
+} from '@forgerock/platform-shared/src/utils/governance/entitlements';
 import { getGlossarySchema } from '@forgerock/platform-shared/src/utils/governance/glossary';
 import useForm from '@forgerock/platform-shared/src/composables/governance/forms';
 import i18n from '@/i18n';
@@ -171,10 +178,62 @@ const accountObjectType = computed(() => getAccountObjectTypeNameFromApp(applica
   || form.value?.categories?.objectType
   || '');
 
+// fields the object-type schema identifies through isEntitlement/reference,
+// filling the attributes no app object type maps (merge happens in the watcher
+// below alongside the mapped ones)
+const schemaEntitlementAttributes = ref({});
+
+// account attributes provisioned through the selected application's entitlement
+// object types, so those fields render named options and support catalog search
+const entitlementAccountAttributes = computed(() => ({
+  ...getEntitlementAccountAttributes(application.value),
+  // the schema flag cannot override a mapped object type, but it fills the
+  // fields no app object type maps
+  ...Object.fromEntries(Object.entries(schemaEntitlementAttributes.value)
+    .filter(([attribute]) => !getEntitlementAccountAttributes(application.value)[attribute])),
+}));
+
+/**
+ * The form's fields with catalog scoping enforced on every entitlement-typed
+ * field: the form author's queryFilter may be empty or unscoped, so the
+ * application/objectType clauses are always ANDed in — searches must only
+ * return entitlements of this application that provision the field's account
+ * attribute (mirroring the fallback path's always-scoped queries).
+ */
+const scopedForm = computed(() => {
+  if (!form.value?.form?.fields) return form.value;
+  const scopesByField = {};
+  Object.entries(entitlementAccountAttributes.value).forEach(([attribute, objectType]) => {
+    // form models nest attribute fields under object.<attribute>
+    scopesByField[`object.${attribute}`] = getEntitlementScopeClauses(applicationId.value, objectType);
+  });
+  const fields = form.value.form.fields.map((row) => {
+    if (!row.fields?.length) return row;
+    const scopedRow = { ...row, fields: [...row.fields] };
+    scopedRow.fields.forEach((field, index) => {
+      const clauses = scopesByField[field.model];
+      if (!clauses?.length) return;
+      const authored = field.options?.queryFilter;
+      scopedRow.fields[index] = {
+        ...field,
+        options: {
+          ...field.options,
+          queryFilter: authored
+            ? `(${authored}) and ${clauses.join(' and ')}`
+            : clauses.join(' and '),
+        },
+      };
+    });
+    return scopedRow;
+  });
+  return { ...form.value, form: { ...form.value.form, fields } };
+});
+
 function resetModal() {
   application.value = {};
   applicationId.value = '';
   accountSchema.value = {};
+  schemaEntitlementAttributes.value = {};
   accountValues.value = {};
   accountOwnerValues.value = {};
   formValue.value = {};
@@ -208,6 +267,10 @@ async function loadAccountSchema() {
       value.readOnly = intersection(flags, ['NOT_CREATABLE']).length > 0;
       return !value.readOnly;
     });
+    // schema-flagged entitlement fields identify their own catalog scope
+    // (reference.objectType) — harvested from the filtered schema so flagged
+    // fields that no app object type maps still get catalog search
+    schemaEntitlementAttributes.value = getEntitlementAttributesFromSchema(accountSchema.value);
   } catch {
     // schema is optional — fall back to the glossary fields only
     accountSchema.value = {};

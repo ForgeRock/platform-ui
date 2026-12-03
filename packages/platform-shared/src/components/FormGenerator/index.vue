@@ -34,6 +34,7 @@ of the MIT license. See the LICENSE file for details. -->
               <Component
                 v-if="getPropertyComponent(property)"
                 @update:model="$emit('update:model', $event, property.saveFormat)"
+                @search-change="$emit('search-change', $event)"
                 :class="{'mb-4': property.type === 'multiselect'}"
                 :is="getPropertyComponent(property)"
                 :label="property.label"
@@ -101,6 +102,8 @@ import FrScriptDisplay from './renderers/ScriptDisplay';
 
 export default {
   name: 'FormGenerator',
+  // relays the server-search intent of array/multiselect fields to the parent
+  emits: ['update:model', 'search-change'],
   components: {
     BCol,
     BRow,
