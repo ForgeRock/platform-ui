@@ -143,6 +143,13 @@ Cypress.Commands.add('loginAsAdmin', () => {
 
 /**
  * Helper function to validate admin session
+ *
+ * Probes BOTH halves of the cached session. The IDM cookie outlives the AM SSO
+ * cookie on cloud tenants (AM max session time ~120min), so an IDM-only check
+ * passes while the AM session is dead — the app then bounces the silent OAuth
+ * flow to the AM Sign In page and no access_token request ever fires (the
+ * IAM-12053 cascade). A 401 from the AM probe lets cy.session invalidate the
+ * cache and re-run the login setup on its own, before the app ever boots.
  * @returns {void}
  */
 function validateAdminSession() {
@@ -158,17 +165,41 @@ function validateAdminSession() {
       'cache-control': 'no-cache',
       'x-requested-with': 'XMLHttpRequest',
     },
-  }).then((response) => {
-    if (response.status === 200) return;
-    if (response.status >= 500 && attempt < 5) {
+  }).then((idmResponse) => {
+    if (idmResponse.status === 200) return;
+    if (idmResponse.status >= 500 && attempt < 5) {
       // eslint-disable-next-line cypress/no-unnecessary-waiting
       cy.wait(5000);
       probe(attempt + 1);
       return;
     }
-    throw new Error(`Session validation failed: ${response.status}`);
+    throw new Error(`Session validation failed: ${idmResponse.status}`);
   });
+
+  const amProbe = (attempt) => cy.request({
+    method: 'POST',
+    url: `${Cypress.env('IS_FRAAS') ? '/am/json/realms/root/realms/alpha' : '/am/json'}/sessions?_action=validate`,
+    failOnStatusCode: false,
+    headers: {
+      'content-type': 'application/json',
+      'accept-api-version': 'protocol=1.0, resource=2.0',
+    },
+    body: { onlyValidate: true },
+  }).then((amResponse) => {
+    // AM's sessions?_action=validate reads the SSO cookie from the request; 200 with
+    // {valid:true} means live, 401 means no/expired session. 5xx rides out like IDM.
+    if (amResponse.status === 200 && amResponse.body?.valid === true) return;
+    if (amResponse.status >= 500 && attempt < 5) {
+      // eslint-disable-next-line cypress/no-unnecessary-waiting
+      cy.wait(5000);
+      amProbe(attempt + 1);
+      return;
+    }
+    throw new Error(`AM session validation failed: ${amResponse.status} valid=${amResponse.body?.valid}`);
+  });
+
   probe(0);
+  amProbe(0);
 }
 
 /**
@@ -177,6 +208,9 @@ function validateAdminSession() {
  *  - Clears IndexedDB to force fresh token fetch
  *  - Visits admin page and waits for token intercept
  *  - In Cloud (FRAAS), waits for release API call
+ *
+ * Self-heals when the restored session produces no token request (IAM-12053):
+ * drops the whole cy.session() cache and falls back to one full loginAsAdmin().
  * @param {Object} options - Configuration options
  * @param {Object} options.visitOptions - Options passed to cy.visit()
  * @returns {void}
@@ -187,8 +221,28 @@ function fetchOAuthTokenAfterSessionRestore(options = {}) {
   // Clear appAuth IndexedDB to force the app to fetch a fresh OAuth token
   cy.clearAppAuthDatabase();
 
-  // Set up intercepts
-  cy.intercept('POST', '/am/oauth2/access_token').as('getAccessToken');
+  // A token left over from a previous test would make the poll below pass without
+  // this restore having fetched anything, masking a dead session
+  Cypress.env('ACCESS_TOKEN', null);
+
+  // Set up intercepts. The response handler stashes the token so the poll below can
+  // detect "did the token request fire" without an uncatchable cy.wait timeout.
+  // The stash must apply the same validation as fetchAccessToken: this endpoint also
+  // serves token requests for other clients/flows (e.g. the fr:idc:release:* scope
+  // on release tenants), and stashing one of those poisons ACCESS_TOKEN for every
+  // subsequent API call (403 insufficient_scope across the whole suite).
+  cy.intercept('POST', '/am/oauth2/access_token', (req) => {
+    req.reply((res) => {
+      if (res.statusCode !== 200) return;
+      const isFraas = Cypress.env('IS_FRAAS');
+      const { id_token: idToken, scope } = res.body || {};
+      const idTokenPayload = !isFraas && idToken ? JSON.parse(atob(idToken.split('.')[1])) : null;
+      const isAdminToken = isFraas || idTokenPayload?.aud === 'idm-admin-ui';
+      if (scope && scope.includes('fr:idm:*') && isAdminToken) {
+        Cypress.env('ACCESS_TOKEN', res.body);
+      }
+    });
+  }).as('getAccessToken');
   cy.intercept('GET', 'environment/release').as('getRelease');
 
   // Navigate to admin page
@@ -197,8 +251,38 @@ function fetchOAuthTokenAfterSessionRestore(options = {}) {
 
   // Fetch ACCESS_TOKEN after session restore (same as loginAsAdmin)
   // The app will call /am/oauth2/access_token during page load since IndexedDB was cleared
-  // Use the same retry logic as loginAsAdmin for reliability
-  fetchAccessToken();
+  // cy.wait command failures are NOT catchable (a timeout fails the test directly), so
+  // the no-request case (IAM-12053) is detected by polling for the token Cypress.env
+  // that the @getAccessToken intercept handler stashes — a Cypress.Promise poll only
+  // ever resolves, keeping the failure branchable for the self-heal below.
+  // The explicit cy.then timeout must exceed the poll deadline: cy.then applies
+  // defaultCommandTimeout (8s) to a returned foreign promise and would otherwise
+  // kill the poll before its deadline ("callback function returned a promise that
+  // never resolved").
+  cy.then({ timeout: 45000 }, () => new Cypress.Promise((resolve) => {
+    const deadline = Date.now() + 30000;
+    const poll = () => {
+      if (Cypress.env('ACCESS_TOKEN')) {
+        resolve(true);
+        return;
+      }
+      if (Date.now() >= deadline) {
+        resolve(false);
+        return;
+      }
+      setTimeout(poll, 500);
+    };
+    setTimeout(poll, 500);
+  })).then((tokenArrived) => {
+    if (tokenArrived) {
+      return null;
+    }
+    // The IDM cookie validated but the AM side never served a token — the cached
+    // session is effectively dead. Reset all saved sessions and do one full
+    // re-login so a stale cache costs one re-login instead of the whole spec.
+    cy.log('ACCESS_TOKEN missing after session restore — clearing session cache and re-logging in');
+    return Cypress.session.clearAllSavedSessions().then(() => cy.loginAsAdmin());
+  });
 
   if (Cypress.env('IS_FRAAS')) {
     cy.wait('@getRelease', { timeout: 30000 });
