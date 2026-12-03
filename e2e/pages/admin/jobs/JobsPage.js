@@ -6,6 +6,7 @@
  * to such license between the licensee and ForgeRock AS.
  */
 
+import { queryByRole } from '@testing-library/dom';
 import BaseAdminPage from '../BaseAdminPage';
 
 export default class JobsPage extends BaseAdminPage {
@@ -80,6 +81,10 @@ export default class JobsPage extends BaseAdminPage {
 
   static get emptyStateTitle() {
     return cy.findByRole('heading', { name: /no jobs scheduled/i });
+  }
+
+  static isEmpty() {
+    return cy.get('body').then(($body) => queryByRole($body[0], 'heading', { name: /no jobs scheduled/i }) !== null);
   }
 
   static get emptyStateSubtitle() {
