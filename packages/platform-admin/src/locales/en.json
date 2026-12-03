@@ -6107,6 +6107,12 @@
       "user": "User"
     },
     "nhiInventory": {
+      "assignOwners": {
+        "action": "Assign Owners",
+        "loadError": "Failed to load owner fields. Please try again.",
+        "success": "NHI owner assignment request successfully submitted",
+        "title": "Assign NHI Owners"
+      },
       "columns": {
         "credentialAge": "Credential Age",
         "identity": "Identity",
@@ -6121,17 +6127,36 @@
         "discovery": "Discovery",
         "firstDiscovered": "First discovered",
         "ownershipActivity": "Ownership & Activity",
-        "sourceSystem": "Source system"
+        "sourceSystem": "Source system",
+        "updateNhi": "Update NHI"
+      },
+      "delete": {
+        "confirmation": "Are you sure you want to delete this non-human identity?",
+        "confirmTitle": "Delete NHI?",
+        "success": "NHI deletion request successfully submitted",
+        "title": "Delete NHI"
+      },
+      "edit": {
+        "glossaryAttributes": "Glossary Attributes",
+        "glossaryLoadError": "Failed to load glossary attributes. Please try again.",
+        "resourceAttributes": "NHI Attributes",
+        "success": "NHI update request successfully submitted",
+        "title": "Edit NHI"
       },
       "failedToLoad": "Failed to load NHI Inventory. Please try again.",
+      "filters": {
+        "critical": "Critical",
+        "stale": "Stale",
+        "system": "System"
+      },
       "identityCount": "{shown} of {total} identities",
       "noResultsSubtitle": "No identities match your search.",
       "revoke": {
-        "confirmation": "Submitting this request will start the deletion process for this non-human identity. This action cannot be undone once approved.",
-        "justification": "Justification (optional)",
+        "confirmation": "Are you sure you want to delete this account?",
         "requested": "Revoke requested",
         "revokeAccess": "Revoke access",
-        "submit": "Submit request"
+        "submit": "Submit request",
+        "title": "Delete Account?"
       },
       "stats": {
         "highCriticalRisk": "High + Critical Risk",

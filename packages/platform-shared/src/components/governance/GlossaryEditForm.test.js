@@ -74,6 +74,10 @@ describe('GlossaryEditForm', () => {
     name: 'singleNumber', description: 'Single Number', displayName: 'Single Number', type: 'integer', objectType: '/openidm/managed/application', isMultiValue: false, enumeratedValues: [{ text: 10, value: 10 }, { text: 20, value: 20 }, { text: 30, value: 30 }], isIndexed: true, searchable: true, allowedValues: [10, 20, 30], id: '5f2ef95f-20df-44c3-8561-5d3583b1d4e1', glossary: { kv: [], tags: [] },
   }];
 
+  const floatGlossarySchema = [{
+    name: 'confidenceScore', displayName: 'Confidence Score', type: 'float',
+  }];
+
   const dateGlossarySchema = [{
     name: 'dateAttribute', description: 'Date Attribute', displayName: 'Date Attribute', type: 'date', objectType: '/openidm/managed/application', isMultiValue: false, enumeratedValues: [], isIndexed: false, searchable: false, allowedValues: [], id: '543a1579-ada2-47e1-a403-177ec6cae7a3', glossary: { kv: [], tags: [] },
   }];
@@ -456,6 +460,21 @@ describe('GlossaryEditForm', () => {
       expect(wrapper.emitted('update:modelValue')[3][0]).toEqual({
         stringTags: ['test321'],
       });
+    });
+
+    it('emits a numeric decimal value for float fields', async () => {
+      const wrapper = setup({
+        glossarySchema: floatGlossarySchema,
+        'model-value': { confidenceScore: 0 },
+      });
+      await flushPromises();
+
+      const input = wrapper.find('input[name="Confidence Score"]');
+      expect(input.element.value).toBe('0');
+      await input.setValue('87.65');
+      await flushPromises();
+
+      expect(wrapper.emitted('update:modelValue').at(-1)[0]).toEqual({ confidenceScore: 87.65 });
     });
 
     it('should emit update event on int fields', async () => {

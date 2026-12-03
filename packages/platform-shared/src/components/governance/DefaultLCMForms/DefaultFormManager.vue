@@ -31,8 +31,12 @@ of the MIT license. See the LICENSE file for details. -->
       :application-id="options.applicationId"
       :object-type="options.objectType"
       :resource="options.resource"
-      :read-only="readOnly"
-      @update:resourceValues="handleInput($event)" />
+      :glossary="options.glossary"
+      :display-data="displayData"
+      :read-only="isReadOnlyForm"
+      @update:resourceValues="handleResourceInput"
+      @update:glossaryValues="handleResourceGlossaryInput"
+      @update:loading="emit('formLoading', $event)" />
   </div>
 </template>
 <script setup>
@@ -40,14 +44,14 @@ of the MIT license. See the LICENSE file for details. -->
  * This component is used to manage the default (OOTB) forms for user and entitlement requests.
  * It dynamically loads the appropriate form based on the request type and options provided.
  */
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { requestTypes } from '@forgerock/platform-shared/src/utils/governance/AccessRequestUtils';
 import FrAddUserForm from '@forgerock/platform-shared/src/components/governance/DefaultLCMForms/User/AddUserForm';
 import FrModifyUserForm from '@forgerock/platform-shared/src/components/governance/DefaultLCMForms/User/ModifyUserForm';
 import FrDefaultEntitlementForm from '@forgerock/platform-shared/src/components/governance/DefaultEntitlementForm';
 import FrDefaultResourceForm from '@forgerock/platform-shared/src/components/governance/DefaultLCMForms/Resource/DefaultResourceForm';
 
-const emit = defineEmits(['input']);
+const emit = defineEmits(['input', 'formLoading']);
 
 const props = defineProps({
   displayData: {
@@ -76,8 +80,29 @@ const defaultForms = {
   resource: 'resource',
 };
 
+const isReadOnlyForm = computed(() => props.requestType === 'deleteResource' || props.readOnly);
+
 const glossaryValues = ref({});
 const entitlementValues = ref({});
+const resourceValues = ref(props.options.resource || {});
+
+function emitResourceValues() {
+  if (props.requestType !== requestTypes.MODIFY_RESOURCE.value) return;
+  emit('input', {
+    resource: resourceValues.value,
+    ...(props.options.glossary != null ? { glossary: glossaryValues.value } : {}),
+  });
+}
+
+function handleResourceInput(resource) {
+  resourceValues.value = resource;
+  emitResourceValues();
+}
+
+function handleResourceGlossaryInput(glossary) {
+  glossaryValues.value = glossary;
+  emitResourceValues();
+}
 
 /**
  * Handles the input event triggered by a user interaction.
@@ -96,10 +121,6 @@ function handleInput(event) {
     entitlementValues.value = event.entitlementValues;
     emit('input', { glossary: glossaryValues.value, entitlement: entitlementValues.value });
   }
-
-  if (props.requestType === 'modifyResource') {
-    emit('input', { resource: event });
-  }
 }
 
 /**
@@ -115,7 +136,7 @@ async function setFormComponent() {
   if (props.requestType === 'createEntitlement' || props.requestType === 'modifyEntitlement') {
     currentFormComponent.value = defaultForms.entitlement;
   }
-  if (props.requestType === 'modifyResource') {
+  if (props.requestType === 'modifyResource' || props.requestType === 'deleteResource') {
     currentFormComponent.value = defaultForms.resource;
   }
 }

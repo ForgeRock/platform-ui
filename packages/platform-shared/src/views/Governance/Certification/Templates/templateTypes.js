@@ -118,9 +118,10 @@ export const RESOURCE = {
   certifierOptions: ['user', 'role', 'custodian', 'custom', 'applicationOwner'],
 };
 
-// NHI certification
+// NHI certification filters by application and object type, rather than the
+// generic resource attribute filter used by Resource certification.
 export const NONHUMANIDENTITY = {
-  filters: [filterTypes.APPLICATIONS, filterTypes.RESOURCES],
+  filters: [filterTypes.APPLICATIONS],
   certifierOptions: ['user', 'role', 'custodian', 'custom', 'applicationOwner'],
 };
 

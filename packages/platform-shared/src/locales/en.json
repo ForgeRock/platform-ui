@@ -2068,7 +2068,8 @@
         "createAgent": "Create Agent",
         "modifyAgent": "Modify Agent",
         "deleteAgent": "Delete Agent",
-        "modifyResource": "Modify Resource"
+        "modifyResource": "Modify Resource",
+        "deleteResource": "Delete Resource"
       },
       "priorities": {
         "priorities": "Priorities",
@@ -2154,6 +2155,7 @@
       "customRequestAltText": "Custom Request",
       "noRequests": "No {status} Access Requests",
       "errorGettingResource": "Error getting resource",
+      "errorGettingResourceGlossary": "Error getting resource glossary attributes",
       "queryEntitlementsError": "There was an error querying the entitlements for this request",
       "queryMembersError": "There was an error querying the members for this request",
       "recommended": "Recommended",
@@ -3543,8 +3545,7 @@
       "filterCertDecision": "Filter by last certification decision",
       "filterEntitlements": "Entitlements matching a filter",
       "filterResources": "Resources matching a filter",
-      "objectTypesToCertify": "Object types to certify",
-      "objectTypesToCertifyDescription": "Limit the certification to the selected object types of the chosen application(s). Leave empty to certify all object types.",
+      "objectTypesToCertify": "Select 1 or more types of non human identities",
       "filterRoles": "Roles matching a filter",
       "filterUsers": "Users matching a filter",
       "forward": "Forward",
@@ -3599,7 +3600,6 @@
       "saveTemplate": "Save Template",
       "schedule": "Schedule",
       "scheduleDescription": "Set up a schedule to automatically run this campaign periodically.",
-      "selectApplication": "Select an application to certify",
       "selectDefaultCertifier": "Select a Default Certifier",
       "selectRole": "Select a Role",
       "selectUser": "Select a User",
@@ -3623,6 +3623,7 @@
       "userToCertify": "User to Certify",
       "whatToCertify": "What to Certify",
       "whatToCertifyDescription": "Specify what to certify as part of this campaign.",
+      "whatToCertifyNhiDescription": "Select an application",
       "when": "When",
       "whenCampaignExpires": "Campaign expiration",
       "whenCampaignExpiresDescription": "Define behavior when campaign expires",

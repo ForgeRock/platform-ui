@@ -12,7 +12,7 @@ of the MIT license. See the LICENSE file for details. -->
           {{ $t('governance.editTemplate.whatToCertify') }}
         </h1>
         <p>
-          {{ $t('governance.editTemplate.whatToCertifyDescription') }}
+          {{ $t(isNhi ? 'governance.editTemplate.whatToCertifyNhiDescription' : 'governance.editTemplate.whatToCertifyDescription') }}
         </p>
       </div>
 
@@ -176,11 +176,8 @@ of the MIT license. See the LICENSE file for details. -->
         v-if="showObjectTypeSelect"
         class="mt-4"
         data-testid="object-type-filter">
-        <h2 class="h5 mb-1">
+        <p class="mb-3">
           {{ $t('governance.editTemplate.objectTypesToCertify') }}
-        </h2>
-        <p class="mb-3 text-muted">
-          {{ $t('governance.editTemplate.objectTypesToCertifyDescription') }}
         </p>
         <FrField
           :value="formFields.resourceObjectTypes"
@@ -232,10 +229,10 @@ of the MIT license. See the LICENSE file for details. -->
       <!-- Counts -->
       <div class="mt-4 mb-4">
         <h4>
-          {{ $t('governance.editTemplate.countTitle') }}
+          {{ $t(isNhi ? '' : 'governance.editTemplate.countTitle') }}
         </h4>
         <p class="mb-3 text-muted">
-          {{ $t('governance.editTemplate.countSubtitle') }}
+          {{ $t(isNhi ? '' : 'governance.editTemplate.countSubtitle') }}
         </p>
         <BRow align-h="between">
           <BCol
@@ -452,9 +449,6 @@ export default {
       // ponytail: AGENTPROFILE has no grant checkboxes to require; AGENTACCESS reuses IDENTITY validation.
       const checkboxError = this.anyGrantEnabled ? undefined : i18n.global.t('common.policyValidationMessages.AT_LEAST_ONE_CHECKBOX');
       const errors = [...(checkboxError ? [checkboxError] : [])];
-      if (this.isNhi && this.filters.application === null) {
-        errors.push(i18n.global.t('governance.editTemplate.selectApplication'));
-      }
       this.setFormErrors({ [this.validatedCheckboxName]: checkboxError });
       return errors;
     },
@@ -710,7 +704,7 @@ export default {
         return this.formFields.enableEntitlementGrant || this.formFields.enableEntitlementCompositionGrant;
       }
       if (filterComponent === 'FrResourceFilter') {
-        return this.formFields.enableResourceGrant || this.formFields.enableNonHumanIdentityGrant;
+        return this.formFields.enableResourceGrant;
       }
       if (filterComponent === 'FrRoleFilter') return this.formFields.enableRoleGrant || this.formFields.enableRoleCompositionGrant;
       return true;

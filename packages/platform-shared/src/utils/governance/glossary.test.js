@@ -1,9 +1,8 @@
 /**
- * Copyright 2025 ForgeRock AS. All Rights Reserved
+ * Copyright (c) 2025-2026 ForgeRock. All rights reserved.
  *
- * Use of this code requires a commercial software license with ForgeRock AS
- * or with one of its affiliates. All use shall be exclusively subject
- * to such license between the licensee and ForgeRock AS.
+ * This software may be modified and distributed under the terms
+ * of the MIT license. See the LICENSE file for details.
  */
 
 import { getGlossaryAttributes } from '@forgerock/platform-shared/src/api/governance/GlossaryApi';
@@ -16,26 +15,26 @@ describe('getGlossarySchema', () => {
     jest.clearAllMocks();
   });
 
-  it('should fetch glossary attributes and return them as a flat array', async () => {
+  it('requests resource glossary schema from IGA Commons', async () => {
     const mockAttributes = {
       data: {
-        result: [{ name: 'attribute1' }, { name: 'attribute2' }],
-        resultCount: 2,
-        totalCount: 2,
+        result: [{ name: 'confidenceScore', type: 'float' }],
+        resultCount: 1,
+        totalCount: 1,
       },
     };
     getGlossaryAttributes.mockResolvedValueOnce(mockAttributes);
 
-    const result = await getGlossarySchema('role');
+    const result = await getGlossarySchema('resource');
 
     expect(getGlossaryAttributes).toHaveBeenCalledWith({
-      objectType: '/openidm/managed/role',
+      objectType: '/iga/governance/resource',
       pageNumber: 0,
       pageSize: 100,
       sortBy: 'name',
       sortDir: 'asc',
     });
-    expect(result).toEqual([{ name: 'attribute1' }, { name: 'attribute2' }]);
+    expect(result).toEqual([{ name: 'confidenceScore', type: 'float' }]);
   });
 
   it('should fetch remaining glossary attributes if more than the first call', async () => {

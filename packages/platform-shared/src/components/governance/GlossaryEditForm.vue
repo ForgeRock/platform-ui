@@ -154,6 +154,10 @@ function buildSchemaForFormGenerator(glossarySchema) {
           value = props.modelValue[attribute.name];
         }
         break;
+      case 'float':
+        fieldType = 'number';
+        value = props.modelValue[attribute.name] ?? null;
+        break;
       case 'boolean':
       case 'date':
         value = props.modelValue[attribute.name];

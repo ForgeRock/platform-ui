@@ -12,6 +12,12 @@ of the MIT license. See the LICENSE file for details. -->
         :form="form.form"
         :read-only="readOnly"
         @is-valid="isValidForm = $event" />
+      <FrResourceOwners
+        v-if="showOwnerChanges"
+        :actors="requestedResourceActors"
+        :display-data="displayData"
+        :read-only="readOnly"
+        @input="requestedResourceActors = $event" />
       <FrDefaultFormManager
         v-if="showDefaultForm"
         :display-data="displayData"
@@ -60,7 +66,9 @@ import {
 } from 'vue';
 import { cloneDeep, pickBy } from 'lodash';
 import { isSupportedRequestType, requestTypes } from '@forgerock/platform-shared/src/utils/governance/AccessRequestUtils';
+import { getApplicationResources } from '@forgerock/platform-shared/src/api/governance/ApplicationsApi';
 import { getModifyEntitlementObjectType } from '@forgerock/platform-shared/src/utils/governance/entitlements';
+import { getResourceOwnerReferences } from '@forgerock/platform-shared/src/utils/governance/resource';
 import { convertRelationshipPropertiesToFormBuilder, convertRelationshipPropertiesToRef } from '@forgerock/platform-shared/src/components/FormEditor/utils/formGeneratorSchemaTransformer';
 import { findChanges } from '@forgerock/platform-shared/src/utils/object';
 import { useGovernanceStore } from '@forgerock/platform-shared/src/stores/governance';
@@ -68,6 +76,7 @@ import useForm from '@forgerock/platform-shared/src/composables/governance/forms
 import FrButtonWithSpinner from '@forgerock/platform-shared/src/components/ButtonWithSpinner/';
 import FrDefaultFormManager from '@forgerock/platform-shared/src/components/governance/DefaultLCMForms/DefaultFormManager';
 import FrFormBuilder from '@forgerock/platform-shared/src/components/FormEditor/FormBuilder';
+import FrResourceOwners from '@forgerock/platform-shared/src/components/governance/RequestDetails/ResourceOwners';
 import { BCard, BCol, BRow } from 'bootstrap-vue';
 
 const { schema, setSchema } = useGovernanceStore();
@@ -112,6 +121,7 @@ const propertySchema = ref({});
 // default form data
 const defaultFormOptions = ref({});
 const defaultFormValues = ref({});
+const requestedResourceActors = ref([]);
 const showDefaultForm = ref(false);
 
 // computed
@@ -120,6 +130,8 @@ const requestType = computed(() => props.request.requestType || '');
 const isAccountLcmRequest = computed(() => accountLcmRequestTypes.includes(requestType.value));
 const displayData = computed(() => props.request._displayData || {});
 const isCustomRequestType = computed(() => !isSupportedRequestType(requestType.value));
+const showOwnerChanges = computed(() => requestType.value === requestTypes.MODIFY_RESOURCE.value
+  && ['actors', 'owner', 'team'].some((key) => props.request.request?.resource?.glossary?.[key] != null));
 const showSaveButton = computed(() => (
   (form?.value?.form?.fields
     || requestType.value === requestTypes.MODIFY_ENTITLEMENT.value
@@ -247,14 +259,58 @@ async function setFormValues(request) {
       };
       showDefaultForm.value = true;
       break;
-    case requestTypes.MODIFY_RESOURCE.value:
+    case requestTypes.MODIFY_RESOURCE.value: {
+      requestedResourceActors.value = getResourceOwnerReferences(request.request?.resource?.glossary);
       defaultFormOptions.value = {
         resource: request.request?.resource?.object || {},
+        glossary: request.request?.resource?.glossary || {},
         applicationId: request.resource?.applicationId,
         objectType: request.resource?.objectType,
       };
       showDefaultForm.value = true;
       break;
+    }
+    case requestTypes.DELETE_RESOURCE.value: {
+      await getFormDefinitionByType(formTypes.CUSTOM, { requestTypeId: requestType.value });
+      if (form.value) break;
+
+      const resourcePayload = request.request?.resource || {};
+      let applicationId = request.resource?.applicationId || resourcePayload.applicationId;
+      let objectType = request.resource?.objectType || resourcePayload.objectType;
+      let resourceObject = resourcePayload.object;
+      const resourceId = request.resource?.resourceId || resourcePayload.resourceId;
+
+      if ((!applicationId || !objectType || !resourceObject) && resourceId) {
+        const idParts = resourceId.split('/');
+        if (idParts.length >= 3) {
+          applicationId = applicationId || idParts[0];
+          objectType = objectType || idParts[1];
+        }
+        if (!resourceObject && applicationId && objectType) {
+          try {
+            const { data } = await getApplicationResources(applicationId, {
+              // escape queryFilter string-literal characters in the stored id
+              queryFilter: `id eq "${resourceId.replace(/(["\\])/g, '\\$1')}"`,
+              pageSize: 1,
+            });
+            const record = data?.result?.[0];
+            resourceObject = record?.sourceObject || (record?.id ? record : null);
+          } catch (error) {
+            resourceObject = null;
+          }
+        }
+      }
+
+      if (applicationId && objectType && resourceObject) {
+        defaultFormOptions.value = {
+          resource: resourceObject,
+          applicationId,
+          objectType,
+        };
+        showDefaultForm.value = true;
+      }
+      break;
+    }
     default:
       // custom request form
       if (isCustomRequestType.value) {
@@ -278,7 +334,7 @@ async function getForm(request) {
   } finally {
     isLoadingForm.value = false;
     // tells the parent whether an assigned form was found so it can drop its OOTB form
-    emit('formResolved', Boolean(form.value));
+    emit('formResolved', Boolean(form.value || showDefaultForm.value));
   }
 }
 
@@ -349,9 +405,11 @@ function getEntitlementRequestPayload(requestPayload, glossary, object) {
  *
  * @param {Object} requestPayload - The cloned original request.
  * @param {Object} object - The edited resource object.
+ * @param {String[]} actors - The requested owner references, when editing owners.
+ * @param {Object} glossary - Edited non-owner glossary values.
  * @returns {Object} - The modified request payload with resource details.
  */
-function getResourceRequestPayload(requestPayload, object = {}) {
+function getResourceRequestPayload(requestPayload, object = {}, actors, glossary) {
   requestPayload.request.resource = {
     ...requestPayload.request.resource,
     object: {
@@ -359,6 +417,18 @@ function getResourceRequestPayload(requestPayload, object = {}) {
       ...object,
     },
   };
+  if (glossary) {
+    requestPayload.request.resource.glossary = {
+      ...requestPayload.request.resource.glossary,
+      ...glossary,
+    };
+  }
+  if (actors) {
+    requestPayload.request.resource.glossary = {
+      ...requestPayload.request.resource.glossary,
+      actors,
+    };
+  }
   return requestPayload.request;
 }
 
@@ -422,7 +492,12 @@ async function handleSave() {
       };
       break;
     case requestTypes.MODIFY_RESOURCE.value:
-      requestPayload = getResourceRequestPayload(clonedRequest, defaultFormValues.value.resource);
+      requestPayload = getResourceRequestPayload(
+        clonedRequest,
+        defaultFormValues.value.resource,
+        showOwnerChanges.value ? requestedResourceActors.value : undefined,
+        defaultFormValues.value.glossary,
+      );
       break;
     default:
       requestPayload = cloneDeep(props.request.request);

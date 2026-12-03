@@ -1,4 +1,4 @@
-<!-- Copyright (c) 2021-2025 ForgeRock. All rights reserved.
+<!-- Copyright (c) 2021-2026 ForgeRock. All rights reserved.
 
 This software may be modified and distributed under the terms
 of the MIT license. See the LICENSE file for details. -->
@@ -251,6 +251,7 @@ export default {
         case 'boolean':
           return valueIsBool;
         case 'integer':
+        case 'number':
           return valueIsNumber || valueIsNull;
         case 'radio':
           return true;
@@ -309,6 +310,7 @@ export default {
           multiselect: 'FrArrayDisplay',
           select: 'FrArrayDisplay',
           boolean: 'FrBooleanDisplay',
+          number: 'FrNumberDisplay',
           integer: 'FrNumberDisplay',
           radio: 'FrRadioDisplay',
           password: 'FrPasswordDisplay',

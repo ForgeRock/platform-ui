@@ -155,6 +155,10 @@ export const requestTypes = {
     label: 'governance.accessRequest.requestTypes.modifyResource',
     value: 'modifyResource',
   },
+  DELETE_RESOURCE: {
+    label: 'governance.accessRequest.requestTypes.deleteResource',
+    value: 'deleteResource',
+  },
   EXTEND_END_DATE: {
     label: 'governance.accessRequest.requestTypes.extendEndDate',
     value: 'extendEndDate',
@@ -305,7 +309,7 @@ export function getRequestObjectType(requestType, requestCommonObject = {}) {
   if (requestType.toLowerCase().includes('entitlement') || requestCommonObject.grantType === 'entitlementGrant') return 'entitlement';
   if (requestType.toLowerCase().includes('role') || requestCommonObject.grantType === 'roleMembership') return 'role';
   if (requestType === 'createUser' || requestType === 'deleteUser' || requestType === 'modifyUser') return 'lcmUser';
-  if (requestType === 'modifyResource') return 'resource';
+  if (requestType === 'modifyResource' || requestType === 'deleteResource') return 'resource';
   return '';
 }
 

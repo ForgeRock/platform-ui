@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 ForgeRock. All rights reserved.
+ * Copyright (c) 2025-2026 ForgeRock. All rights reserved.
  *
  * This software may be modified and distributed under the terms
  * of the MIT license. See the LICENSE file for details.
@@ -16,6 +16,16 @@ import DefaultFormManager from './DefaultFormManager';
 import i18n from '@/i18n';
 
 mockValidation(['required', 'email']);
+
+jest.mock('@forgerock/platform-shared/src/components/governance/DefaultLCMForms/Resource/DefaultResourceForm', () => ({
+  __esModule: true,
+  default: {
+    name: 'DefaultResourceForm',
+    props: ['applicationId', 'displayData', 'glossary', 'objectType', 'readOnly', 'resource'],
+    emits: ['update:glossaryValues', 'update:loading', 'update:resourceValues'],
+    template: '<div />',
+  },
+}));
 
 jest.mock('@forgerock/platform-shared/src/api/governance/EntitlementApi');
 jest.mock('@forgerock/platform-shared/src/api/governance/GlossaryApi');
@@ -156,6 +166,39 @@ describe('DefaultFormManager', () => {
 
     expect(wrapper.find('[label="test glossary property"]').exists()).toBe(true);
     expect(wrapper.find('[label="test object property"]').exists()).toBe(true);
+  });
+
+  it('merges resource and glossary updates for modify resource requests', async () => {
+    const wrapper = setup({
+      requestType: 'modifyResource',
+      options: {
+        applicationId: 'app-1',
+        objectType: 'Agent',
+        resource: { displayName: 'bot' },
+        glossary: { confidenceScore: 0 },
+      },
+      readOnly: true,
+    });
+    const resourceForm = wrapper.findComponent({ name: 'DefaultResourceForm' });
+
+    expect(resourceForm.props('readOnly')).toBe(true);
+    resourceForm.vm.$emit('update:glossaryValues', { confidenceScore: 95.5 });
+    resourceForm.vm.$emit('update:resourceValues', { displayName: 'updated-bot' });
+
+    expect(wrapper.emitted('input').at(-1)[0]).toEqual({
+      resource: { displayName: 'updated-bot' },
+      glossary: { confidenceScore: 95.5 },
+    });
+  });
+
+  it('keeps native resource input payloads unchanged without glossary context', async () => {
+    const wrapper = setup({
+      requestType: 'modifyResource',
+      options: { applicationId: 'app-1', objectType: 'Agent', resource: { displayName: 'bot' } },
+    });
+    wrapper.findComponent({ name: 'DefaultResourceForm' }).vm.$emit('update:resourceValues', { displayName: 'updated-bot' });
+
+    expect(wrapper.emitted('input')[0][0]).toEqual({ resource: { displayName: 'updated-bot' } });
   });
 
   it('shows entitlement form when requestType is createEntitlement', async () => {

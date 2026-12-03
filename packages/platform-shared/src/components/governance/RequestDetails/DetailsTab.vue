@@ -41,7 +41,7 @@ of the MIT license. See the LICENSE file for details. -->
       :read-only="!isAccountRequestEditable" />
   </template>
   <BRow
-    v-else-if="isOotbNoFormRequestType"
+    v-else-if="isOotbNoFormRequestType || isDeleteResourceWithoutContext"
     class="mb-2">
     <BCol
       class="mb-2"
@@ -64,7 +64,7 @@ of the MIT license. See the LICENSE file for details. -->
     </BCol>
   </BRow>
   <div
-    v-if="!isRoleRequestType && isOOTBNoFormRequestType && details"
+    v-if="(isOotbNoFormRequestType || isDeleteResourceWithoutContext) && details"
     class="bg-light p-4 mt-4 rounded mb-3">
     <BRow class="mb-4">
       <BCol lg="6">
@@ -84,7 +84,7 @@ of the MIT license. See the LICENSE file for details. -->
   <div>
     <FrRequestFormManager
       @save="modifyRequest"
-      @form-resolved="accountRequestFormResolved = $event"
+      @form-resolved="onFormResolved"
       :saving-request="savingRequest"
       :is-approval="props.isApproval"
       :request="props.item?.rawData || {}"
@@ -187,10 +187,10 @@ const accountApplication = ref(null);
 const roleSchema = ref(null);
 const requestRoleData = ref(null);
 const isInitialized = ref(false);
-const isOOTBNoFormRequestType = computed(() => OOTB_NO_FORM_REQUEST_TYPES.some((type) => type?.value === requestType?.value));
 const isRoleRequestType = computed(() => ['createRole', 'modifyRole', 'publishRole', 'deleteRole'].includes(requestType.value));
 const isAccountRequestType = computed(() => ['createAccount', 'modifyAccount', 'deleteAccount'].includes(requestType.value));
 const isOotbNoFormRequestType = computed(() => OOTB_NO_FORM_REQUEST_TYPES.some((type) => type?.value === requestType.value));
+const isDeleteResourceRequestType = computed(() => requestType.value === 'deleteResource');
 // Agent requests resolve their target in RequestedItemCard; the glossary schema fetch only feeds application/entitlement/role cards
 const isAgentRequestType = computed(() => ['createAgent', 'modifyAgent', 'deleteAgent'].includes(requestType.value));
 /**
@@ -214,6 +214,20 @@ const showAccountRequestDetails = computed(() => (
   isAccountRequestType.value
   && accountRequestFormResolved.value === false
 ));
+const deleteResourceFormResolved = ref(null);
+const isDeleteResourceWithoutContext = computed(() => (
+  isDeleteResourceRequestType.value
+  && deleteResourceFormResolved.value === false
+));
+
+/**
+ * Records whether the form manager resolved a form, routed per request type.
+ * @param {Boolean} resolved - whether a form was found
+ */
+function onFormResolved(resolved) {
+  if (isAccountRequestType.value) accountRequestFormResolved.value = resolved;
+  if (isDeleteResourceRequestType.value) deleteResourceFormResolved.value = resolved;
+}
 /**
  * Retrieves the details for a given item.
  * @param {Object} item - The item for which to retrieve the details.
@@ -257,16 +271,18 @@ async function getSchemaData() {
 }
 
 /**
- * Loads the application referenced by an account request, so its name/logo
- * can be shown in the requested-item card.
+ * Loads the application referenced by an account or delete-resource request, so
+ * its name/logo can be shown in the requested-item card.
  */
 async function loadAccountApplication() {
   if (accountApplication.value) return;
   // account request payloads submitted through the custom request endpoint carry
-  // the application id inside the request's account block
+  // the application id inside the request's account block; deleteResource
+  // requests carry it in the backend-stamped keys block
   const applicationId = props.item?.rawData?.request?.account?.applicationId
     || props.item?.rawData?.request?.applicationId
-    || props.item?.rawData?.application?.id;
+    || props.item?.rawData?.application?.id
+    || props.item?.rawData?.keys?.applicationId;
   if (!applicationId) return;
   try {
     const { data } = await getApplication(applicationId);
@@ -360,7 +376,7 @@ onMounted(async () => {
     await getSchemaData();
     isInitialized.value = true;
   }
-  if (isAccountRequestType.value) {
+  if (isAccountRequestType.value || isDeleteResourceRequestType.value) {
     await loadAccountApplication();
   }
 });
@@ -372,6 +388,9 @@ watch(
   [() => props.item?.rawData?.requestType, () => props.item?.rawData?.request?.account?.applicationId],
   ([newRequestType, applicationId]) => {
     if (['createAccount', 'modifyAccount', 'deleteAccount'].includes(newRequestType) && applicationId) {
+      loadAccountApplication();
+    }
+    if (newRequestType === 'deleteResource') {
       loadAccountApplication();
     }
   },

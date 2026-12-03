@@ -18,6 +18,14 @@ import i18n from '@/i18n';
 
 mockValidation(['required', 'email']);
 
+jest.mock('@forgerock/platform-shared/src/components/governance/GovResourceMultiselect', () => ({
+  __esModule: true,
+  default: { template: '<div />' },
+}));
+jest.mock('@forgerock/platform-shared/src/components/governance/DefaultLCMForms/Resource/DefaultResourceForm', () => ({
+  __esModule: true,
+  default: { template: '<div />' },
+}));
 jest.mock('@forgerock/platform-shared/src/api/governance/EntitlementApi');
 jest.mock('@forgerock/platform-shared/src/api/governance/GlossaryApi');
 jest.mock('@forgerock/platform-shared/src/api/SchemaApi');
@@ -91,6 +99,7 @@ describe('RequestFormManager', () => {
     return mount(RequestFormManager, {
       global: {
         plugins: [i18n],
+        stubs: { GovResourceMultiselect: true },
       },
       props,
     });
@@ -356,6 +365,122 @@ describe('RequestFormManager', () => {
           glossary: { location: 'oslo' },
         },
       });
+    });
+  });
+
+  describe('modify resource owner changes', () => {
+    const resourceRequest = {
+      requestType: 'modifyResource',
+      request: {
+        resource: {
+          object: { displayName: 'bot-pagerduty-escalator' },
+          glossary: { actors: ['managed/user/alyson'] },
+        },
+      },
+      glossary: {
+        idx: {
+          '/resource': { actors: ['managed/user/alyson', 'managed/user/iga-admin'] },
+        },
+      },
+      _displayData: {
+        'managed/user/alyson': { givenName: 'Alyson', sn: 'Skelly', userName: 'alyson@example.com' },
+        'managed/user/iga-admin': { userName: 'iga-admin' },
+      },
+    };
+
+    it('shows only the final requested owner list without restoring removed owners', async () => {
+      const wrapper = setup({ request: resourceRequest });
+      await flushPromises();
+
+      expect(wrapper.findComponent({ name: 'ResourceOwners' }).exists()).toBe(true);
+      expect(wrapper.findComponent({ name: 'ResourceOwners' }).props('actors')).toEqual(['managed/user/alyson']);
+    });
+
+    it('shows an owner section when the requested actor list is a single reference string', async () => {
+      const wrapper = setup({
+        request: {
+          ...resourceRequest,
+          glossary: { idx: { '/resource': { actors: 'managed/user/iga-admin' } } },
+          request: { resource: { glossary: { actors: 'managed/user/alyson' } } },
+        },
+      });
+      await flushPromises();
+
+      expect(wrapper.findComponent({ name: 'ResourceOwners' }).exists()).toBe(true);
+      expect(wrapper.findComponent({ name: 'ResourceOwners' }).props('actors')).toEqual(['managed/user/alyson']);
+    });
+
+    it('includes edited owner references when saving the resource request', async () => {
+      const wrapper = setup({ request: resourceRequest });
+      await flushPromises();
+      wrapper.vm.defaultFormValues = { resource: { displayName: 'bot-pagerduty-escalator' } };
+
+      wrapper.findComponent({ name: 'ResourceOwners' }).vm.$emit('input', ['managed/user/alyson', 'managed/user/new-user']);
+      await wrapper.vm.handleSave();
+
+      expect(wrapper.emitted('save')[0][0].resource).toEqual(expect.objectContaining({
+        glossary: { actors: ['managed/user/alyson', 'managed/user/new-user'] },
+      }));
+    });
+
+    it('passes glossary values as read-only for completed resource requests', async () => {
+      const wrapper = setup({
+        request: {
+          ...resourceRequest,
+          request: {
+            resource: {
+              object: { displayName: 'bot-pagerduty-escalator' },
+              glossary: { active: true, confidenceScore: 88.5, privileged: false },
+            },
+          },
+        },
+        readOnly: true,
+      });
+      await flushPromises();
+
+      expect(wrapper.vm.defaultFormOptions.glossary).toEqual({
+        active: true, confidenceScore: 88.5, privileged: false,
+      });
+      expect(wrapper.findComponent({ name: 'DefaultFormManager' }).props('readOnly')).toBe(true);
+    });
+
+    it('merges edited glossary values with the requested ownership on save', async () => {
+      const wrapper = setup({
+        request: {
+          ...resourceRequest,
+          request: {
+            resource: {
+              object: { displayName: 'bot-pagerduty-escalator' },
+              glossary: { active: true, confidenceScore: 88.5, actors: ['managed/user/alyson'] },
+            },
+          },
+        },
+      });
+      await flushPromises();
+      wrapper.vm.defaultFormValues = {
+        resource: { displayName: 'updated-resource' },
+        glossary: { active: false, confidenceScore: 0 },
+      };
+      wrapper.findComponent({ name: 'ResourceOwners' }).vm.$emit('input', ['managed/user/new-user']);
+
+      await wrapper.vm.handleSave();
+
+      expect(wrapper.emitted('save')[0][0].resource).toEqual({
+        object: { displayName: 'updated-resource' },
+        glossary: { active: false, confidenceScore: 0, actors: ['managed/user/new-user'] },
+      });
+    });
+
+    it('does not show an owner section for modify resource requests without an actor update', async () => {
+      const wrapper = setup({
+        request: {
+          ...resourceRequest,
+          request: { resource: { object: { displayName: 'bot-pagerduty-escalator' } } },
+        },
+      });
+      await flushPromises();
+
+      expect(wrapper.findComponent({ name: 'ResourceOwners' }).exists()).toBe(false);
     });
   });
 

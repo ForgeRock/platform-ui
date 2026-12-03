@@ -10,7 +10,7 @@ import { getManagedRelationshipList, patchManagedResource } from '@forgerock/pla
 import { pluralizeValue } from '@forgerock/platform-shared/src/utils/PluralizeUtils';
 import { searchCatalog } from '@forgerock/platform-shared/src/api/governance/CatalogApi';
 import { displayNotification, showErrorMessage } from '@forgerock/platform-shared/src/utils/notification';
-import { getUserGrants, searchGovernanceResource } from '@forgerock/platform-shared/src/api/governance/CommonsApi';
+import { getUserById, getUserGrants, searchGovernanceResource } from '@forgerock/platform-shared/src/api/governance/CommonsApi';
 import { requestAction } from '@forgerock/platform-shared/src/api/governance/AccessRequestApi';
 import {
   getResourceFunction,
@@ -343,6 +343,71 @@ async function getResourceDisplayName(resourceType, id) {
   } catch {
     return null;
   }
+}
+
+/**
+ * Collects owner references from the resource glossary's supported owner fields.
+ * @param {Object} glossary - The /resource glossary block.
+ * @returns {String[]} Unique managed user references.
+ */
+export function getResourceOwnerReferences(glossary = {}) {
+  const owners = ['actors', 'owner', 'team']
+    .flatMap((key) => [].concat(glossary?.[key] || []))
+    .filter((id) => typeof id === 'string')
+    .map((id) => (id.startsWith('managed/') ? id : `managed/user/${id}`));
+  return [...new Set(owners)];
+}
+
+function ownerDisplayText(user, fallback) {
+  if (user?.givenName && user?.sn) {
+    return i18n.global.t('common.userFullNameUserName', user);
+  }
+  return user?.userName || user?.givenName || fallback;
+}
+
+/**
+ * Resolves an owner reference to the user object used by display and avatar components.
+ * @param {String} reference - Managed user reference.
+ * @param {Object} displayData - Optional pre-resolved users keyed by managed reference.
+ * @returns {Promise<Object>} User record, with the reference as a lookup-failure fallback.
+ */
+export async function resolveResourceOwnerUser(reference, displayData = {}) {
+  const id = reference.split('/').pop();
+  const user = displayData[reference];
+  if (user) return { ...user, id, _id: id };
+  try {
+    const { data } = await getUserById(id);
+    return { ...data?.result?.[0], id, _id: id };
+  } catch {
+    return { id, _id: id, userName: reference };
+  }
+}
+
+/**
+ * Resolves resource owners to display names, including literal owner/team labels.
+ * @param {Object} glossary - The /resource glossary block.
+ * @param {Object} displayData - Optional pre-resolved users keyed by managed reference.
+ * @returns {Promise<String[]>} Owner display names, with the reference as a final fallback.
+ */
+export async function resolveResourceOwnerNames(glossary = {}, displayData = {}) {
+  const literalOwners = ['owner', 'team']
+    .flatMap((key) => [].concat(glossary?.[key] || []))
+    .filter((value) => typeof value === 'string' && !value.startsWith('managed/'));
+  const references = getResourceOwnerReferences(glossary)
+    .filter((reference) => !literalOwners.some((ownerName) => reference === `managed/user/${ownerName}`));
+  return Promise.all([
+    ...literalOwners,
+    ...references.map(async (reference) => {
+      const enrichedOwner = displayData[reference];
+      if (enrichedOwner) return ownerDisplayText(enrichedOwner, reference);
+      try {
+        const { data } = await getUserById(reference.split('/').pop());
+        return ownerDisplayText(data?.result?.[0], reference);
+      } catch {
+        return reference;
+      }
+    }),
+  ]);
 }
 
 /**

@@ -4,7 +4,9 @@ This software may be modified and distributed under the terms
 of the MIT license. See the LICENSE file for details. -->
 <template>
   <div>
-    <h2 class="h5 mb-3">
+    <h2
+      v-if="!nhiApplicationsOnly"
+      class="h5 mb-3">
       {{ $t('common.applications') }}
     </h2>
     <FrField

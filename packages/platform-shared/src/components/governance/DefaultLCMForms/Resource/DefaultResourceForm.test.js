@@ -7,8 +7,20 @@
 
 import { flushPromises, shallowMount } from '@vue/test-utils';
 import * as ApplicationsApi from '@forgerock/platform-shared/src/api/governance/ApplicationsApi';
+import { getGlossarySchema } from '@forgerock/platform-shared/src/utils/governance/glossary';
 import DefaultResourceForm from './DefaultResourceForm';
+
 import i18n from '@/i18n';
+
+jest.mock('@forgerock/platform-shared/src/utils/governance/glossary', () => ({
+  __esModule: true,
+  getGlossarySchema: jest.fn().mockResolvedValue([
+    { name: 'confidenceScore', displayName: 'Confidence Score', type: 'float' },
+    {
+      name: 'actors', displayName: 'Actors', type: 'string', isMultiValue: true,
+    },
+  ]),
+}));
 
 jest.mock('@forgerock/platform-shared/src/api/governance/ApplicationsApi');
 
@@ -81,6 +93,7 @@ describe('DefaultResourceForm', () => {
     await flushPromises();
     expect(wrapper.vm.schemaFormGenerator).toHaveLength(4);
     expect(wrapper.vm.isLoading).toBe(false);
+    expect(wrapper.emitted('update:loading')).toEqual([[true], [false]]);
   });
 
   it('orders fields by the schema order property', async () => {
@@ -103,6 +116,22 @@ describe('DefaultResourceForm', () => {
     const wrapper = shallowMountComponent();
     await flushPromises();
     expect(wrapper.vm.schemaFormGenerator.flat().map((f) => f.model)).toEqual(['alpha', 'beta']);
+  });
+
+  it('shows glossary values read-only and separates ownership fields', async () => {
+    const wrapper = shallowMountComponent({
+      resource: { resourceName: 'robot' },
+      glossary: { confidenceScore: 0, actors: ['managed/user/alyson'] },
+      readOnly: true,
+    });
+    await flushPromises();
+    const glossaryForm = wrapper.findComponent({ name: 'GlossaryEditForm' });
+
+    expect(getGlossarySchema).toHaveBeenCalledWith('resource');
+    expect(glossaryForm.props('modelValue')).toEqual({ confidenceScore: 0 });
+    expect(glossaryForm.props('glossarySchema').map(({ name }) => name)).toEqual(['confidenceScore']);
+    expect(glossaryForm.props('readOnly')).toBe(true);
+    expect(wrapper.emitted('update:glossaryValues')[0][0]).toEqual({ confidenceScore: 0 });
   });
 
   it('maps schema types to FormGenerator types', async () => {

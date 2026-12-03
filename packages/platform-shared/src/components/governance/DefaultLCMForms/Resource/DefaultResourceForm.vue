@@ -13,6 +13,17 @@ of the MIT license. See the LICENSE file for details. -->
       :schema="schemaFormGenerator"
       :model="modelValue"
       @update:model="fieldChanged" />
+    <div v-if="!isLoading && glossarySchema.length">
+      <h3 class="h5 mb-4">
+        {{ $t('governance.entitlements.glossaryAttributes') }}
+      </h3>
+      <FrGlossaryEditForm
+        :display-data="displayData"
+        :glossary-schema="glossarySchema"
+        :model-value="glossaryValues"
+        :read-only="readOnly"
+        @update:model-value="glossaryChanged" />
+    </div>
   </div>
 </template>
 
@@ -26,12 +37,14 @@ of the MIT license. See the LICENSE file for details. -->
 import { ref } from 'vue';
 import { intersection } from 'lodash';
 import FrFormGenerator from '@forgerock/platform-shared/src/components/FormGenerator';
+import FrGlossaryEditForm from '@forgerock/platform-shared/src/components/governance/GlossaryEditForm';
 import FrSpinner from '@forgerock/platform-shared/src/components/Spinner';
 import { getObjectTypeSchema } from '@forgerock/platform-shared/src/api/governance/ApplicationsApi';
+import { getGlossarySchema } from '@forgerock/platform-shared/src/utils/governance/glossary';
 import { showErrorMessage } from '@forgerock/platform-shared/src/utils/notification';
 import i18n from '@/i18n';
 
-const emit = defineEmits(['update:resourceValues']);
+const emit = defineEmits(['update:resourceValues', 'update:glossaryValues', 'update:loading']);
 
 const props = defineProps({
   applicationId: {
@@ -39,6 +52,14 @@ const props = defineProps({
     required: true,
   },
   resource: {
+    type: Object,
+    default: () => ({}),
+  },
+  glossary: {
+    type: Object,
+    default: null,
+  },
+  displayData: {
     type: Object,
     default: () => ({}),
   },
@@ -55,6 +76,8 @@ const props = defineProps({
 const isLoading = ref(true);
 const modelValue = ref({});
 const schemaFormGenerator = ref([]);
+const glossarySchema = ref([]);
+const glossaryValues = ref({});
 
 /**
  * Returns the FormGenerator type for a given schema property type.
@@ -127,15 +150,32 @@ function buildSchemaForFormGenerator(objectTypeSchema, resourceObject) {
  */
 async function getResourceDetails() {
   isLoading.value = true;
+  emit('update:loading', true);
   try {
-    const { data: objectTypeSchema } = await getObjectTypeSchema(props.applicationId, props.objectType);
+    const glossaryRequest = props.glossary === null
+      ? Promise.resolve([])
+      : getGlossarySchema('resource').catch((error) => {
+        showErrorMessage(error, i18n.global.t('governance.accessRequest.errorGettingResourceGlossary'));
+        return [];
+      });
+    const [{ data: objectTypeSchema }, schema] = await Promise.all([
+      getObjectTypeSchema(props.applicationId, props.objectType),
+      glossaryRequest,
+    ]);
     const resourceObject = props.resource || {};
     modelValue.value = { ...resourceObject };
     schemaFormGenerator.value = buildSchemaForFormGenerator(objectTypeSchema, resourceObject);
+    if (props.glossary !== null) {
+      glossaryValues.value = Object.fromEntries(Object.entries(props.glossary)
+        .filter(([name]) => !['actors', 'owner', 'team'].includes(name)));
+      glossarySchema.value = schema.filter(({ name }) => !['actors', 'owner', 'team'].includes(name));
+      emit('update:glossaryValues', glossaryValues.value);
+    }
   } catch (error) {
     showErrorMessage(error, i18n.global.t('governance.accessRequest.errorGettingResource'));
   } finally {
     isLoading.value = false;
+    emit('update:loading', false);
   }
 }
 
@@ -148,6 +188,11 @@ function fieldChanged(event) {
   const field = schemaFormGenerator.value.flat().find((f) => f.model === event.path);
   if (field) field.value = event.value;
   emit('update:resourceValues', modelValue.value);
+}
+
+function glossaryChanged(values) {
+  glossaryValues.value = values;
+  emit('update:glossaryValues', values);
 }
 
 getResourceDetails();

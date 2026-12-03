@@ -402,6 +402,22 @@ describe('What View', () => {
       },
     };
 
+    it('offers only application and object type filtering', async () => {
+      ApplicationsApi.getApplication.mockResolvedValue({
+        data: { objectTypes: [{ name: 'Agent', isNHI: true }] },
+      });
+      mountComponent({
+        ...nhiProps,
+        value: { ...nhiProps.value, singleApp: ['app-1'] },
+      });
+      await flushPromises();
+
+      expect(findByTestId(wrapper, 'FrApplicationFilter').exists()).toBeTruthy();
+      expect(findByTestId(wrapper, 'FrResourceFilter').exists()).toBeFalsy();
+      expect(findByTestId(wrapper, 'object-type-filter').exists()).toBeTruthy();
+      expect(wrapper.findComponent({ name: 'NhiResourceFilter' }).exists()).toBeFalsy();
+    });
+
     it('emits toggle-valid false when active and no application is chosen', async () => {
       mountComponent({ ...nhiProps, isActiveTab: true });
       await flushPromises();

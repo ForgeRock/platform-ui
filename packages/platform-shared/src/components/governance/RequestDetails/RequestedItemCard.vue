@@ -73,6 +73,14 @@ of the MIT license. See the LICENSE file for details. -->
     </div>
     <div v-else>
       <div
+        v-if="isDeleteResourceRequestType"
+        class="mb-3">
+        <small class="d-block mb-2">
+          {{ $t('common.resource') }}
+        </small>
+        <span class="text-dark">{{ resourceName || blankValueIndicator }}</span>
+      </div>
+      <div
         v-if="isEntitlementRequestType"
         class="mb-3">
         <small class="d-block mb-2">
@@ -227,10 +235,12 @@ const { bvModal } = useBvModal();
 const isRoleRequestType = computed(() => ['roleGrant', 'roleRemove'].includes(props.requestType));
 const isEntitlementRequestType = computed(() => ['entitlementGrant', 'entitlementRemove'].includes(props.requestType));
 const isAgentRequestType = computed(() => ['createAgent', 'modifyAgent', 'deleteAgent'].includes(props.requestType));
+const isDeleteResourceRequestType = computed(() => props.requestType === 'deleteResource');
 const headerTitle = computed(() => {
   if (isRoleRequestType.value) return i18n.global.t('governance.requestModal.detailsTab.roleInformation');
   if (isAgentRequestType.value) return i18n.global.t('governance.requestModal.detailsTab.agentInformation');
   if (['applicationGrant', 'applicationRemove', 'createAccount', 'modifyAccount', 'deleteAccount'].includes(props.requestType)) return i18n.global.t('governance.requestModal.detailsTab.applicationInformation');
+  if (isDeleteResourceRequestType.value) return i18n.global.t('governance.requestModal.detailsTab.applicationInformation');
   return i18n.global.t('governance.requestModal.detailsTab.entitlementInformation');
 });
 const roleDetails = computed(() => ({
@@ -242,6 +252,9 @@ const roleDetails = computed(() => ({
 const roleName = computed(() => props.request?.role?.name);
 const accountName = computed(() => props.request?.descriptor?.idx?.['/account']?.displayName);
 const entitlementName = computed(() => props.request?.descriptor?.idx?.['/entitlement']?.displayName);
+const resourceName = computed(() => props.request?.descriptor?.idx?.['/resource']?.displayName
+  || props.request?.resource?.displayName
+  || props.request?.request?.resource?.object?.displayName);
 
 // The application to display. Account requests may carry it anywhere in the stored
 // payload (top level from the backend or in the request's account block) — resolution

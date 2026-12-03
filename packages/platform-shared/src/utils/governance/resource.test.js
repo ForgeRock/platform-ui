@@ -17,12 +17,49 @@ import {
   getGovernanceGrants,
   getManagedResourceWithIGADetails,
   getResourceDisplayData,
+  getResourceOwnerReferences,
+  resolveResourceOwnerNames,
+  resolveResourceOwnerUser,
   revokeResourcesFromIDM,
   revokeResourcesFromIGA,
 } from './resource';
 import * as CommonsApi from '@/api/governance/CommonsApi';
 
 const notification = mockNotification();
+
+describe('getResourceOwnerReferences', () => {
+  it('combines owner fields, handles a single reference, and de-duplicates user prefixes', () => {
+    expect(getResourceOwnerReferences({
+      owner: 'managed/user/alyson',
+      actors: ['alyson', 'managed/user/binni'],
+      team: ['managed/user/binni'],
+    })).toEqual(['managed/user/alyson', 'managed/user/binni']);
+  });
+
+  it('resolves resource owner references through IGA without using application owners', async () => {
+    CommonsApi.getUserById = jest.fn().mockResolvedValue({
+      data: { result: [{ givenName: 'Alyson', sn: 'Skelly', userName: 'alyson@example.com' }] },
+    });
+
+    await expect(resolveResourceOwnerNames({ actors: ['managed/user/5de'], owner: 'Team Alpha' }))
+      .resolves.toEqual(['Team Alpha', 'Alyson Skelly (alyson@example.com)']);
+    expect(CommonsApi.getUserById).toHaveBeenCalledWith('5de');
+  });
+
+  it('resolves a complete owner record for the entitlement-style avatar group', async () => {
+    const owner = await resolveResourceOwnerUser('managed/user/user-123', {
+      'managed/user/user-123': { givenName: 'Aalyson', sn: 'Skelly', userName: 'aalyson@example.com' },
+    });
+
+    expect(owner).toEqual({
+      id: 'user-123', _id: 'user-123', givenName: 'Aalyson', sn: 'Skelly', userName: 'aalyson@example.com',
+    });
+  });
+
+  it('returns an empty list when no owners are assigned', () => {
+    expect(getResourceOwnerReferences()).toEqual([]);
+  });
+});
 
 describe('getGovernanceGrants', () => {
   beforeEach(() => {
