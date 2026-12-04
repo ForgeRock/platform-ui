@@ -73,6 +73,7 @@
     "Forms": "Forms",
     "EditGatewayConnection": "Gateway Connection",
     "GatewayCommunication": "Gateway Communication",
+    "GatewayConfigSetDetail": "Gateway Config Set",
     "GatewaysAndAgents": "Gateways And Agents",
     "Glossary": "Glossary",
     "GovernanceAuditLog": "Audit",
@@ -489,6 +490,12 @@
       "statusActive": "Active",
       "errorTooManyItems": "The config set collection exceeds the 10,000-item read bound; the list cannot be sorted client-side.",
       "errorOffsetWithCursor": "Internal error: paging offset cannot be combined with the server paging cursor."
+    },
+    "configSetPatches": {
+      "errors": {
+        "invalidObject": "The saved configuration can’t be updated at {path} because an object is required. Check the stored configuration and try again.",
+        "invalidArray": "The saved configuration can’t be updated at {path} because an array is required. Check the stored configuration and try again."
+      }
     },
     "deleteError": "Failed to delete config set."
   },
@@ -7166,7 +7173,22 @@
     "cancel": "Cancel",
     "config": {
       "title": "Download config",
-      "intro": "Downloads the current service configuration for “{name}” as config.json.",
+      "intro": "The startup configuration a gateway needs to connect to AIC and load this config set. Install it on every gateway host that should use “{name}”; gateways then download their routes themselves.",
+      "serviceAccountCard": {
+        "title": "You need a service account",
+        "bodyBefore": "Gateways sign in with a service account that has the read-only gateway scope",
+        "bodyAfter": "One service account can serve many config sets.",
+        "link": "Go to service accounts"
+      },
+      "prefilledHeading": "Pre-filled in the download",
+      "rows": {
+        "tenant": "Tenant",
+        "realm": "Realm",
+        "configSet": "Config set",
+        "serviceAccountId": "Service account ID",
+        "serviceAccountKey": "Service account key"
+      },
+      "footnote": "Contains one bootstrapper JSON object with the tenant URL, realm, config set ID and name, and service-account placeholders. Replace the service account placeholders with your own ID and key before you start the gateway.",
       "footer": {
         "download": "Download config",
         "downloading": "Downloading config…"

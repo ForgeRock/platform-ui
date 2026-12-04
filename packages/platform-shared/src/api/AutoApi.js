@@ -6,6 +6,7 @@
  */
 
 import { generateAutoAccessReports } from '@forgerock/platform-shared/src/api/BaseApi';
+import { getToken } from '../utils/appAuthToken';
 import encodeQueryString from '../utils/encodeQueryString';
 import store from '@/store';
 
@@ -150,32 +151,6 @@ export async function getReportResult(id, template, state, pageSize = 20, pagedR
   };
   const { data } = await generateAutoAccessReports().post(`runs/${id}${encodeQueryString(params, false)}`, reqData);
   return data;
-}
-
-/**
- * Grabs an authorization token from indexedDB for fetch API usage.
- * NOTE: This is a one-off exception for handling a custom
- * fetch API request since axios was not returning the
- * correct data type for an arraybuffer response for a POST.
- * @param {String} baseURL url for targetting token scope
- * @returns {Promise}
- */
-function getToken(baseURL) {
-  const dbReq = window.indexedDB.open('appAuth');
-  return new Promise((resolve, reject) => {
-    dbReq.onerror = (dbError) => {
-      reject(dbError);
-    };
-    dbReq.onsuccess = (dbResponse) => {
-      const db = dbResponse.target.result;
-      const dbStoreName = store.state.SharedStore.currentPackage === 'admin' ? 'Primary' : 'endUserUIClient';
-      const objectStoreRequest = db.transaction([dbStoreName], 'readonly').objectStore(dbStoreName).get('tokens');
-
-      objectStoreRequest.onsuccess = (objectStoreResponse) => {
-        resolve(objectStoreResponse.target.result[baseURL]);
-      };
-    };
-  });
 }
 
 /**

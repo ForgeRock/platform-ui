@@ -128,6 +128,8 @@ of the MIT license. See the LICENSE file for details. -->
             v-else-if="showSubItemForUser(subItem.showForRoles) && showSubItemForStoreValues(subItem.showForStoreValues)"
             :key="`menu_item_${displayName}_${subIndex}`"
             :is="bootstrapComponent"
+            :link-class="{ 'router-link-active': isSubItemRouteActive(subItem) }"
+            :link-classes="{ 'router-link-active': isSubItemRouteActive(subItem) }"
             :href="subItem.url"
             :target="subItem.url ? '_blank' : ''"
             :to="subItem.routeTo">
@@ -356,13 +358,20 @@ export default {
         return !!get(this.$store.state, storeValue, false);
       });
     },
+    /** Matches an opt-in submenu route prefix on path-segment boundaries. */
+    isSubItemRouteActive(subItem) {
+      const prefix = subItem.activeRoutePrefix;
+      const path = this.$route?.path || '';
+      return !!prefix && (path === prefix || path.startsWith(`${prefix}/`));
+    },
     /**
-     * Determine whether or not the current item should be expanded if it is a menu, based on the route name
+     * Determine whether or not the current item should be expanded if it is a menu, based on the route name or an opt-in path prefix
      * @param {String} routeName the name of the current route
      * @returns {Boolean} whether or not the current item should be expanded
      */
     shouldBeExpanded(routeName) {
-      return this.subItems?.length && (this.subItems.some((subMenuItem) => subMenuItem?.routeTo?.name === routeName) || this.expand);
+      return this.subItems?.length && (this.subItems.some((subMenuItem) => subMenuItem?.routeTo?.name === routeName
+        || this.isSubItemRouteActive(subMenuItem)) || this.expand);
     },
   },
 };
