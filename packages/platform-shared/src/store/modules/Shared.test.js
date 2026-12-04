@@ -267,6 +267,33 @@ describe('should handle relative paths for FRaaS urls', () => {
     expect(state.fraasFederationUrl).toBe('https://my.fancy.domain.com/environment/federation/enforcement');
     expect(state.pingFederateUrl).toBe('https://my.fancy.domain.com/ws/admin');
   });
+
+  it('should set the applicationApiUrl from an absolute VUE_APP_APPLICATION_API_URL', () => {
+    const state = {};
+    shared.mutations.setBaseURLs(state, {
+      VUE_APP_APPLICATION_API_URL: 'https://tenant.example.com/applications',
+    });
+    expect(state.applicationApiUrl).toBe('https://tenant.example.com/applications');
+  });
+
+  it('should resolve a relative VUE_APP_APPLICATION_API_URL against the page origin', () => {
+    const state = {};
+    windowSpy.mockImplementation(() => ({
+      location: {
+        href: 'https://my.fancy.domain.com/platform/',
+      },
+    }));
+    shared.mutations.setBaseURLs(state, {
+      VUE_APP_APPLICATION_API_URL: '/applications',
+    });
+    expect(state.applicationApiUrl).toBe('https://my.fancy.domain.com/applications');
+  });
+
+  it('should leave applicationApiUrl at its default when no URL is configured', () => {
+    const state = { applicationApiUrl: null };
+    shared.mutations.setBaseURLs(state, {});
+    expect(state.applicationApiUrl).toBe(null);
+  });
 });
 
 describe('setBaseURLs journeyAIAgentVersion', () => {

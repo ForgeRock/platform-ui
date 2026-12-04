@@ -49,6 +49,7 @@ const defaultState = {
   idmLocalizationEnabled: false,
   igaApiUrl: null,
   igaOrchestrationApiUrl: null,
+  applicationApiUrl: null,
   isAirGapped: false,
   isFraas: false,
   journeyAIAgentVersion: null,
@@ -106,6 +107,10 @@ const mutations = {
       // root, so the IDM path is stripped; origin + /gateway is the base for
       // both the axios instance and the AppAuthHelper resource-server key.
       state.gatewayConfigBaseURL = `${new URL(state.idmBaseURL).origin}/gateway`;
+    }
+
+    if (env.VUE_APP_APPLICATION_API_URL) {
+      state.applicationApiUrl = getFQDN(env.VUE_APP_APPLICATION_API_URL);
     }
 
     if (env.VUE_APP_ANALYTICS_API_URL) {
