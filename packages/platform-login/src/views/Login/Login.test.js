@@ -26,6 +26,7 @@ import * as urlUtil from '../../utils/urlUtil';
 import { getAlternateFieldType } from '../../utils/loginUtils';
 import * as authResumptionUtil from '../../utils/authResumptionUtil';
 import * as asScriptParserModule from '../../components/display/WebAuthn/asScriptParser';
+import TextOutputCallback from '../../components/callbacks/TextOutputCallback';
 import Login from './index';
 
 // The SDK is mocked at two surfaces: (a) the shared `journeyClient` store
@@ -1386,6 +1387,571 @@ describe('Login.vue', () => {
     });
   });
 
+  describe('poll re-render reuses component keys for unchanged callbacks', () => {
+    // Clear cached journey state even when an assertion fails mid-test.
+    afterEach(() => {
+      sessionStorage.clear();
+    });
+
+    // Sanitized Push Registration QR step captured on the affected tenant.
+    const qrCallbackList = () => ([
+      {
+        type: 'TextOutputCallback',
+        output: [
+          { name: 'message', value: 'Scan the QR code image below with the ForgeRock Authenticator app to register your device with your login.' },
+          { name: 'messageType', value: '0' },
+        ],
+      },
+      {
+        type: 'TextOutputCallback',
+        output: [
+          { name: 'message', value: "id: 'callback_0',\ntext: 'pushauth://push/register?uid=abc&m=REGISTER',\nversion: '25',\ncode: 'L',\nshowDeviceOption: true" },
+          { name: 'messageType', value: '5' },
+        ],
+      },
+      {
+        type: 'HiddenValueCallback',
+        output: [
+          { name: 'value', value: 'pushauth://push/register?uid=abc&m=REGISTER' },
+          { name: 'id', value: 'mfaDeviceRegistration' },
+        ],
+        input: [{ name: 'IDToken3', value: 'mfaDeviceRegistration' }],
+      },
+      {
+        type: 'PollingWaitCallback',
+        output: [
+          { name: 'waitTime', value: '2000' },
+          { name: 'message', value: 'Waiting for response...' },
+        ],
+      },
+    ]);
+
+    // Same callback shape and ID pattern as the captured Attribute Collector + QR page.
+    const mixedQrCallbackList = (firstTextOutputId = 3) => ([
+      {
+        type: 'StringAttributeInputCallback',
+        output: [
+          { name: 'name', value: 'sn' },
+          { name: 'prompt', value: 'Last Name' },
+          { name: 'required', value: false },
+          { name: 'policies', value: {} },
+          { name: 'failedPolicies', value: [] },
+          { name: 'validateOnly', value: false },
+          { name: 'value', value: '' },
+        ],
+        input: [
+          { name: 'IDToken1', value: '' },
+          { name: 'IDToken1validateOnly', value: false },
+        ],
+        _id: 2,
+      },
+      {
+        type: 'TextOutputCallback',
+        output: [
+          { name: 'message', value: 'Scan the QR code' },
+          { name: 'messageType', value: '0' },
+        ],
+        _id: firstTextOutputId,
+      },
+      {
+        type: 'TextOutputCallback',
+        output: [
+          {
+            name: 'message',
+            value: [
+              'window.QRCodeReader.createCode({',
+              " id: 'callback_0',",
+              " text: 'pushauth://example.test/register?token=synthetic',",
+              " version: '25',",
+              " code: 'L',",
+              ' showDeviceOption: true',
+              '});',
+            ].join('\n'),
+          },
+          { name: 'messageType', value: '4' },
+        ],
+        _id: firstTextOutputId + 1,
+      },
+      {
+        type: 'HiddenValueCallback',
+        output: [
+          { name: 'value', value: 'pushauth://example.test/register?token=synthetic' },
+          { name: 'id', value: 'mfaDeviceRegistration' },
+        ],
+        input: [{ name: 'IDToken4', value: 'mfaDeviceRegistration' }],
+        _id: firstTextOutputId + 2,
+      },
+      {
+        type: 'PollingWaitCallback',
+        output: [
+          { name: 'waitTime', value: '2000' },
+          { name: 'message', value: 'Waiting for response...' },
+        ],
+        _id: firstTextOutputId + 3,
+      },
+    ]);
+
+    const getKeys = () => wrapper.vm.componentList.map((component) => component.key);
+    // Match by callback index because skipped and extracted entries leave holes in componentList.
+    const getKeysByCallbackIndex = () => [
+      ...wrapper.vm.componentList,
+      ...(wrapper.vm.idpComponent ? [wrapper.vm.idpComponent] : []),
+      ...wrapper.vm.webAuthnComponentGroup,
+    ].reduce((keys, component) => {
+      keys[component.index - 1] = component.key;
+      return keys;
+    }, []);
+
+    it('buildTreeForm generates unique keys across immediate rebuilds', () => {
+      wrapper.setData({ step: rehydrateStep({ callbacks: qrCallbackList() }), loading: true });
+      wrapper.vm.buildTreeForm();
+      const keys = getKeys();
+      wrapper.vm.buildTreeForm();
+      expect(new Set([...keys, ...getKeys()]).size).toBe(keys.length * 2);
+    });
+
+    it('buildTreeForm reuses provided keys so unchanged callbacks stay mounted', () => {
+      wrapper.setData({ step: rehydrateStep({ callbacks: qrCallbackList() }), loading: true });
+      wrapper.vm.buildTreeForm();
+      const keys = getKeysByCallbackIndex();
+      wrapper.vm.buildTreeForm(keys);
+      expect(getKeysByCallbackIndex()).toEqual(keys);
+      expect(getKeys()).toEqual(keys);
+    });
+
+    it('buildTreeForm keeps positions aligned when the component list skips callbacks', () => {
+      // Metadata callbacks do not render, so callback and component-list positions diverge.
+      const callbacks = [{ type: 'MetadataCallback', output: [{ name: 'data', value: {} }] }, ...qrCallbackList()];
+      wrapper.setData({ step: rehydrateStep({ callbacks }), loading: true });
+      wrapper.vm.buildTreeForm();
+      const keys = getKeysByCallbackIndex();
+      expect(wrapper.vm.componentList).toHaveLength(4);
+      wrapper.vm.buildTreeForm(keys);
+      expect(getKeysByCallbackIndex()).toEqual(keys);
+    });
+
+    it('poll with verbatim callbacks reuses keys (no remount flicker)', async () => {
+      const queryStringSpy = jest.spyOn(urlUtil, 'getCurrentQueryString').mockReturnValue('');
+      const qrStep = rehydrateStep({ authId: 'qr-auth-id', callbacks: qrCallbackList() });
+      mockStart.mockResolvedValueOnce(qrStep);
+      // A fresh authId should not force a rebuild when callback content is unchanged.
+      mockNext.mockResolvedValueOnce(rehydrateStep({ authId: 'qr-auth-id-2', callbacks: qrCallbackList() }));
+
+      wrapper.setData({ realm: 'alpha', treeId: 'pushReg', step: null });
+      wrapper.vm.nextStep();
+      await flushPromises();
+      const keysAfterFirstRender = getKeys();
+
+      wrapper.vm.nextStep(undefined, true);
+      await flushPromises();
+
+      expect(wrapper.vm.showScriptElms).toBe(true);
+      expect(getKeys()).toEqual(keysAfterFirstRender);
+      queryStringSpy.mockRestore();
+    });
+
+    it('retains callback keys on mixed input pages while only callback IDs change', async () => {
+      const queryStringSpy = jest.spyOn(urlUtil, 'getCurrentQueryString').mockReturnValue('');
+      wrapper.setData({
+        realm: 'alpha',
+        treeId: 'pushReg',
+        step: rehydrateStep({ authId: 'initial', callbacks: mixedQrCallbackList(3) }),
+      });
+      wrapper.vm.buildTreeForm();
+      const firstKeys = getKeys();
+
+      const pollWithNewIds = async (firstOutputId) => {
+        mockNext.mockResolvedValueOnce(rehydrateStep({
+          authId: `poll-${firstOutputId}`,
+          callbacks: mixedQrCallbackList(firstOutputId),
+        }));
+        wrapper.vm.nextStep(undefined, true);
+        await flushPromises();
+
+        expect(getKeys()).toEqual(firstKeys);
+        expect(wrapper.vm.componentList[2].callback.payload._id).toBe(firstOutputId + 1);
+      };
+
+      await pollWithNewIds(7);
+      await pollWithNewIds(11);
+      queryStringSpy.mockRestore();
+    });
+
+    it('retains callback keys when the Attribute Collector value output changes', async () => {
+      const queryStringSpy = jest.spyOn(urlUtil, 'getCurrentQueryString').mockReturnValue('');
+      wrapper.setData({
+        realm: 'alpha',
+        treeId: 'pushReg',
+        step: rehydrateStep({ authId: 'initial', callbacks: mixedQrCallbackList(3) }),
+      });
+      const localValue = 'locally-entered-name';
+      wrapper.vm.step.callbacks[0].setInputValue(localValue);
+      wrapper.vm.buildTreeForm();
+      const firstKeys = getKeys();
+
+      const changedCallbacks = mixedQrCallbackList(7);
+      changedCallbacks[0].input[0].value = localValue;
+      changedCallbacks[0].output.find((entry) => entry.name === 'value').value = 'updated-output-value';
+      mockNext.mockResolvedValueOnce(rehydrateStep({ authId: 'next', callbacks: changedCallbacks }));
+      wrapper.vm.nextStep(undefined, true);
+      await flushPromises();
+
+      expect(getKeys()).toEqual(firstKeys);
+      expect(wrapper.vm.componentList[0].callbackSpecificProps.value).toBe(localValue);
+      expect(wrapper.vm.componentList[0].callback.payload.output.find((entry) => entry.name === 'value').value)
+        .toBe('updated-output-value');
+      queryStringSpy.mockRestore();
+    });
+
+    it('keeps the QR image and avoids rerunning its script when callback props receive new IDs', async () => {
+      const createCodeSpy = jest.spyOn(TextOutputCallback.methods, 'createCode');
+      const initialStep = rehydrateStep({ callbacks: mixedQrCallbackList(3) });
+      const qrWrapper = mount(TextOutputCallback, {
+        props: {
+          callback: initialStep.callbacks[2],
+          step: initialStep,
+          index: 3,
+          isFirstRenderedCallback: false,
+          isMfaRegistrationStep: true,
+        },
+        global: {
+          mocks: {
+            $t: (text) => text,
+            $sanitize: (message, config) => sanitize(message, config),
+          },
+        },
+      });
+
+      try {
+        qrWrapper.emitted('has-scripts')[0][0]();
+        await qrWrapper.vm.$nextTick();
+        const firstImage = qrWrapper.find('img[src^="data:image"]');
+        expect(firstImage.exists()).toBe(true);
+        expect(createCodeSpy).toHaveBeenCalledTimes(1);
+
+        const nextStep = rehydrateStep({ callbacks: mixedQrCallbackList(7) });
+        await qrWrapper.setProps({ callback: nextStep.callbacks[2], step: nextStep });
+
+        expect(createCodeSpy).toHaveBeenCalledTimes(1);
+        expect(qrWrapper.emitted('has-scripts')).toHaveLength(1);
+        expect(qrWrapper.find('img[src^="data:image"]').element).toBe(firstImage.element);
+        expect(qrWrapper.props('callback').payload._id).toBe(8);
+      } finally {
+        qrWrapper.unmount();
+        createCodeSpy.mockRestore();
+      }
+    });
+
+    it('retains edits typed during successive mixed-page poll requests', async () => {
+      const queryStringSpy = jest.spyOn(urlUtil, 'getCurrentQueryString').mockReturnValue('');
+      wrapper.setData({
+        realm: 'alpha',
+        treeId: 'pushReg',
+        step: rehydrateStep({ callbacks: mixedQrCallbackList(3) }),
+      });
+      wrapper.vm.buildTreeForm();
+      const firstKeys = getKeys();
+
+      const pollWithLaterEdit = async (submittedValue, laterValue, firstTextOutputId) => {
+        wrapper.vm.step.callbacks[0].setInputValue(submittedValue);
+        const changedCallbacks = mixedQrCallbackList(firstTextOutputId);
+        changedCallbacks[0].input[0].value = submittedValue;
+        changedCallbacks[0].output.find((entry) => entry.name === 'value').value = 'updated-output-value';
+        mockNext.mockImplementationOnce(() => {
+          expect(wrapper.vm.step.callbacks[0].getInputValue()).toBe(submittedValue);
+          return Promise.resolve(rehydrateStep({ callbacks: changedCallbacks }));
+        });
+
+        wrapper.vm.nextStep(undefined, true);
+        wrapper.vm.step.callbacks[0].setInputValue(laterValue);
+        await flushPromises();
+
+        expect(getKeys()).toEqual(firstKeys);
+        expect(wrapper.vm.componentList[0].callbackSpecificProps.value).toBe(laterValue);
+        expect(wrapper.vm.componentList[0].callback.getInputValue()).toBe(laterValue);
+        expect(wrapper.vm.componentList[0].callback.payload.output.find((entry) => entry.name === 'value').value)
+          .toBe('updated-output-value');
+      };
+
+      await pollWithLaterEdit('submitted-name', 'typed-during-first-request', 7);
+      await pollWithLaterEdit('typed-during-first-request', 'typed-during-second-request', 11);
+      queryStringSpy.mockRestore();
+    });
+
+    it('remounts for a server value change while a local edit is in flight', async () => {
+      const queryStringSpy = jest.spyOn(urlUtil, 'getCurrentQueryString').mockReturnValue('');
+      wrapper.setData({
+        realm: 'alpha',
+        treeId: 'test',
+        step: rehydrateStep({ callbacks: mixedQrCallbackList(3) }),
+      });
+      wrapper.vm.buildTreeForm();
+      const firstKeys = getKeys();
+      wrapper.vm.step.callbacks[0].setInputValue('submitted-value');
+      const changedCallbacks = mixedQrCallbackList(7);
+      changedCallbacks[0].input[0].value = 'server-provided-value';
+      mockNext.mockResolvedValueOnce(rehydrateStep({ callbacks: changedCallbacks }));
+
+      wrapper.vm.nextStep(undefined, true);
+      wrapper.vm.step.callbacks[0].setInputValue('later-local-value');
+      await flushPromises();
+
+      expect(getKeys()).not.toEqual(firstKeys);
+      expect(wrapper.vm.componentList[0].callbackSpecificProps.value).toBe('server-provided-value');
+      expect(wrapper.vm.componentList[0].callback.getInputValue()).toBe('server-provided-value');
+      queryStringSpy.mockRestore();
+    });
+
+    it('remounts when another input entry changes during a local edit', async () => {
+      const queryStringSpy = jest.spyOn(urlUtil, 'getCurrentQueryString').mockReturnValue('');
+      wrapper.setData({
+        realm: 'alpha',
+        treeId: 'test',
+        step: rehydrateStep({ callbacks: mixedQrCallbackList(3) }),
+      });
+      wrapper.vm.buildTreeForm();
+      const firstKeys = getKeys();
+      wrapper.vm.step.callbacks[0].setInputValue('submitted-value');
+      const changedCallbacks = mixedQrCallbackList(7);
+      changedCallbacks[0].input[0].value = 'submitted-value';
+      changedCallbacks[0].input[1].value = true;
+      mockNext.mockResolvedValueOnce(rehydrateStep({ callbacks: changedCallbacks }));
+
+      wrapper.vm.nextStep(undefined, true);
+      wrapper.vm.step.callbacks[0].setInputValue('later-local-value');
+      await flushPromises();
+
+      expect(getKeys()).not.toEqual(firstKeys);
+      expect(wrapper.vm.componentList[0].callbackSpecificProps.value).toBe('submitted-value');
+      queryStringSpy.mockRestore();
+    });
+
+    it('remounts when an input value changes even if its callback IDs are ignored', async () => {
+      const queryStringSpy = jest.spyOn(urlUtil, 'getCurrentQueryString').mockReturnValue('');
+      wrapper.setData({
+        realm: 'alpha',
+        treeId: 'test',
+        step: rehydrateStep({ callbacks: mixedQrCallbackList(3) }),
+      });
+      wrapper.vm.buildTreeForm();
+      const firstKeys = getKeys();
+      const changedCallbacks = mixedQrCallbackList(7);
+      changedCallbacks[0].input[0].value = 'server-provided-value';
+      const nextStep = rehydrateStep({ callbacks: changedCallbacks });
+      mockNext.mockResolvedValueOnce(nextStep);
+
+      wrapper.vm.nextStep(undefined, true);
+      await flushPromises();
+
+      expect(wrapper.vm.showScriptElms).toBe(false);
+      expect(getKeys()).not.toEqual(firstKeys);
+      expect(wrapper.vm.componentList[0].callbackSpecificProps.value).toBe('server-provided-value');
+      queryStringSpy.mockRestore();
+    });
+
+    it('remounts when QR data changes while callback IDs remain the same', async () => {
+      const queryStringSpy = jest.spyOn(urlUtil, 'getCurrentQueryString').mockReturnValue('');
+      wrapper.setData({
+        realm: 'alpha',
+        treeId: 'test',
+        step: rehydrateStep({ callbacks: mixedQrCallbackList(3) }),
+      });
+      wrapper.vm.buildTreeForm();
+      const firstKeys = getKeys();
+      const changedCallbacks = mixedQrCallbackList(3);
+      changedCallbacks[2].output[0].value = changedCallbacks[2].output[0].value.replace('synthetic', 'different');
+      mockNext.mockResolvedValueOnce(rehydrateStep({ callbacks: changedCallbacks }));
+
+      wrapper.vm.nextStep(undefined, true);
+      await flushPromises();
+
+      expect(wrapper.vm.showScriptElms).toBe(false);
+      expect(getKeys()).not.toEqual(firstKeys);
+      queryStringSpy.mockRestore();
+    });
+
+    it('poll with changed callbacks remounts with fresh keys', async () => {
+      const queryStringSpy = jest.spyOn(urlUtil, 'getCurrentQueryString').mockReturnValue('');
+      const qrStep = rehydrateStep({ authId: 'qr-auth-id', callbacks: qrCallbackList() });
+      mockStart.mockResolvedValueOnce(qrStep);
+      // Registration timeout returns identity fields instead of the QR step.
+      mockNext.mockResolvedValueOnce(rehydrateStep({
+        authId: 'next-auth-id',
+        callbacks: [
+          { type: 'NameCallback', output: [{ name: 'prompt', value: 'User Name' }], input: [{ name: 'IDToken1', value: '' }] },
+          { type: 'PasswordCallback', output: [{ name: 'prompt', value: 'Password' }], input: [{ name: 'IDToken2', value: '' }] },
+        ],
+      }));
+
+      wrapper.setData({ realm: 'alpha', treeId: 'pushReg', step: null });
+      wrapper.vm.nextStep();
+      await flushPromises();
+      const keysAfterFirstRender = getKeys();
+
+      wrapper.vm.nextStep(undefined, true);
+      await flushPromises();
+
+      expect(wrapper.vm.showScriptElms).toBe(false);
+      expect(getKeys()).not.toEqual(keysAfterFirstRender);
+      queryStringSpy.mockRestore();
+    });
+
+    it('poll with same types but changed payload remounts with fresh keys', async () => {
+      const queryStringSpy = jest.spyOn(urlUtil, 'getCurrentQueryString').mockReturnValue('');
+      const qrStep = rehydrateStep({ authId: 'qr-auth-id', callbacks: qrCallbackList() });
+      mockStart.mockResolvedValueOnce(qrStep);
+      // Changed text must remount so the callback recaptures its display data.
+      const changedCallbacks = qrCallbackList();
+      changedCallbacks[1] = {
+        ...changedCallbacks[1],
+        output: [
+          { name: 'message', value: "id: 'callback_0',\ntext: 'pushauth://push/register?uid=DIFFERENT&m=REGISTER',\nversion: '25',\ncode: 'L',\nshowDeviceOption: true" },
+          { name: 'messageType', value: '5' },
+        ],
+      };
+      mockNext.mockResolvedValueOnce(rehydrateStep({ authId: 'qr-auth-id-2', callbacks: changedCallbacks }));
+
+      wrapper.setData({ realm: 'alpha', treeId: 'pushReg', step: null });
+      wrapper.vm.nextStep();
+      await flushPromises();
+      const keysAfterFirstRender = getKeys();
+
+      wrapper.vm.nextStep(undefined, true);
+      await flushPromises();
+
+      expect(wrapper.vm.showScriptElms).toBe(false);
+      expect(getKeys()).not.toEqual(keysAfterFirstRender);
+      queryStringSpy.mockRestore();
+    });
+
+    it('stage change forces fresh keys even when callback payloads are identical', async () => {
+      const queryStringSpy = jest.spyOn(urlUtil, 'getCurrentQueryString').mockReturnValue('');
+      const initialStep = rehydrateStep({
+        authId: 'stage-1',
+        stage: JSON.stringify({ displayType: 'select' }),
+        callbacks: qrCallbackList(),
+      });
+      wrapper.setData({ realm: 'alpha', treeId: 'pushReg', step: initialStep });
+      wrapper.vm.buildTreeForm();
+      const firstKeys = getKeys();
+      mockNext.mockResolvedValueOnce(rehydrateStep({
+        authId: 'stage-2',
+        stage: JSON.stringify({ displayType: 'radio' }),
+        callbacks: qrCallbackList(),
+      }));
+
+      wrapper.vm.nextStep(undefined, true);
+      await flushPromises();
+
+      expect(getKeys()).not.toEqual(firstKeys);
+      queryStringSpy.mockRestore();
+    });
+
+    it('unchanged polls preserve screen-reader error state until a changed step rebuilds it', () => {
+      wrapper.setData({
+        step: rehydrateStep({ callbacks: qrCallbackList() }),
+        loading: true,
+        screenReaderMessage: 'Registration failed',
+        screenReaderMessageType: 'ERROR',
+      });
+      wrapper.vm.buildTreeForm();
+      // The callback emits its error after buildTreeForm clears the step's old message.
+      wrapper.setData({
+        screenReaderMessage: 'Registration failed',
+        screenReaderMessageType: 'ERROR',
+      });
+      wrapper.vm.buildTreeForm(getKeysByCallbackIndex());
+
+      expect(wrapper.vm.screenReaderMessage).toBe('Registration failed');
+      expect(wrapper.vm.screenReaderMessageType).toBe('ERROR');
+
+      wrapper.vm.buildTreeForm();
+      expect(wrapper.vm.screenReaderMessage).toBe('');
+      expect(wrapper.vm.screenReaderMessageType).toBe('');
+    });
+
+    it('backend scripts write hidden values into the current step callbacks', () => {
+      const previousStep = rehydrateStep({ callbacks: qrCallbackList() });
+      const currentStep = rehydrateStep({ callbacks: qrCallbackList() });
+      // A retained component's ref still holds the callback object from the earlier step.
+      wrapper.setData({
+        step: currentStep,
+        hiddenValueCallbacksRefs: [{
+          ref: { name: 'callback_3', value: 'new-hidden-value' },
+          callback: previousStep.callbacks[2],
+        }],
+      });
+      const nextStepSpy = jest.spyOn(wrapper.vm, 'nextStep').mockImplementation(() => {});
+
+      wrapper.vm.backendScriptsHandler();
+
+      expect(currentStep.callbacks[2].getInputValue()).toBe('new-hidden-value');
+      expect(previousStep.callbacks[2].getInputValue()).toBe('mfaDeviceRegistration');
+      nextStepSpy.mockRestore();
+    });
+
+    it('reuses keys for components extracted outside componentList', () => {
+      const callbacks = [
+        {
+          type: 'SelectIdPCallback',
+          output: [{ name: 'providers', value: [] }],
+        },
+        ...qrCallbackList(),
+      ];
+      wrapper.setData({ step: rehydrateStep({ callbacks }), loading: true });
+      wrapper.vm.buildTreeForm();
+      const idpKey = wrapper.vm.idpComponent.key;
+      wrapper.vm.buildTreeForm(getKeysByCallbackIndex());
+
+      expect(wrapper.vm.idpComponent.key).toBe(idpKey);
+    });
+
+    it('includes extracted WebAuthn keys in the reusable-key map', async () => {
+      const queryStringSpy = jest.spyOn(urlUtil, 'getCurrentQueryString').mockReturnValue('');
+      const step = rehydrateStep({ authId: 'webauthn-poll', callbacks: qrCallbackList() });
+      const extractedKey = 987654321;
+      wrapper.setData({
+        realm: 'alpha',
+        treeId: 'pushReg',
+        step,
+        webAuthnComponentGroup: [{ index: 99, key: extractedKey }],
+      });
+      const buildTreeFormSpy = jest.spyOn(wrapper.vm, 'buildTreeForm').mockImplementation(() => {});
+      mockNext.mockResolvedValueOnce(rehydrateStep({ authId: 'webauthn-poll-2', callbacks: qrCallbackList() }));
+
+      wrapper.vm.nextStep(undefined, true);
+      await flushPromises();
+
+      expect(buildTreeFormSpy.mock.calls[0][0][98]).toBe(extractedKey);
+      buildTreeFormSpy.mockRestore();
+      queryStringSpy.mockRestore();
+    });
+
+    it('preserves pre-submit callbacks across consecutive unchanged polls', async () => {
+      const queryStringSpy = jest.spyOn(urlUtil, 'getCurrentQueryString').mockReturnValue('');
+      const preSubmit = jest.fn(() => Promise.resolve());
+      mockStart.mockResolvedValueOnce(rehydrateStep({ authId: 'script-step-1', callbacks: qrCallbackList() }));
+      mockNext.mockResolvedValueOnce(rehydrateStep({ authId: 'script-step-2', callbacks: qrCallbackList() }));
+      mockNext.mockResolvedValueOnce(rehydrateStep({ authId: 'script-step-3', callbacks: qrCallbackList() }));
+
+      wrapper.setData({ realm: 'alpha', treeId: 'pushReg', step: null });
+      wrapper.vm.nextStep();
+      await flushPromises();
+      wrapper.setData({ nextStepCallbacks: [preSubmit] });
+
+      wrapper.vm.nextStep(undefined, true);
+      await flushPromises();
+      expect(preSubmit).toHaveBeenCalledTimes(1);
+      expect(wrapper.vm.nextStepCallbacks).toEqual([preSubmit]);
+
+      wrapper.vm.nextStep(undefined, true);
+      await flushPromises();
+      expect(preSubmit).toHaveBeenCalledTimes(2);
+      expect(wrapper.vm.nextStepCallbacks).toEqual([preSubmit]);
+      queryStringSpy.mockRestore();
+    });
+  });
+
   describe('IAM-10071 - error state across auto-submitting and user-initiated nextStep calls', () => {
     // isTrusted is read-only on real Event instances so we use a mock object instead.
     const trustedEvent = { isTrusted: true, preventDefault: jest.fn() };
@@ -1711,23 +2277,141 @@ describe('Login.vue', () => {
   });
 
   describe('backendScriptsHandler', () => {
-    // HiddenValueCallback mounts emit { ref, callback } pairs; the handler must
-    // push each ref's value into its OWN callback — no id matching — then submit.
-    it('sets each ref value on its paired callback and calls nextStep', () => {
+    function setupStaleRef() {
+      const previousStep = rehydrateStep({
+        callbacks: [
+          {
+            type: 'HiddenValueCallback',
+            output: [{ name: 'id', value: 'mfaDeviceRegistration' }],
+            input: [{ name: 'IDToken1', value: 'stale-step-value' }],
+          },
+          {
+            type: 'PollingWaitCallback',
+            output: [{ name: 'waitTime', value: '2000' }],
+          },
+        ],
+      });
+      wrapper.setData({ realm: 'alpha', treeId: 'test', step: previousStep });
+      wrapper.vm.buildTreeForm();
+      // Model the hidden input's mount-time registration against the earlier SDK step.
+      const reference = {
+        ref: { name: 'callback_1', value: 'stale-step-value' },
+        callback: previousStep.callbacks[0],
+      };
+      wrapper.setData({ hiddenValueCallbacksRefs: [reference] });
+      return { previousStep, reference };
+    }
+
+    it('preserves hidden refs only for reused renders', () => {
+      const { reference } = setupStaleRef();
+      const keys = wrapper.vm.componentList.map(({ key }) => key);
+
+      wrapper.vm.buildTreeForm(keys);
+      expect(wrapper.vm.hiddenValueCallbacksRefs).toEqual([reference]);
+
+      wrapper.vm.buildTreeForm();
+      expect(wrapper.vm.hiddenValueCallbacksRefs).toEqual([]);
+    });
+
+    it('does not apply a stale hidden ref to a replacement TextOutputCallback', async () => {
+      const queryStringSpy = jest.spyOn(urlUtil, 'getCurrentQueryString').mockReturnValue('');
+      setupStaleRef();
+      const nextStep = rehydrateStep({
+        callbacks: [
+          {
+            type: 'TextOutputCallback',
+            output: [
+              { name: 'message', value: 'Replacement callback reached' },
+              { name: 'messageType', value: '0' },
+            ],
+          },
+          {
+            type: 'NameCallback',
+            output: [{ name: 'prompt', value: 'Replacement callback reached' }],
+            input: [{ name: 'IDToken2', value: '' }],
+          },
+        ],
+      });
+      mockNext.mockResolvedValueOnce(nextStep);
+      wrapper.vm.nextStep(undefined, true);
+      await flushPromises();
+      const textOutputSetter = jest.spyOn(nextStep.callbacks[0], 'setInputValue');
       const nextStepSpy = jest.spyOn(wrapper.vm, 'nextStep').mockImplementation(() => {});
-      const callbackA = { setInputValue: jest.fn() };
-      const callbackB = { setInputValue: jest.fn() };
+
+      expect(wrapper.vm.hiddenValueCallbacksRefs).toEqual([]);
+      expect(() => wrapper.vm.backendScriptsHandler()).not.toThrow();
+      expect(textOutputSetter).not.toHaveBeenCalled();
+      expect(nextStepSpy).toHaveBeenCalledTimes(1);
+
+      nextStepSpy.mockRestore();
+      queryStringSpy.mockRestore();
+    });
+
+    it('does not overwrite an input callback with a stale hidden value', async () => {
+      const queryStringSpy = jest.spyOn(urlUtil, 'getCurrentQueryString').mockReturnValue('');
+      setupStaleRef();
+      const nextStep = rehydrateStep({
+        callbacks: [
+          {
+            type: 'NameCallback',
+            output: [{ name: 'prompt', value: 'Replacement callback reached' }],
+            input: [{ name: 'IDToken1', value: 'server-value' }],
+          },
+          {
+            type: 'PollingWaitCallback',
+            output: [{ name: 'waitTime', value: '2000' }],
+          },
+        ],
+      });
+      mockNext.mockResolvedValueOnce(nextStep);
+      wrapper.vm.nextStep(undefined, true);
+      await flushPromises();
+      const nextStepSpy = jest.spyOn(wrapper.vm, 'nextStep').mockImplementation(() => {});
+
+      expect(() => wrapper.vm.backendScriptsHandler()).not.toThrow();
+      expect(nextStep.callbacks[0].getInputValue()).toBe('server-value');
+      expect(nextStepSpy).toHaveBeenCalledTimes(1);
+
+      nextStepSpy.mockRestore();
+      queryStringSpy.mockRestore();
+    });
+
+    it('ignores named refs whose position is absent instead of using an obsolete callback', () => {
+      const { previousStep, reference } = setupStaleRef();
+      const previousSetter = jest.spyOn(previousStep.callbacks[0], 'setInputValue');
+      const nextStepSpy = jest.spyOn(wrapper.vm, 'nextStep').mockImplementation(() => {});
+      wrapper.setData({
+        step: rehydrateStep({ callbacks: [] }),
+        hiddenValueCallbacksRefs: [{ ...reference, ref: { ...reference.ref, name: 'callback_99' } }],
+      });
+
+      wrapper.vm.backendScriptsHandler();
+
+      expect(previousSetter).not.toHaveBeenCalled();
+      expect(nextStepSpy).toHaveBeenCalledTimes(1);
+      nextStepSpy.mockRestore();
+    });
+
+    // Copy unnamed hidden DOM values into their captured hidden callbacks before submitting.
+    it('sets each unnamed ref value on its paired callback and calls nextStep', () => {
+      const nextStepSpy = jest.spyOn(wrapper.vm, 'nextStep').mockImplementation(() => {});
+      const { callbacks } = rehydrateStep({
+        callbacks: [
+          { type: 'HiddenValueCallback', input: [{ name: 'IDToken1', value: '' }] },
+          { type: 'HiddenValueCallback', input: [{ name: 'IDToken2', value: '' }] },
+        ],
+      });
       wrapper.setData({
         hiddenValueCallbacksRefs: [
-          { ref: { value: 'value-a' }, callback: callbackA },
-          { ref: { value: 'value-b' }, callback: callbackB },
+          { ref: { value: 'value-a' }, callback: callbacks[0] },
+          { ref: { value: 'value-b' }, callback: callbacks[1] },
         ],
       });
 
       wrapper.vm.backendScriptsHandler();
 
-      expect(callbackA.setInputValue).toHaveBeenCalledWith('value-a');
-      expect(callbackB.setInputValue).toHaveBeenCalledWith('value-b');
+      expect(callbacks[0].getInputValue()).toBe('value-a');
+      expect(callbacks[1].getInputValue()).toBe('value-b');
       expect(nextStepSpy).toHaveBeenCalledTimes(1);
       nextStepSpy.mockRestore();
     });
@@ -2175,6 +2859,7 @@ describe('Login.vue', () => {
       const confirmation = buildConfirmation();
       confirmation.setInputValue.mockImplementation(() => { order.push('default'); });
       const hiddenCallback = {
+        getType: () => wrapper.vm.FrCallbackType.HiddenValueCallback,
         setInputValue: jest.fn(() => { order.push('hidden'); }),
       };
       const { nextStep } = prepareHandler({

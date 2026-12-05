@@ -442,6 +442,7 @@ import {
   each,
   find,
   has,
+  isEqual,
   isString,
 } from 'lodash';
 import { defineAsyncComponent } from 'vue';
@@ -488,6 +489,70 @@ import {
 import { getCurrentQueryString, parseParameters, replaceUrlParams } from '../../utils/urlUtil';
 import doNewNodesContainRecaptchaV2 from '../../utils/recaptchaUtil';
 import { authenticateWithAsScript, registerWithAsScript } from '../../components/display/WebAuthn/asScriptParser';
+
+let componentKeySequence = 0;
+
+/**
+ * Clone for comparison, excluding callback IDs and unused Attribute Collector output.
+ * Skip the primary input only for a confirmed in-flight edit; leave the payload intact.
+ */
+const callbackPayloadForComparison = (callback, ignoreInputValue = false) => {
+  const payload = callback.payload ?? callback;
+  if (!payload || typeof payload !== 'object') return payload;
+  const comparable = cloneDeep(payload);
+  delete comparable._id;
+  if (comparable.type === 'StringAttributeInputCallback') {
+    const valueOutput = comparable.output?.find((entry) => entry.name === 'value');
+    if (valueOutput) delete valueOutput.value;
+    if (ignoreInputValue && comparable.input?.[0]) delete comparable.input[0].value;
+  }
+  return comparable;
+};
+
+/**
+ * Find String Attribute edits made after a request when the response still contains
+ * the submitted value, distinguishing later local edits from server-driven changes.
+ */
+const locallyEditedStringAttributeIndices = (previousStep, nextStep, submittedValues = []) => {
+  if (previousStep.callbacks.length !== nextStep.callbacks.length) return [];
+
+  return previousStep.callbacks.reduce((indices, callback, i) => {
+    const nextCallback = nextStep.callbacks[i];
+    if (
+      callback.getType() === 'StringAttributeInputCallback'
+      && nextCallback.getType() === 'StringAttributeInputCallback'
+      && submittedValues[i] !== undefined
+      && !isEqual(callback.getInputValue(), submittedValues[i])
+      && isEqual(nextCallback.getInputValue(), submittedValues[i])
+    ) {
+      indices.push(i);
+    }
+    return indices;
+  }, []);
+};
+
+/**
+ * Whether callback identity is preserved aside from IDs and tracked local edits.
+ * Any other difference must remount so components rerun mount-time initialization.
+ */
+const stepCallbacksUnchanged = (previousStep, nextStep, locallyEditedCallbackIndices = []) => {
+  if (
+    previousStep.getStage() !== nextStep.getStage()
+    || previousStep.callbacks.length !== nextStep.callbacks.length
+  ) {
+    return false;
+  }
+
+  return previousStep.callbacks.every((previousCallback, i) => {
+    const nextCallback = nextStep.callbacks[i];
+    const ignoreInputValue = locallyEditedCallbackIndices.includes(i);
+    return previousCallback.getType() === nextCallback.getType()
+      && isEqual(
+        callbackPayloadForComparison(previousCallback, ignoreInputValue),
+        callbackPayloadForComparison(nextCallback, ignoreInputValue),
+      );
+  });
+};
 
 export default {
   name: 'Login',
@@ -979,11 +1044,15 @@ export default {
      * the hiddenValue elements values are added to the callback data structure since
      * that is what will be sent with the request
      * this function iterates through the hiddenValue dom refs to accomplish that
-     * refs carry their callback object, so no id matching against step callbacks is needed
+     * resolve named refs by index against the current step, falling back to the
+     * callback captured at mount for refs without names.
      */
     backendScriptsHandler(event) {
       this.hiddenValueCallbacksRefs.forEach(({ ref, callback }) => {
-        callback.setInputValue(ref.value);
+        const index = Number(ref.name?.replace('callback_', '')) - 1;
+        const activeCallback = ref.name ? this.step?.callbacks?.[index] : callback;
+        if (activeCallback?.getType?.() !== this.FrCallbackType.HiddenValueCallback) return;
+        activeCallback.setInputValue(ref.value);
       });
       if (event?.isTrusted) {
         this.step.getCallbacksOfType(this.FrCallbackType.ConfirmationCallback).forEach((callback) => {
@@ -997,19 +1066,27 @@ export default {
       }
       this.nextStep();
     },
-    buildTreeForm() {
+    /**
+     * @param {Array|null} reusableKeys prior keys by callback index; keeps matching
+     * components mounted, or null for a fresh render.
+     */
+    buildTreeForm(reusableKeys = null) {
       this.header = this.step.getHeader() || '';
       this.pageNodeFooterLocalized = this.getPageNodeFooter();
       this.description = this.$sanitize(this.step.getDescription() || '');
       this.nextButtonVisible = true;
       this.nextButtonDisabledArray = [false];
-      this.screenReaderMessage = '';
-      this.screenReaderMessageType = '';
+      // Retained callbacks do not re-emit mount-time screen-reader announcements.
+      if (!reusableKeys) {
+        // Fresh mounts register hidden refs for the current SDK callbacks.
+        this.hiddenValueCallbacksRefs = [];
+        this.screenReaderMessage = '';
+        this.screenReaderMessageType = '';
+      }
 
       this.checkNodeForThemeOverride(this.stage);
       // Some callbacks don't need to render anything so forEach is used instead of map
       const componentList = [];
-      let keyFromDate = Date.now();
       // IAM-5893 this.stage needs to be cloned here because it was being passed in by ref to this.getComponentPropsAndEvents() (from login mixin)
       // which caused ValidatedCreatePasswordCallback, ChoiceCallback, and ConfirmationCallback to function improperly
       const clonedStage = cloneDeep(this.stage);
@@ -1076,7 +1153,7 @@ export default {
           callbackSpecificProps,
           index,
           isRequired,
-          key: keyFromDate += 1,
+          key: reusableKeys?.[i] ?? (componentKeySequence += 1),
           listeners: this.getListeners({ callback, index }, listeners),
           type: this.$options.components[`Fr${type}`]
             ? `Fr${type}`
@@ -1535,8 +1612,9 @@ export default {
      * @param {Event} event the event that triggered this function, if any
      * @param {boolean} preventClear whether to prevent clearing of callbacks and loading state for this step transition,
      * used for when no change is expected between steps (stops a flash of white from rerender)
+     * @param {Function[]} previousNextStepCallbacks consumed pre-submit callbacks to carry through an async request chain
      */
-    nextStep(event, preventClear) {
+    nextStep(event, preventClear, previousNextStepCallbacks = []) {
       if (event?.isTrusted && this.submitting) return;
       if (event) {
         event.preventDefault();
@@ -1563,6 +1641,10 @@ export default {
 
       this.decideToRememberUsername();
 
+      const callbacksForThisStep = [
+        ...previousNextStepCallbacks,
+        ...this.nextStepCallbacks,
+      ];
       // invoke callbacks before nextStep
       // if a callback returns a promise, the promise is pushed to an array
       const callbackPromises = [];
@@ -1576,7 +1658,7 @@ export default {
       // the array of promises is waited on to continue execution until all have resolved
       if (callbackPromises.length) {
         Promise.all(callbackPromises).finally(
-          () => this.nextStep(event, preventClear),
+          () => this.nextStep(event, preventClear, callbacksForThisStep),
         );
         return;
       }
@@ -1606,6 +1688,15 @@ export default {
       // because the journey-client is bootstrapped to a single wellknown URL at
       // startup and cannot switch realm mid-journey.
       this.submitting = true;
+      // SDK callbacks remain mutable while the request is in flight.
+      const submittedStringAttributeValues = [];
+      if (preventClear && this.step?.callbacks) {
+        this.step.callbacks.forEach((callback, index) => {
+          if (callback.getType() === 'StringAttributeInputCallback') {
+            submittedStringAttributeValues[index] = cloneDeep(callback.getInputValue());
+          }
+        });
+      }
       const startNext = this.step
         ? client.next(this.step, stepParams.query ? { query: stepParams.query } : undefined)
         : client.start({
@@ -1690,6 +1781,8 @@ export default {
             suspendedIdWasSet = true;
           }
 
+          let reusableKeys = null;
+
           switch (step.type) {
             case 'LoginSuccess':
               this.checkAndNotifyPromotionParentOfLoginSuccess();
@@ -1756,16 +1849,39 @@ export default {
 
               // check if we are still polling with the same callbacks and set loading to false
               if (preventClear && previousStep) {
-                const arrayLengthMatch = previousStep.callbacks.length === step.callbacks.length;
-                let sameCallbacks;
-                if (arrayLengthMatch) {
-                  sameCallbacks = previousStep.callbacks.every((prevCallback, i) => prevCallback.getType() === step.callbacks[i].getType());
+                const locallyEditedCallbackIndices = locallyEditedStringAttributeIndices(
+                  previousStep,
+                  step,
+                  submittedStringAttributeValues,
+                );
+                const sameCallbacks = stepCallbacksUnchanged(previousStep, step, locallyEditedCallbackIndices);
+                this.loading = !sameCallbacks;
+                this.showScriptElms = sameCallbacks;
+                if (sameCallbacks) {
+                  // Rebuild edited field props with the later local value, not the echoed request value.
+                  locallyEditedCallbackIndices.forEach((index) => {
+                    step.callbacks[index].setInputValue(previousStep.callbacks[index].getInputValue());
+                  });
+                  // Associate each old key with its original callback position, not its position in
+                  // componentList. Some callbacks are not rendered, and IdP/WebAuthn components are
+                  // extracted into separate collections, so componentList positions can differ.
+                  // buildTreeForm() looks keys up by callback index — using componentList order
+                  // would give a callback another component's key or cause an unnecessary remount.
+                  const previousComponents = [
+                    ...this.componentList,
+                    ...(this.idpComponent ? [this.idpComponent] : []),
+                    ...this.webAuthnComponentGroup,
+                  ];
+                  reusableKeys = previousComponents.reduce((keys, component) => {
+                    keys[component.index - 1] = component.key;
+                    return keys;
+                  }, []);
+                  // Pre-submit callbacks are consumed on each request but must survive an unchanged poll.
+                  this.nextStepCallbacks = callbacksForThisStep;
                 }
-                this.loading = !(arrayLengthMatch && sameCallbacks);
-                this.showScriptElms = arrayLengthMatch && sameCallbacks;
               }
               // setup the form based on callback info/values obtained from this.step
-              this.buildTreeForm();
+              this.buildTreeForm(reusableKeys);
               this.loading = false;
 
               // WCAG 2.4.3: if the server returned field-level errors, move focus to the first invalid field.
