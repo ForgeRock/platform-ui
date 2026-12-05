@@ -84,6 +84,11 @@ export default class ManageIdentitiesListPage extends BaseAdminPage {
     return ManageIdentitiesListPage.newUserDialog().findByLabelText(label);
   }
 
+  /** The password-policy list items rendered under the modal's Password field. */
+  static get newUserPasswordPolicyItems() {
+    return ManageIdentitiesListPage.newUserDialog().find('.fr-policy-list-item');
+  }
+
   /** The resize handle inside a column header of the identity list table.
    *
    * @param {number} columnIndex - Zero-based index of the header cell.
