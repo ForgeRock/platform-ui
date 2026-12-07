@@ -83,6 +83,6 @@ Feature: Admin Login
 
   @cloud @forgeops
   Scenario: [C29568] Admin logs out successfully
-    When admin logs into the tenant with fresh session
+    When admin logs into the tenant with fresh session and waits for dashboard to load
     And user clicks on "Sign out" menu item from top right user menu
     Then page title is "Sign In"

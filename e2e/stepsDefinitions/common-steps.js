@@ -37,6 +37,20 @@ Given('admin logs into the tenant with fresh session', () => {
   cy.loginAsAdmin();
 });
 
+Given('admin logs into the tenant with fresh session and waits for dashboard to load', () => {
+  const isCloud = Cypress.env('IS_FRAAS');
+
+  if (isCloud) {
+    cy.intercept('dashboard/users/metrics/**').as('getDashboardMetrics');
+  }
+  cy.loginAsAdmin();
+  if (isCloud) {
+    cy.wait('@getDashboardMetrics');
+  }
+
+  waitForAnySpinnerToDisappear();
+});
+
 Given('user navigates to {journey} journey', (journeyName) => {
   const url = generateJourneyURL(journeyName);
   cy.intercept('GET', '/openidm/ui/theme/**').as('getTheme');
@@ -189,6 +203,8 @@ When('user clicks on {string} {role}', (name, role) => {
     // click() itself retries until the tab is visible and actionable, so one timeout
     // on click covers both; the timeout option on findByRole covers late rendering.
     findControl({ timeout: 15000 }).click({ timeout: 15000 });
+
+    waitForAnySpinnerToDisappear();
     return;
   }
 
@@ -606,7 +622,9 @@ Then('{string} button is enabled', (button) => {
 });
 
 Then('user waits for {string} button to no longer exist', (button) => {
-  cy.findByRole('button', { name: button, timeout: 15000 })
+  // Use cy.contains because cy.findByRole can act differently for
+  // buttons that are disabled (e.g. 'Saving...' spinner buttons).
+  cy.contains('button', button, { timeout: 20_000 })
     .should('not.exist');
 });
 
