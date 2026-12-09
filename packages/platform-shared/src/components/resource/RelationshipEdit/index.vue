@@ -115,8 +115,22 @@ of the MIT license. See the LICENSE file for details. -->
                 class="pr-1 text-dark">
                 {{ option.resource[displayField] }}
               </span>
+              <small
+                v-if="optionTag"
+                class="fr-tag-secondary-text">
+                {{ option.resource[option.displayFields[0]] }}
+              </small>
+              <BBadge
+                v-if="optionTag && option.resource?.[optionTag.field]"
+                pill
+                variant="info"
+                class="ml-1 align-middle">
+                {{ optionTag.label }}
+              </BBadge>
             </div>
-            <small class="fr-tag-secondary-text">
+            <small
+              v-if="!optionTag"
+              class="fr-tag-secondary-text">
               {{ option.resource[option.displayFields[0]] }}
             </small>
           </div>
@@ -148,7 +162,12 @@ import {
   has,
   map,
 } from 'lodash';
-import { BFormGroup, BMedia, BMediaBody } from 'bootstrap-vue';
+import {
+  BBadge,
+  BFormGroup,
+  BMedia,
+  BMediaBody,
+} from 'bootstrap-vue';
 import { getManagedResourceList } from '@forgerock/platform-shared/src/api/ManagedResourceApi';
 import { getInternalResourceList } from '@forgerock/platform-shared/src/api/InternalResourceApi';
 import TimeConstraint from '@forgerock/platform-shared/src/components/TimeConstraint';
@@ -162,6 +181,7 @@ export default {
   name: 'RelationshipEdit',
   components: {
     FrMultiselectBase,
+    BBadge,
     BFormGroup,
     BMedia,
     BMediaBody,
@@ -223,6 +243,16 @@ export default {
     showNoOptions: {
       type: Boolean,
       default: false,
+    },
+    /**
+     * Tags options whose resource carries the configured field with a badge labelled
+     * `label`: `{ field: '<resource property>', label: '<display text>' }`. Null by
+     * default: only consumers that opt in render the badge, and the configured field
+     * is appended to the list request so the badge's data is always present.
+     */
+    optionTag: {
+      type: Object,
+      default: null,
     },
   },
   data() {
@@ -347,9 +377,14 @@ export default {
         this.setSearchPlaceholder(queryThreshold);
       }
 
+      // The badge condition reads optionTag.field off the row, so the list request must
+      // include that field — displayFields alone may not carry it. Copy, never mutate:
+      // displayFields is the shared schema array and feeds the search filter and options.
+      const requestedFields = this.optionTag ? [...displayFields, this.optionTag.field] : displayFields;
+
       const urlParams = {
         pageSize: maxPageSize,
-        fields: displayFields.join(','),
+        fields: requestedFields.join(','),
         queryFilter,
       };
 

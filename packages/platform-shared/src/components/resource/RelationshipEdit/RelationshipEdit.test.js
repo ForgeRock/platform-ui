@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2020-2023 ForgeRock. All rights reserved.
+ * Copyright (c) 2020-2026 ForgeRock. All rights reserved.
  *
  * This software may be modified and distributed under the terms
  * of the MIT license. See the LICENSE file for details.
@@ -189,6 +189,34 @@ describe('RelationshipEdit', () => {
     wrapper.vm.temporalConstraintEnabled = false;
     await flushPromises();
     expect(wrapper.emitted().setValue[2]).toEqual([[{ _ref: 'test', _refProperties: null }]]);
+  });
+
+  it('preserves the original multi-field option layout when optionTag is not configured', () => {
+    const optionSlotWrapper = shallowMount(RelationshipEdit, {
+      global: {
+        mocks: {
+          $t: wrapper.vm.$t,
+          $store: wrapper.vm.$store,
+        },
+        stubs: {
+          FrField: {
+            template: `<div>
+              <slot
+                name="option"
+                :option="{
+                  resource: { userName: 'testy.testerton', givenName: 'testy', sn: 'testerton' },
+                  displayFields: ['userName', 'givenName', 'sn'],
+                }" />
+            </div>`,
+          },
+        },
+      },
+      props: wrapper.props(),
+    });
+
+    expect(optionSlotWrapper.find('.media-body > small.fr-tag-secondary-text').text()).toBe('testy.testerton');
+    expect(optionSlotWrapper.find('.media-body > div > small.fr-tag-secondary-text').exists()).toBe(false);
+    expect(optionSlotWrapper.findAll('.media-body > div > span')).toHaveLength(2);
   });
 
   it('should emit the complete resource selection array when selection is an Array and selection has changed', async () => {
