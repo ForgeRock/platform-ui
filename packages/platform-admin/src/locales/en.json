@@ -2403,7 +2403,12 @@
       "configureSDKSampleAppsLabel": "Configure for SDK Sample Apps",
       "configureSDKSampleAppsDescription": "Configure application with additional URLs and scopes for use with <a target='_blank' href='https://github.com/ForgeRock/sdk-sample-apps'>Ping SDK sample applications</a>.",
       "configureSDKSampleAppsWarning": "Enabling the Ping SDK sample configurations adds redirect URIs, scopes, and other configurations. Do not use this client for production use. To use your own configurations with the Ping SDKs, modify accordingly.",
-      "errorConfiguringSDKSampleApps": "Error configuring client for SDK sample apps"
+      "errorConfiguringSDKSampleApps": "Error configuring client for SDK sample apps",
+      "mcpServer": "MCP Server",
+      "mcpServerDescription": "Register a Model Context Protocol server so AI agents can connect to it securely",
+      "mcpServerUrl": "MCP server URL",
+      "mcpServerUrlHelp": "Enter the full URL AI agents use to connect to your MCP server (for example, https://example.com/mcp). Tools and resources can be discovered after the application is created.",
+      "mcpServerTemplateUnavailable": "The MCP Server application template could not be loaded, so the application settings form is unavailable. Please try again later."
     },
     "edit": {
       "authoritative": "Authoritative",
@@ -2449,6 +2454,7 @@
       "listApps": {
         "deleteAppFail": "Unable to delete application",
         "getAppsDataFail": "Unable to retrieve applications data",
+        "managedWriteUnavailable": "The application was created, but its details are not yet available.",
         "noDataTitle": "You haven't added any applications yet",
         "noDataSubtitle": "Set up an application to use authentication.",
         "noSearchResults": "No Applications found."
@@ -3141,6 +3147,50 @@
       "userInfoSignedThenEncryptedResponseFormat": "User info signed then encrypted response format.",
       "x509": "X509",
       "x509SubjectName": "x509SubjectName"
+    },
+    "mcpServer": {
+      "item": "MCP Server",
+      "tabs": {
+        "overview": "Overview",
+        "details": "Details",
+        "capabilities": "Capabilities",
+        "protection": "Protection"
+      },
+      "errors": {
+        "noFacet": "This application has no MCP server configuration.",
+        "loadFailed": "Unable to load the MCP server."
+      },
+      "overview": {
+        "getStarted": "Get started",
+        "getStartedDescription": "Discover your MCP server's capabilities, then configure protection if needed.",
+        "discoverCapabilities": "Discover capabilities",
+        "discoverDescription": "Retrieve the tools, resources, and scope requirements exposed by this MCP server.",
+        "discoverButton": "Discover capabilities",
+        "configureProtection": "Configure protection",
+        "configureProtectionDescription": "Create AIC policies to control access to this MCP server and its capabilities.",
+        "viewProtection": "View protection"
+      },
+      "capabilities": {
+        "title": "Capabilities",
+        "description": "Tools, resources, and scope requirements exposed by this MCP server.",
+        "noneConfigured": "No capabilities configured",
+        "noneConfiguredDescription": "Discover the tools, resources, and scope requirements exposed by this MCP server, or configure them manually.",
+        "configureManually": "Configure manually"
+      },
+      "protection": {
+        "title": "Policies",
+        "description": "Define access policies for this MCP server and its capabilities.",
+        "noneConfigured": "No protection policies configured",
+        "noneConfiguredDescription": "Create policies to enforce scope requirements or additional access conditions for this MCP server. AIC protection is optional.",
+        "addPolicy": "Add policy"
+      },
+      "details": {
+        "applicationSettings": "Application Settings",
+        "nameReadOnly": "The application name is managed by the directory and cannot be changed here.",
+        "resourceUriReadOnly": "The resource URI is set at creation and cannot be changed here.",
+        "deleteSuccess": "MCP server deleted",
+        "deleteFailed": "Unable to delete the MCP server."
+      }
     }
   },
   "provisioners": {
@@ -5730,7 +5780,8 @@
         "total": "Total NHIs",
         "unowned": "Unowned"
       },
-      "viewDetails": "View details for {identity}",      "subtitle": "View and manage all non-human identities across your applications.",
+      "viewDetails": "View details for {identity}",
+      "subtitle": "View and manage all non-human identities across your applications.",
       "title": "NHI Inventory"
     },
     "requests": {
