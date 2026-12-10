@@ -134,6 +134,14 @@ of the MIT license. See the LICENSE file for details. -->
               {{ option.resource[option.displayFields[0]] }}
             </small>
           </div>
+          <!-- HUMAN rows may lack identityType, so anything not AGENT reads as User -->
+          <BBadge
+            v-if="isUserSearch"
+            class="ml-auto"
+            :class="{'color-indigo bg-lightindigo': option.resource.identityType === 'AGENT'}"
+            variant="light">
+            {{ option.resource.identityType === 'AGENT' ? $t('common.agent') : $t('common.user.user') }}
+          </BBadge>
         </div>
       </template>
     </FrField>
@@ -280,7 +288,14 @@ export default {
       },
       debouncedSetOptions: debounce(this.setOptions, 1000),
       searchPlaceholder: '',
+      isUserSearch: false,
     };
+  },
+  computed: {
+    // Without the capability, user searches must not reference identityType or the query 400s. Optional chaining covers Storybook.
+    agentUxSupported() {
+      return this.$store?.state?.SharedStore?.agentUxSupported === true;
+    },
   },
   mounted() {
     this.setupEditor();
@@ -350,6 +365,11 @@ export default {
 
       // set the default resourceCollection to the first resourceCollection
       this.resourceCollection = this.allResourceCollections[index];
+      // Only the realm's managed user object carries identityType (same match as the capability probe)
+      const [collectionType, collectionName] = (this.resourceCollection?.path || '').split('/');
+      this.isUserSearch = this.agentUxSupported
+        && collectionType === 'managed'
+        && (collectionName === 'user' || !!collectionName?.endsWith('_user'));
 
       this.showResourceType = this.allResourceCollections.length > 1;
       this.setOriginalValues();
@@ -387,6 +407,10 @@ export default {
         fields: requestedFields.join(','),
         queryFilter,
       };
+
+      if (this.isUserSearch) {
+        urlParams.fields += ',identityType';
+      }
 
       if (query) {
         urlParams.queryFilter = map(displayFields, (field) => `/${field} sw "${query}"`).join(' or ');

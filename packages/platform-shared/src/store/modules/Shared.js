@@ -14,6 +14,8 @@ const defaultState = {
   amBaseURL: '',
   analyticsURL: '',
   aiAgentsEnabled: false,
+  // Set by platform-admin's agentUxCapability probe; false keeps pre-2.0 behavior in shared components.
+  agentUxSupported: false,
   analyticsReportsAiAssistantEnabled: false,
   gatewayConfigBaseURL: '',
   gatewayConfigServiceEnabled: false,
@@ -330,6 +332,9 @@ const mutations = {
   },
   setWebStorageAvailable(state, val) {
     state.webStorageAvailable = val;
+  },
+  setAgentUxSupported(state, val) {
+    state.agentUxSupported = val === true;
   },
   setManagedObjectMinimumUIFilterLength(state, { managedObjectName, val }) {
     state.managedObjectMinimumUIFilterLength[managedObjectName] = val;
