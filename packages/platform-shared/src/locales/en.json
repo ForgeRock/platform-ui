@@ -2513,6 +2513,19 @@
       }
     },
     "unmanagedApplications": {
+      "accountTypes": {
+        "title": "Account Types",
+        "description": "Define the account types recognized by this application",
+        "empty": "No account types have been added",
+        "saveSuccess": "Account types saved successfully",
+        "saveError": "There was an error saving the account types",
+        "modal": {
+          "addTitle": "Add Account Type",
+          "editTitle": "Edit Account Type",
+          "idDescription": "A unique identifier for this account type, such as 'human' or 'service'.",
+          "duplicateId": "This ID is already used by another account type in this application."
+        }
+      },
       "objectTypesTab": {
         "downloadSchema": "Download Schema",
         "downloadSchemaDescription": "Choose the format to download the schema properties.",

@@ -9,14 +9,18 @@ import { shallowMount, mount, flushPromises } from '@vue/test-utils';
 import { createStore } from 'vuex';
 import { runA11yTest } from '@forgerock/platform-shared/src/utils/testHelpers';
 import * as ApplicationsApi from '@forgerock/platform-shared/src/api/governance/ApplicationsApi';
+import * as CommonsApi from '@forgerock/platform-shared/src/api/governance/CommonsApi';
 import * as AgentConfigApi from '@forgerock/platform-shared/src/api/governance/AgentConfigApi';
 import { showErrorMessage } from '@forgerock/platform-shared/src/utils/notification';
+import AccountTypes from './AccountTypes';
+import ObjectTypeCorrelation from './ObjectTypeCorrelation';
 import ObjectTypes from './ObjectTypes';
 
 jest.mock('@/i18n', () => ({
   global: { t: (k) => k },
 }));
 jest.mock('@forgerock/platform-shared/src/api/governance/ApplicationsApi');
+jest.mock('@forgerock/platform-shared/src/api/governance/CommonsApi');
 jest.mock('@forgerock/platform-shared/src/api/governance/AgentConfigApi');
 jest.mock('@forgerock/platform-shared/src/utils/notification', () => ({
   showErrorMessage: jest.fn(),
@@ -83,10 +87,12 @@ describe('ObjectTypes', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     ApplicationsApi.getObjectType.mockResolvedValue({ data: objectTypeData });
+    ApplicationsApi.getApplicationTask.mockRejectedValue({ response: { status: 404 } });
     ApplicationsApi.createObjectType.mockResolvedValue({ data: objectTypeData });
     ApplicationsApi.deleteObjectType.mockResolvedValue({});
     ApplicationsApi.updateObjectType.mockResolvedValue({ data: objectTypeData });
     ApplicationsApi.updateApplication.mockResolvedValue({ data: {} });
+    CommonsApi.getFilterSchema.mockResolvedValue({ data: { user: [] } });
     AgentConfigApi.getAgentConfig.mockResolvedValue({ data: { templates: [] } });
   });
 
@@ -218,6 +224,32 @@ describe('ObjectTypes', () => {
       expect(detailsForm.exists()).toBe(true);
       expect(detailsForm.props('objectType')).toEqual(objectTypeData);
       expect(detailsForm.props('application')).toEqual(application);
+    });
+
+    it('places the account types card above correlation for account object types', async () => {
+      const wrapper = setupFull({ objectTypes: [objectTypeData] });
+      await flushPromises();
+      wrapper.vm.selectedInnerTab = 3;
+      await flushPromises();
+
+      const accountTypes = wrapper.findComponent(AccountTypes);
+      const correlation = wrapper.findComponent(ObjectTypeCorrelation);
+      expect(accountTypes.exists()).toBe(true);
+      expect(correlation.exists()).toBe(true);
+      expect(accountTypes.element.nextElementSibling).toBe(correlation.element);
+    });
+
+    it('does not render account types for resource object types', async () => {
+      const resourceType = {
+        id: 'Device', type: 'resource', name: 'Device', properties: {},
+      };
+      ApplicationsApi.getObjectType.mockResolvedValueOnce({ data: resourceType });
+      const wrapper = setupFull({ objectTypes: [resourceType] });
+      await flushPromises();
+      wrapper.vm.selectedInnerTab = 3;
+      await flushPromises();
+
+      expect(wrapper.findComponent(AccountTypes).exists()).toBe(false);
     });
 
     it('resets the inner tab when switching object types', async () => {

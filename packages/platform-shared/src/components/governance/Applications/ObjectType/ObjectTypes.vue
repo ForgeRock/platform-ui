@@ -164,6 +164,11 @@ of the MIT license. See the LICENSE file for details. -->
             :properties="loadedObjectType.properties || {}" />
         </BTab>
         <BTab v-if="loadedObjectType.type === 'account'">
+          <FrAccountTypes
+            :application-id="applicationId"
+            :object-type="loadedObjectType"
+            :available-object-types="objectTypes"
+            @update:object-type="loadedObjectType = $event" />
           <FrObjectTypeCorrelation
             :application-id="applicationId"
             :object-type="loadedObjectType" />
@@ -219,6 +224,7 @@ import {
   createObjectType, deleteObjectType, getObjectType, updateApplication, updateObjectType,
 } from '@forgerock/platform-shared/src/api/governance/ApplicationsApi';
 import { displayNotification, showErrorMessage } from '@forgerock/platform-shared/src/utils/notification';
+import FrAccountTypes from './AccountTypes';
 import FrAgentClassification from './AgentClassification';
 import FrDetailsForm from './DetailsForm';
 import FrObjectTypeCorrelation from './ObjectTypeCorrelation';
