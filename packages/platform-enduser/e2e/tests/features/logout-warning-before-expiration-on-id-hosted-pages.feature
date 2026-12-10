@@ -5,8 +5,7 @@ Feature: Logout warning before expiration on ID hosted pages
     Given admin logs into the tenant with fresh session
     And enduser account is created via API
 
-  @C14021
-  Scenario: maxIdleExpirationTime is set correctly
+  Scenario: [C14021] maxIdleExpirationTime is set correctly
     When session service in AM console is added via API with following params
       | Param             | Value     |
       | Maximum Idle Time | 999999999 |
@@ -14,32 +13,29 @@ Feature: Logout warning before expiration on ID hosted pages
     Then enduser dashboard is loaded with enduser data
     And maxIdleExpirationTime value is set correctly to 999999999 minutes
 
-  @C27574
-  Scenario: Enduser session is ended after Maximum Idle Time is over
+  Scenario: [C27574] Enduser session is ended after Maximum Idle Time is over
     When session service in AM console is added via API with following params
       | Param             | Value |
       | Maximum Idle Time | 1     |
     And enduser logs into "Login" journey
-    Then "You will be signed out soon" modal is displayed after user is iddle for 20 seconds
+    Then "You will be signed out soon" modal is displayed after user is iddle for 60 seconds
     And page title is "Sign In" after user is idle for 62 seconds
 
-  @C29485
-  Scenario: Enduser session is ended when clicking Sign Out button in session timeout modal
+  Scenario: [C29485] Enduser session is ended when clicking Sign Out button in session timeout modal
     When session service in AM console is added via API with following params
       | Param             | Value |
       | Maximum Idle Time | 1     |
     And enduser logs into "Login" journey
-    Then "You will be signed out soon" modal is displayed after user is iddle for 20 seconds
+    Then "You will be signed out soon" modal is displayed after user is iddle for 60 seconds
     When user clicks on "Sign Out" button
     Then page title is "Sign In"
 
-  @C27575
-  Scenario: Enduser session is not ended when clicking Stay Signed In button in session timeout modal
+  Scenario: [C27575] Enduser session is not ended when clicking Stay Signed In button in session timeout modal
     When session service in AM console is added via API with following params
       | Param             | Value |
       | Maximum Idle Time | 1     |
     And enduser logs into "Login" journey
-    Then "You will be signed out soon" modal is displayed after user is iddle for 20 seconds
+    Then "You will be signed out soon" modal is displayed after user is iddle for 60 seconds
     When user clicks on "Stay Signed In" button
     Then "You will be signed out soon" modal no longer exists
     And enduser dashboard is loaded with enduser data

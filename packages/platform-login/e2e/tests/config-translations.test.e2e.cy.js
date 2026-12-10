@@ -165,7 +165,7 @@ const registrationPageTranslations = {
   messageNodeSecurityQuestion: {
     firstQuestion: 'What\'s your favorite color?',
     secondQuestion: 'Who was your first employer?',
-    en: { placeholder: 'Select a security question' },
+    en: { placeholder: 'Select security question(s) below. These questions will help us verify your identity if you forget your password.' },
     cs: { placeholder: 'Vytvoř si bezpečnostní otázku' },
   },
   messageNodeMessages: {
@@ -510,8 +510,13 @@ describe('Checks correct behavior of translated Theme/Journey with pages and nod
     // Check main page of translated Journey
     verifyMainPageTranslations(locale);
 
-    // Move to the next page of Journey
+    // Move to the next page of Journey and wait for UI to be ready
+    cy.intercept('POST', '**/authenticate\\?*authIndexType=service*').as('authenticateLoadJourney');
+    cy.intercept('POST', '**/authenticate').as('authenticateVisitingRegisterJourney');
     cy.findByRole('button', { name: mainPageTranslations.messageNodePositiveButton[locale] }).click();
+    cy.wait('@authenticateLoadJourney', { timeout: 10_000 });
+    cy.wait('@authenticateVisitingRegisterJourney', { timeout: 10_000 });
+    cy.wait('@authenticateVisitingRegisterJourney', { timeout: 10_000 });
 
     // Check registration page of translated Journey
     verifyRegistrationPageTranslations(locale);
