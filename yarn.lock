@@ -3116,7 +3116,7 @@ __metadata:
     vue-recaptcha-v3: 2.0.1
     vue-router: 4.2.4
     vuex: 4.0.2
-    webpack: 5.88.2
+    webpack: 5.104.1
     whatwg-fetch: 3.2.0
   languageName: unknown
   linkType: soft
@@ -3163,7 +3163,7 @@ __metadata:
     vue-i18n: 11.4.22
     vue-router: 4.2.4
     vuex: 4.0.2
-    webpack: 5.88.2
+    webpack: 5.104.1
     whatwg-fetch: 3.2.0
   languageName: unknown
   linkType: soft
