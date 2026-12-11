@@ -9,14 +9,14 @@
 import BaseAdminPage from '../BaseAdminPage';
 
 export default class GatewaysPage extends BaseAdminPage {
-  static visit() {
+  static visit(path = '/configuration-sets') {
     cy.window({ log: false }).should((win) => {
       const globalProperties = win.app?.config?.globalProperties;
       expect(globalProperties, 'window.app.config.globalProperties missing: served frontend lacks the Cypress seam').to.not.equal(undefined);
     }).then((win) => {
       const { $store, $router } = win.app.config.globalProperties;
       $store.state.SharedStore.gatewayConfigServiceEnabled = true;
-      Promise.resolve($router.push('/configuration-sets')).catch(() => {});
+      Promise.resolve($router.push(path)).catch(() => {});
     });
   }
 

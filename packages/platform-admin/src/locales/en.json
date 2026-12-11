@@ -489,6 +489,7 @@
       "statusRestartNeeded": "Restart needed",
       "statusActive": "Active",
       "errorTooManyItems": "The config set collection exceeds the 10,000-item read bound; the list cannot be sorted client-side.",
+      "errorTooManyRoutes": "The config set has more routes than a single page can return.",
       "errorOffsetWithCursor": "Internal error: paging offset cannot be combined with the server paging cursor."
     },
     "configSetPatches": {
@@ -7244,6 +7245,41 @@
       "dependencies": "Dependencies"
     },
     "tabsPlaceholder": "This section is not available yet.",
+    "dependencies": {
+      "heading": "Dependencies and secrets",
+      "description": "Everything the base configuration and its routes rely on. Agents and OAuth2 clients must exist in AIC before gateways start with this config set.",
+      "secretsNotice": {
+        "title": "Secret values aren’t stored here",
+        "body": "Install each secret on every gateway host yourself, under the ID shown. AIC only records which IDs the configuration expects."
+      },
+      "columns": {
+        "type": "Type",
+        "id": "ID",
+        "usedBy": "Used by"
+      },
+      "types": {
+        "secret": "Secret",
+        "gatewayAgent": "Gateway agent",
+        "configToken": "Config token",
+        "environmentVariable": "Environment variable"
+      },
+      "usedBy": {
+        "baseConfiguration": "Base configuration",
+        "allRoutes": "All routes",
+        "routesCount": "{count} routes",
+        "moreRoutes": "+{count} more"
+      },
+      "empty": "No dependencies found.",
+      "notConfigured": "This config set has no saved base configuration yet, so only dependencies from its routes are shown.",
+      "routesError": "The routes could not be loaded, so dependencies from routes are missing.",
+      "warnings": {
+        "inline-secret-store": "{file} defines a secret store with values stored inline. Use it for testing only.",
+        "unresolved-provider": "{file} refers to a secrets provider that isn't defined.",
+        "invalid-secret-id": "The secret ID \"{secretId}\" in {file} isn't a valid file-store ID.",
+        "unprovided-secret": "No secret store provides \"{secretId}\" ({file}).",
+        "unreadable-json": "{file} could not be read."
+      }
+    },
     "tls": {
       "heading": "TLS",
       "description": "How gateways serve HTTPS. Saving changes here means gateways need a restart."
