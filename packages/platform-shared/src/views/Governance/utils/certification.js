@@ -690,6 +690,7 @@ export function buildSavePayload(type, forms, eventBased) {
       ...saveObj.events.reminder,
       notification: notif.remindersEmail,
       frequency: getDayDuration(notif.remindersDuration, notif.remindersTimespan),
+      ...(notif.remindersDeferralPeriod > 0 && { deferralPeriod: getDayDuration(notif.remindersDeferralPeriod, notif.remindersDeferralPeriodTimespan) }),
       includeActor: true,
       ...(notif.remindersIncludeOwner && { includeOwner: true }),
       ...(notif.remindersIncludeCc && notif.remindersCcUserIds?.length > 0
@@ -758,6 +759,7 @@ export function buildSavePayload(type, forms, eventBased) {
     saveObj.events.escalation = {
       action: addOptions.escalationAction,
       frequency: addOptions.escalationFrequency,
+      ...(addOptions.escalationDeferralPeriod > 0 && { deferralPeriod: getDayDuration(addOptions.escalationDeferralPeriod, addOptions.escalationDeferralPeriodTimespan) }),
       notification: addOptions.escalationEmail,
     };
     const actors = [];
@@ -1181,6 +1183,8 @@ export function getFormValuesFromTemplate(template, eventBased) {
     reassignNotification: !isNil(template.events?.reassign?.notification),
     reminders: template.events?.reminder?.frequency > 0,
     remindersDuration: template.events?.reminder?.frequency,
+    remindersDeferralPeriod: template.events?.reminder?.deferralPeriod ?? '',
+    remindersDeferralPeriodTimespan: i18n.global.t('governance.timespans.days'),
     remindersEmail: template.events?.reminder?.notification,
     remindersIncludeCc: reminderActors.length > 0,
     remindersIncludeOwner: template.events?.reminder?.includeOwner === true,
@@ -1227,6 +1231,8 @@ export function getFormValuesFromTemplate(template, eventBased) {
     closeActionTime: template.expirationActionDelay === 0 ? i18n.global.t('governance.timespans.immediately') : i18n.global.t('governance.timespans.afterADuration'),
     escalateToSelector,
     escalation: has(template, 'events.escalation'),
+    escalationDeferralPeriod: template.events?.escalation?.deferralPeriod ?? '',
+    escalationDeferralPeriodTimespan: i18n.global.t('governance.timespans.days'),
     escalationFrequency: template.events?.escalation?.frequency,
     escalationEmail: template.events?.escalation?.notification,
     escalationOwner: template.events?.escalation?.actors?.[0],

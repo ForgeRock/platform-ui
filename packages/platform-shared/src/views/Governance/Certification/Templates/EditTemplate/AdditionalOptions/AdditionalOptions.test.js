@@ -1,12 +1,14 @@
 /**
- * Copyright 2023-2025 ForgeRock AS. All Rights Reserved
+ * Copyright (c) 2023-2026 ForgeRock. All rights reserved.
  *
- * Use of this code requires a commercial software license with ForgeRock AS
- * or with one of its affiliates. All use shall be exclusively subject
- * to such license between the licensee and ForgeRock AS.
+ * This software may be modified and distributed under the terms
+ * of the MIT license. See the LICENSE file for details.
  */
 
 import { mount, flushPromises } from '@vue/test-utils';
+import { defineComponent } from 'vue';
+import FormWizard from '@forgerock/platform-shared/src/components/FormWizard/FormWizard';
+import { setupTestPinia } from '@forgerock/platform-shared/src/utils/testPiniaHelpers';
 import { mockValidation } from '@forgerock/platform-shared/src/testing/utils/mockValidation';
 import { findByTestId } from '@forgerock/platform-shared/src/utils/testHelpers';
 import * as CommonsApi from '@forgerock/platform-shared/src/api/governance/CommonsApi';
@@ -240,6 +242,95 @@ describe('AdditionalOptions View', () => {
       expect(findByTestId(wrapper, 'escalation').attributes('value')).toBe('true');
       expect(findByTestId(wrapper, 'input-escalation-frequency').exists()).toBeTruthy();
       expect(findByTestId(wrapper, 'escalation-action').exists()).toBeTruthy();
+      expect(wrapper.vm.formFields.escalationDeferralPeriodEnabled).toBe(false);
+      expect(findByTestId(wrapper, 'input-escalation-deferral-period').exists()).toBeFalsy();
+      expect(findByTestId(wrapper, 'escalation-deferral-period-timespan').exists()).toBeFalsy();
+
+      await findByTestId(wrapper, 'escalation-add-deferral-period').setChecked(true);
+      await flushPromises();
+      expect(findByTestId(wrapper, 'input-escalation-deferral-period').exists()).toBeTruthy();
+      expect(findByTestId(wrapper, 'escalation-deferral-period-timespan').exists()).toBeTruthy();
+
+      const unitSelect = wrapper.findAllComponents({ name: 'SelectInput' })
+        .find((field) => field.props('name') === 'escalationDeferralPeriodTimespan');
+      expect(unitSelect.props('label')).toBe('');
+      expect(unitSelect.find('label').exists()).toBeFalsy();
+      const combobox = unitSelect.find('[role="combobox"]');
+      const labelId = combobox.attributes('aria-labelledby');
+      expect(labelId).toBe('escalation-deferral-period-unit-label');
+      expect(wrapper.find(`#${labelId}`).text()).toBe('governance.editTemplate.deferralPeriod');
+      expect(combobox.attributes('aria-describedby')).toBeUndefined();
+      expect(findByTestId(wrapper, 'input-escalation-deferral-period').attributes('aria-describedby'))
+        .toContain('escalation-deferral-period-description');
+    });
+
+    it('emits the configured escalation deferral period', async () => {
+      await findByTestId(wrapper, 'escalation').setChecked(true);
+      await findByTestId(wrapper, 'escalation-add-deferral-period').setChecked(true);
+      await findByTestId(wrapper, 'input-escalation-deferral-period').setValue(5);
+      wrapper.vm.formFields.escalationDeferralPeriodTimespan = 'week(s)';
+      await flushPromises();
+
+      expect(wrapper.vm.formFields.escalationDeferralPeriod).toBe(5);
+      expect(wrapper.vm.formFields.escalationDeferralPeriodTimespan).toBe('week(s)');
+      expect(wrapper.emitted('input').at(-1)[0].escalationDeferralPeriod).toBe(5);
+    });
+
+    it('keeps save enabled after clearing the optional escalation deferral period', async () => {
+      setupTestPinia();
+      const WizardHarness = defineComponent({
+        components: { AdditionalOptions, FormWizard },
+        data: () => ({
+          options: {
+            escalation: true,
+            escalationAction: 'notification',
+            escalationDeferralPeriod: 5,
+            escalationDeferralPeriodTimespan: 'governance.timespans.days',
+            escalationEmail: 'emailTemplate/escalation',
+            escalationFrequency: 7,
+            escalateToSelector: 'manager',
+          },
+        }),
+        template: `
+          <FormWizard
+            title="AdditionalOptions"
+            :tabs="[{ title: 'AdditionalOptions', component: 'AdditionalOptions' }]">
+            <template #AdditionalOptions>
+              <AdditionalOptions
+                :value="options"
+                :email-template-options="[{ text: 'Escalation', value: 'emailTemplate/escalation' }]" />
+            </template>
+          </FormWizard>
+        `,
+      });
+      const wizardWrapper = mount(WizardHarness, {
+        global: {
+          mocks: {
+            $t: (text) => text,
+            $store: { state: { SharedStore: { uiConfig: {} } } },
+          },
+        },
+      });
+      await flushPromises();
+
+      const saveButton = findByTestId(wizardWrapper, 'saveButton');
+      expect(saveButton.attributes('disabled')).toBeUndefined();
+
+      const optionsWrapper = wizardWrapper.findComponent(AdditionalOptions);
+      expect(findByTestId(optionsWrapper, 'escalation-add-deferral-period').element.checked).toBe(true);
+      const deferralInput = findByTestId(optionsWrapper, 'input-escalation-deferral-period');
+      await deferralInput.setValue('');
+      await deferralInput.trigger('blur');
+      await flushPromises();
+
+      expect(optionsWrapper.vm.formFields.escalationDeferralPeriod).toBeNull();
+      expect(deferralInput.element.value).toBe('');
+      expect(saveButton.attributes('disabled')).toBeUndefined();
+
+      await findByTestId(optionsWrapper, 'escalation-add-deferral-period').setChecked(false);
+      await flushPromises();
+      expect(findByTestId(optionsWrapper, 'input-escalation-deferral-period').exists()).toBeFalsy();
+      expect(findByTestId(optionsWrapper, 'escalation-deferral-period-timespan').exists()).toBeFalsy();
     });
 
     it('handleUserInfo updates escalationOwnerInfo', () => {

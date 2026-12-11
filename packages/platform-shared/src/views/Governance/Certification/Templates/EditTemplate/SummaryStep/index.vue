@@ -310,6 +310,13 @@ of the MIT license. See the LICENSE file for details. -->
                   duration: summary.notifications.remindersDuration,
                   timeSpan: summary.notifications.remindersTimespan,
                 })" />
+              <span
+                v-if="summary.notifications.remindersDeferralPeriod > 0"
+                data-testid="summary-notification-reminders-deferral"
+                v-html="$t('governance.editTemplate.notificationsSummary.deferralPeriod', {
+                  duration: summary.notifications.remindersDeferralPeriod,
+                  timeSpan: summary.notifications.remindersDeferralPeriodTimespan,
+                })" />
             </dd>
             <dd v-else>
               {{ blankValueIndicator }}
@@ -377,6 +384,15 @@ of the MIT license. See the LICENSE file for details. -->
                     </small>
                   </div>
                 </div>
+              </div>
+              <div
+                v-if="summary.additionalOptions.escalationDeferralPeriod > 0"
+                class="mt-2"
+                data-testid="summary-notification-escalation-deferral">
+                {{ $t('governance.editTemplate.notificationsSummary.deferralPeriodForEscalation', {
+                  duration: summary.additionalOptions.escalationDeferralPeriod,
+                  timeSpan: summary.additionalOptions.escalationDeferralPeriodTimespan,
+                }) }}
               </div>
             </dd>
             <dd v-else>

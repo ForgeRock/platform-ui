@@ -810,6 +810,7 @@ describe('certification', () => {
         reminder: {
           notification: 'emailTemplate/certificationReminder',
           frequency: 2,
+          deferralPeriod: 5,
           includeActor: true,
           includeOwner: true,
           actors: [
@@ -822,12 +823,33 @@ describe('certification', () => {
       const form = getFormValuesFromTemplate(template);
 
       expect(form.FrNotifications.reminders).toBe(true);
+      expect(form.FrNotifications.remindersDeferralPeriod).toBe(5);
+      expect(form.FrNotifications.remindersDeferralPeriodTimespan).toBe('day(s)');
       expect(form.FrNotifications.remindersIncludeOwner).toBe(true);
       expect(form.FrNotifications.remindersIncludeCc).toBe(true);
       expect(form.FrNotifications.remindersCcUserIds).toEqual([
         'managed/user/user-1',
         'managed/user/user-2',
       ]);
+    });
+
+    it('hydrates the escalation deferral period from the template', () => {
+      const template = cloneDeep(defaultTemplate);
+      template.events = {
+        escalation: {
+          action: 'notification',
+          notification: 'emailTemplate/certificationEscalated',
+          frequency: 7,
+          deferralPeriod: 5,
+          actors: [{ type: 'manager' }],
+        },
+      };
+
+      const form = getFormValuesFromTemplate(template);
+
+      expect(form.FrAdditionalOptions.escalation).toBe(true);
+      expect(form.FrAdditionalOptions.escalationDeferralPeriod).toBe(5);
+      expect(form.FrAdditionalOptions.escalationDeferralPeriodTimespan).toBe('day(s)');
     });
 
     it('skips type-only actor objects when hydrating CC users', () => {
@@ -1731,6 +1753,8 @@ describe('certification', () => {
         reminders: true,
         remindersEmail: 'emailTemplate/certificationReminder',
         remindersDuration: 2,
+        remindersDeferralPeriod: 2,
+        remindersDeferralPeriodTimespan: 'week(s)',
         remindersTimespan: 'day(s)',
         remindersIncludeCc: true,
         remindersIncludeOwner: true,
@@ -1741,12 +1765,52 @@ describe('certification', () => {
 
       expect(savePayload.events.reminder.notification).toBe('emailTemplate/certificationReminder');
       expect(savePayload.events.reminder.frequency).toBe(2);
+      expect(savePayload.events.reminder.deferralPeriod).toBe(14);
       expect(savePayload.events.reminder.includeActor).toBe(true);
       expect(savePayload.events.reminder.includeOwner).toBe(true);
       expect(savePayload.events.reminder.actors).toEqual([
         { type: 'user', id: 'managed/user/user-1' },
         { type: 'user', id: 'managed/user/user-2' },
       ]);
+    });
+
+    it('maps the configured escalation deferral period to the API payload', () => {
+      const forms = cloneDeep(baseForms);
+      forms.FrAdditionalOptions = {
+        escalation: true,
+        escalationAction: 'notification',
+        escalationEmail: 'emailTemplate/certificationEscalated',
+        escalationFrequency: 7,
+        escalationDeferralPeriod: 2,
+        escalationDeferralPeriodTimespan: 'month(s)',
+        escalateToSelector: 'manager',
+      };
+
+      const savePayload = buildSavePayload('identity', forms);
+
+      expect(savePayload.events.escalation.deferralPeriod).toBe(60);
+    });
+
+    it('omits deferral periods when none are configured', () => {
+      const forms = cloneDeep(baseForms);
+      forms.FrNotifications = {
+        reminders: true,
+        remindersEmail: 'emailTemplate/certificationReminder',
+        remindersDuration: 2,
+        remindersTimespan: 'day(s)',
+      };
+      forms.FrAdditionalOptions = {
+        escalation: true,
+        escalationAction: 'notification',
+        escalationEmail: 'emailTemplate/certificationEscalated',
+        escalationFrequency: 7,
+        escalateToSelector: 'manager',
+      };
+
+      const savePayload = buildSavePayload('identity', forms);
+
+      expect(savePayload.events.reminder).not.toHaveProperty('deferralPeriod');
+      expect(savePayload.events.escalation).not.toHaveProperty('deferralPeriod');
     });
 
     it('omits disabled or empty reminder recipients', () => {

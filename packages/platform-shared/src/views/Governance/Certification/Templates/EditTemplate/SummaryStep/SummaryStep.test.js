@@ -404,12 +404,16 @@ describe('SummaryStep Component', () => {
           ...summary,
           notifications: {
             reminders: true,
+            remindersDeferralPeriod: 5,
+            remindersDeferralPeriodTimespan: 'week(s)',
           },
         },
       });
       expect(findByTestId(wrapper, 'summary-notification-reminders').find('span')
         .text())
         .toBe('governance.editTemplate.notificationsSummary.sendReminders');
+      expect(findByTestId(wrapper, 'summary-notification-reminders-deferral').text())
+        .toBe('governance.editTemplate.notificationsSummary.deferralPeriod');
     });
     it('should not render reminder notification when its property is false', () => {
       wrapper.setProps({
@@ -429,6 +433,8 @@ describe('SummaryStep Component', () => {
           additionalOptions: {
             ...additionalOptions,
             escalation: true,
+            escalationDeferralPeriod: 5,
+            escalationDeferralPeriodTimespan: 'week(s)',
             escalationOwnerInfo: {
               sn: 'test sn',
               givenName: 'test name',
@@ -442,6 +448,8 @@ describe('SummaryStep Component', () => {
       expect(findByTestId(wrapper, 'summary-notification-escalation').find('span')
         .text())
         .toBe('governance.editTemplate.notificationsSummary.sendEscalation');
+      expect(findByTestId(wrapper, 'summary-notification-escalation-image').find('[data-testid="summary-notification-escalation-deferral"]').text())
+        .toBe('governance.editTemplate.notificationsSummary.deferralPeriodForEscalation');
     });
     it('should not render escalation notification when its property is false', () => {
       wrapper.setProps({

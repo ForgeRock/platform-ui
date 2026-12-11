@@ -264,6 +264,43 @@ of the MIT license. See the LICENSE file for details. -->
               :options="emailTemplateOptions"
               :searchable="false" />
           </div>
+          <FrField
+            v-model="formFields.escalationDeferralPeriodEnabled"
+            class="mb-1"
+            name="escalationDeferralPeriodEnabled"
+            testid="escalation-add-deferral-period"
+            type="checkbox"
+            :label="$t('governance.editTemplate.addDeferralPeriod')" />
+          <div
+            v-if="formFields.escalationDeferralPeriodEnabled"
+            class="d-flex w-100 mt-3 align-items-center">
+            <FrField
+              v-model="formFields.escalationDeferralPeriod"
+              class="mb-0 mr-2 d-inline-block"
+              name="escalationDeferralPeriod"
+              style="width: 200px;"
+              testid="escalation-deferral-period"
+              type="number"
+              :min="1"
+              null-on-empty
+              describedby-id="escalation-deferral-period-description"
+              :label="$t('governance.editTemplate.deferralPeriod')"
+              :validation="formFields.escalation ? { min_value: { min: 1 } } : {}" />
+            <span
+              id="escalation-deferral-period-unit-label"
+              class="sr-only">{{ $t('governance.editTemplate.deferralPeriod') }}</span>
+            <FrField
+              v-model="formFields.escalationDeferralPeriodTimespan"
+              class="mb-0 mr-2 d-inline-block"
+              name="escalationDeferralPeriodTimespan"
+              style="min-width: 120px;"
+              testid="escalation-deferral-period-timespan"
+              type="select"
+              input-labelledby="escalation-deferral-period-unit-label"
+              :options="timespanOptions"
+              :searchable="false" />
+            <span id="escalation-deferral-period-description">{{ $t('governance.editTemplate.escalationDeferralPeriodDescription') }}</span>
+          </div>
         </div>
       </BCollapse>
       <div class="mb-1 text-secondary">
@@ -459,6 +496,9 @@ export default {
         escalateToSelector: 'role',
         escalation: false,
         escalationAction: 'notification',
+        escalationDeferralPeriod: '',
+        escalationDeferralPeriodEnabled: !!this.value.escalationDeferralPeriod,
+        escalationDeferralPeriodTimespan: this.$t('governance.timespans.days'),
         escalationFrequency: this.value.escalationFrequency || 7,
         escalationEmail: 'emailTemplate/certificationEscalated',
         escalationOwner: '',
@@ -530,6 +570,9 @@ export default {
     },
   },
   watch: {
+    'formFields.escalationDeferralPeriodEnabled': function watchEscalationDeferralToggle(enabled) {
+      if (!enabled) this.formFields.escalationDeferralPeriod = null;
+    },
     formFields: {
       deep: true,
       handler(newVal) {

@@ -211,6 +211,7 @@ of the MIT license. See the LICENSE file for details. -->
               :label="$t('governance.editTemplate.remindersNotificationIncludeCc')" />
             <div
               v-if="formFields.remindersIncludeCc"
+              class="reminders-cc-users"
               data-testid="reminders-cc-users">
               <FrGovResourceMultiselect
                 :value="remindersCcUserIds"
@@ -223,6 +224,43 @@ of the MIT license. See the LICENSE file for details. -->
                 validation-immediate
                 @input="handleRemindersCcUsersInput" />
             </div>
+          </div>
+          <FrField
+            v-model="formFields.remindersDeferralPeriodEnabled"
+            class="w-100 mb-1"
+            name="remindersDeferralPeriodEnabled"
+            testid="reminders-add-deferral-period"
+            type="checkbox"
+            :label="$t('governance.editTemplate.addDeferralPeriod')" />
+          <div
+            v-if="formFields.remindersDeferralPeriodEnabled"
+            class="w-100 mt-3 d-flex align-items-center">
+            <FrField
+              v-model="formFields.remindersDeferralPeriod"
+              class="mb-0 mr-2 d-inline-block"
+              name="remindersDeferralPeriod"
+              style="width: 200px;"
+              testid="reminders-deferral-period"
+              type="number"
+              :min="1"
+              null-on-empty
+              describedby-id="reminders-deferral-period-description"
+              :label="$t('governance.editTemplate.deferralPeriod')"
+              :validation="{ min_value: { min: 1 } }" />
+            <span
+              id="reminders-deferral-period-unit-label"
+              class="sr-only">{{ $t('governance.editTemplate.deferralPeriod') }}</span>
+            <FrField
+              v-model="formFields.remindersDeferralPeriodTimespan"
+              class="mb-0 mr-2 d-inline-block"
+              name="remindersDeferralPeriodTimespan"
+              style="min-width: 120px;"
+              testid="reminders-deferral-period-timespan"
+              type="select"
+              input-labelledby="reminders-deferral-period-unit-label"
+              :options="timespanOptions"
+              :searchable="false" />
+            <span id="reminders-deferral-period-description">{{ $t('governance.editTemplate.reminderDeferralPeriodDescription') }}</span>
           </div>
         </div>
       </BCollapse>
@@ -288,6 +326,9 @@ export default {
         reassignNotification: true,
         reminders: false,
         remindersDuration: 0,
+        remindersDeferralPeriod: '',
+        remindersDeferralPeriodEnabled: !!this.value.remindersDeferralPeriod,
+        remindersDeferralPeriodTimespan: this.$t('governance.timespans.days'),
         remindersEmail: '',
         remindersIncludeCc: false,
         remindersIncludeOwner: false,
@@ -326,6 +367,9 @@ export default {
     },
   },
   watch: {
+    'formFields.remindersDeferralPeriodEnabled': function watchReminderDeferralToggle(enabled) {
+      if (!enabled) this.formFields.remindersDeferralPeriod = null;
+    },
     formFields: {
       deep: true,
       handler(newVal) {
@@ -347,5 +391,9 @@ export default {
 
 :deep(.fr-validation-requirements) {
   position: absolute;
+}
+
+.reminders-cc-users :deep(.fr-validation-requirements) {
+  position: static;
 }
 </style>

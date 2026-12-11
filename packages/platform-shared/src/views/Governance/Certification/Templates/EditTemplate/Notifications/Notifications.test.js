@@ -152,7 +152,33 @@ describe('Notifications View', () => {
       expect(findByTestId(wrapper, 'expiration-reminders').attributes('value')).toBe('true');
       expect(findByTestId(wrapper, 'reminders-email').exists()).toBeTruthy();
       expect(findByTestId(wrapper, 'input-reminders-duration').exists()).toBeTruthy();
+      expect(wrapper.vm.formFields.remindersDeferralPeriodEnabled).toBe(false);
+      expect(findByTestId(wrapper, 'input-reminders-deferral-period').exists()).toBeFalsy();
+      expect(findByTestId(wrapper, 'reminders-deferral-period-timespan').exists()).toBeFalsy();
+
+      await findByTestId(wrapper, 'reminders-include-cc').setChecked(true);
+      await flushPromises();
+      expect(findByTestId(wrapper, 'reminders-cc-users').element.compareDocumentPosition(
+        findByTestId(wrapper, 'reminders-add-deferral-period').element,
+      )).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+
+      await findByTestId(wrapper, 'reminders-add-deferral-period').setChecked(true);
+      await flushPromises();
+      expect(findByTestId(wrapper, 'input-reminders-deferral-period').exists()).toBeTruthy();
+      expect(findByTestId(wrapper, 'reminders-deferral-period-timespan').exists()).toBeTruthy();
       expect(findByTestId(wrapper, 'reminders-timespan').exists()).toBeTruthy();
+
+      const unitSelect = wrapper.findAllComponents({ name: 'SelectInput' })
+        .find((field) => field.props('name') === 'remindersDeferralPeriodTimespan');
+      expect(unitSelect.props('label')).toBe('');
+      expect(unitSelect.find('label').exists()).toBeFalsy();
+      const combobox = unitSelect.find('[role="combobox"]');
+      const labelId = combobox.attributes('aria-labelledby');
+      expect(labelId).toBe('reminders-deferral-period-unit-label');
+      expect(wrapper.find(`#${labelId}`).text()).toBe('governance.editTemplate.deferralPeriod');
+      expect(combobox.attributes('aria-describedby')).toBeUndefined();
+      expect(findByTestId(wrapper, 'input-reminders-deferral-period').attributes('aria-describedby'))
+        .toContain('reminders-deferral-period-description');
     });
 
     it('shows the reminders owner and CC recipients only when CC is enabled', async () => {
@@ -235,6 +261,8 @@ describe('Notifications View', () => {
             reassignNotification: true,
             reminders: true,
             remindersDuration: 3,
+            remindersDeferralPeriod: 5,
+            remindersDeferralPeriodTimespan: 'governance.timespans.weeks',
             remindersEmail: 'temp2',
             remindersIncludeCc: true,
             remindersIncludeOwner: true,
@@ -269,8 +297,21 @@ describe('Notifications View', () => {
       expect(findByTestId(wrapper, 'reminders-email').find('span').text()).toBe('temp2');
       expect(findByTestId(wrapper, 'input-reminders-duration').exists()).toBeTruthy();
       expect(findByTestId(wrapper, 'input-reminders-duration').element.value).toBe('3');
+      expect(findByTestId(wrapper, 'input-reminders-deferral-period').element.value).toBe('5');
+      expect(findByTestId(wrapper, 'reminders-deferral-period-timespan').find('span').text()).toBe('week(s)');
       expect(findByTestId(wrapper, 'reminders-timespan').exists()).toBeTruthy();
       expect(findByTestId(wrapper, 'reminders-timespan').find('span').text()).toBe('week(s)');
+      expect(findByTestId(wrapper, 'reminders-add-deferral-period').element.checked).toBe(true);
+    });
+
+    it('clears and hides the reminder deferral fields when disabled', async () => {
+      await findByTestId(wrapper, 'reminders-add-deferral-period').setChecked(false);
+      await flushPromises();
+
+      expect(wrapper.vm.formFields.remindersDeferralPeriod).toBeNull();
+      expect(findByTestId(wrapper, 'input-reminders-deferral-period').exists()).toBeFalsy();
+      expect(findByTestId(wrapper, 'reminders-deferral-period-timespan').exists()).toBeFalsy();
+      expect(wrapper.emitted('input').at(-1)[0].remindersDeferralPeriod).toBeNull();
     });
   });
 
@@ -417,6 +458,47 @@ describe('Notifications View', () => {
       // Trimming back under the maximum restores validity
       await picker.vm.$emit('input', ['user-0']);
       await flushPromises();
+      expect(saveButton.attributes('disabled')).toBeUndefined();
+    });
+
+    it('keeps save enabled after clearing the optional reminder deferral period', async () => {
+      setupTestPinia();
+      const wizardWrapper = mount(WizardHarness, {
+        global: {
+          mocks: {
+            $t: (text) => text,
+            $store: {
+              state: {
+                SharedStore: { uiConfig: {} },
+              },
+            },
+          },
+        },
+      });
+      await flushPromises();
+
+      const saveButton = findByTestId(wizardWrapper, 'saveButton');
+      expect(saveButton.attributes('disabled')).toBeUndefined();
+
+      const notificationWrapper = wizardWrapper.findComponent(Notifications);
+      await findByTestId(notificationWrapper, 'expiration-reminders').setChecked(true);
+      Object.assign(notificationWrapper.vm.formFields, {
+        remindersEmail: 'emailTemplate/expiration',
+        remindersTimespan: 'governance.timespans.days',
+      });
+      await findByTestId(notificationWrapper, 'input-reminders-duration').setValue(1);
+      await findByTestId(notificationWrapper, 'reminders-add-deferral-period').setChecked(true);
+      const deferralInput = findByTestId(notificationWrapper, 'input-reminders-deferral-period');
+      await deferralInput.setValue(5);
+      await flushPromises();
+      expect(saveButton.attributes('disabled')).toBeUndefined();
+
+      await deferralInput.setValue('');
+      await deferralInput.trigger('blur');
+      await flushPromises();
+
+      expect(notificationWrapper.vm.formFields.remindersDeferralPeriod).toBeNull();
+      expect(deferralInput.element.value).toBe('');
       expect(saveButton.attributes('disabled')).toBeUndefined();
     });
 
