@@ -31,6 +31,7 @@ import JourneyApiSteps from './api/JourneyApiSteps';
 import JourneyNodeApiSteps from './api/JourneyNodeApiSteps';
 import LocalizationApiSteps from './api/LocalizationApiSteps';
 import ManagedObjectApiSteps from './api/ManagedObjectApiSteps';
+import MTLSApiSteps from './api/MTLSApiSteps';
 import Oauth2ClientApiSteps from './api/Oauth2ClientApiSteps';
 import OAuth2ProviderApiSteps from './api/OAuth2ProviderApiSteps';
 import OrganizationApiSteps from './api/OrganizationApiSteps';
@@ -75,6 +76,7 @@ export default {
   journeys: JourneyApiSteps,
   localization: LocalizationApiSteps,
   managedObject: ManagedObjectApiSteps,
+  mtls: MTLSApiSteps,
   oauth2Clients: Oauth2ClientApiSteps,
   oauth2Provider: OAuth2ProviderApiSteps,
   organizations: OrganizationApiSteps,
