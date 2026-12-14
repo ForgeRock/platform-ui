@@ -12,74 +12,77 @@ of the MIT license. See the LICENSE file for details. -->
     :name="name"
     :is-html="isHtml"
     :show-required-indicator="showRequiredIndicator">
-    <BFormTags
-      v-model="inputValue"
-      v-on="$listeners"
-      add-on-change
-      @input="syncOldValue"
-      :autofocus="autofocus"
-      :class="{'polyfill-placeholder': floatLabels}"
-      :disabled="disabled"
-      @focus="onTagFieldFocus()"
-      :id="internalId">
-      <template #default="{ tags, inputAttrs, inputHandlers, removeTag }">
-        <ul
-          class="overflow-hidden pl-0 mb-0"
-          :id="`fr-tags-list_${internalId}`">
-          <li>
-            <Draggable
-              v-model="inputValue"
-              :disabled="disabled"
-              class="d-flex flex-wrap w-100"
-              ghost-class="ghost-tag"
-              :item-key="((item) => inputValue.indexOf(item))">
-              <template #item="{ element }">
-                <div
-                  body-class="py-1 pr-2 text-nowrap"
-                  class="fr-tag"
-                  :key="element"
-                  :id="`fr-tags-tag_${element.toString().replace(/\s/g, '_')}`">
-                  <span class="fr-tag-text">
-                    {{ element }}
-                  </span>
-                  <span
-                    v-if="!disabled"
-                    :aria-label="$t('common.close')"
-                    :data-testid="`remove-${element.toString().replace(/\s/g, '-')}-tag`"
-                    @click="removeTag(element.toString())"
-                    @keydown.enter="removeTag(element.toString())"
-                    role="button"
-                    tabindex="0">
-                    <FrIcon
-                      icon-class="close-icon pl-2"
-                      name="close"
+    <template #default="{ helpTextId }">
+      <BFormTags
+        v-model="inputValue"
+        add-on-change
+        @input="syncOldValue"
+        v-on="nonInputListeners"
+        :autofocus="autofocus"
+        :class="{'polyfill-placeholder': floatLabels}"
+        :disabled="disabled"
+        @focus="onTagFieldFocus()"
+        :id="internalId">
+        <template #default="{ tags, inputAttrs, inputHandlers, removeTag }">
+          <ul
+            class="overflow-hidden pl-0 mb-0"
+            :id="`fr-tags-list_${internalId}`">
+            <li>
+              <Draggable
+                v-model="inputValue"
+                :disabled="disabled"
+                class="d-flex flex-wrap w-100"
+                ghost-class="ghost-tag"
+                :item-key="((item) => inputValue.indexOf(item))">
+                <template #item="{ element }">
+                  <div
+                    body-class="py-1 pr-2 text-nowrap"
+                    class="fr-tag"
+                    :key="element"
+                    :id="`fr-tags-tag_${element.toString().replace(/\s/g, '_')}`">
+                    <span class="fr-tag-text">
+                      {{ element }}
+                    </span>
+                    <span
+                      v-if="!disabled"
+                      :aria-label="$t('common.close')"
+                      :data-testid="`remove-${element.toString().replace(/\s/g, '-')}-tag`"
+                      @click="removeTag(element.toString())"
+                      @keydown.enter="removeTag(element.toString())"
+                      @keydown.space.prevent="removeTag(element.toString())"
+                      role="button"
+                      tabindex="0">
+                      <FrIcon
+                        icon-class="close-icon pl-2"
+                        name="close"
+                      />
+                    </span>
+                    <BTooltip
+                      :target="`fr-tags-tag_${element.toString().replace(/\s/g, '_')}`"
+                      :title="String(element)"
+                      :delay="{ show: 1500, hide: 0 }"
+                      triggers="hover"
+                      position="top"
                     />
-                  </span>
-                  <BTooltip
-                    :target="`fr-tags-tag_${element.toString().replace(/\s/g, '_')}`"
-                    :title="String(element)"
-                    :delay="{ show: 1500, hide: 0 }"
-                    triggers="hover"
-                    position="top"
-                  />
-                </div>
-              </template>
-            </Draggable>
-          </li>
-        </ul>
-        <input
-          v-bind="inputAttrs"
-          v-on="{...inputHandlers, ...validationListeners}"
-          ref="input"
-          :data-testid="`inp-${name}`"
-          :class="[{'has-values': tags.length}, 'fr-tag-input']"
-          :placeholder="label"
-          @blur="onBlur($event)"
-          @input="inputValueHandler(inputValue, $event.target.value)"
-          :aria-describedby="`fr-tags-list_${internalId}`"
-          :aria-required="isRequiredAria">
-      </template>
-    </BFormTags>
+                  </div>
+                </template>
+              </Draggable>
+            </li>
+          </ul>
+          <input
+            v-bind="inputAttrs"
+            v-on="{...inputHandlers, ...validationListeners}"
+            ref="input"
+            :data-testid="`inp-${name}`"
+            :class="[{'has-values': tags.length}, 'fr-tag-input']"
+            :placeholder="label"
+            @blur="onBlur($event)"
+            @input="inputValueHandler(inputValue, $event.target.value)"
+            :aria-describedby="describedByIds(helpTextId)"
+            :aria-required="isRequiredAria">
+        </template>
+      </BFormTags>
+    </template>
     <template
       v-for="(key, slotName) in $slots"
       #[slotName]="slotData">
@@ -139,17 +142,24 @@ export default {
     combinedErrors() {
       return this.errors.concat(this.fieldErrors);
     },
+    nonInputListeners() {
+      return Object.fromEntries(Object.entries(this.$listeners).filter(([event]) => event !== 'input'));
+    },
   },
   methods: {
     /**
-     * Syncs oldValue when BFormTags emits input (normal add/remove), so that
-     * the InputMixin watcher's subsequent inputValueHandler call is a no-op.
-     * Drag-reorder via Draggable does not fire this, so oldValue stays stale
-     * and inputValueHandler correctly emits for drag changes.
+     * Propagates BFormTags' own tag add/remove to the parent v-model — the wrapper
+     * must emit itself. Deduplicated against oldValue so the InputMixin
+     * watcher's subsequent inputValueHandler call is a no-op. Drag-reorder via
+     * Draggable does not fire this, so oldValue stays stale and inputValueHandler
+     * correctly emits for drag changes.
      * @param {Array} value The updated tag array from BFormTags
      */
     syncOldValue(value) {
-      this.oldValue = cloneDeep(value);
+      if (!isEqual(this.oldValue, value)) {
+        this.oldValue = cloneDeep(value);
+        this.$emit('input', value);
+      }
     },
     /**
      * Toggles floating label state depending on input values, and emits the
@@ -163,6 +173,10 @@ export default {
         this.oldValue = cloneDeep(inputValue);
         this.$emit('input', inputValue);
       }
+    },
+    /** Combines tag-list, InputLayout help and caller-supplied IDs for aria-describedby. */
+    describedByIds(helpTextId) {
+      return [`fr-tags-list_${this.internalId}`, helpTextId, this.describedbyId].filter(Boolean).join(' ');
     },
     /**
     * onBlur event handler

@@ -119,6 +119,19 @@ describe('DeleteModal', () => {
     expect(slotContent.exists()).toBeTruthy();
   });
 
+  it('prevents Escape and header dismissal while deletion is pending', () => {
+    const wrapper = setup({ isDeleting: true });
+    const modal = wrapper.findComponent({ name: 'BModal' });
+
+    expect(modal.props('noCloseOnEsc')).toBe(true);
+    expect(modal.props('hideHeaderClose')).toBe(true);
+  });
+
+  it('forwards the optional focus-return target to BModal', () => {
+    const wrapper = setup({ returnFocus: '#add-tool-button' });
+    expect(wrapper.findComponent({ name: 'BModal' }).props('returnFocus')).toBe('#add-tool-button');
+  });
+
   it('passes size prop to BModal', () => {
     const wrapper = setup({ size: 'lg' });
     const modal = wrapper.findComponent({ name: 'BModal' });

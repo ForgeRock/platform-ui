@@ -11,6 +11,7 @@ of the MIT license. See the LICENSE file for details. -->
     :static="isTesting"
     @cancel="$emit('cancel-delete')"
     @hidden="$emit('hidden')"
+    :return-focus="returnFocus"
     :hide-header-close="isDeleting"
     no-close-on-backdrop
     :no-close-on-esc="isDeleting"
@@ -107,6 +108,11 @@ export default {
     isDeleting: {
       type: Boolean,
       default: false,
+    },
+    /** Selector, element or Vue component to receive focus after dismissal. */
+    returnFocus: {
+      type: [String, Object],
+      default: null,
     },
     /**
      * Type of item being deleted. Displayed in modal title
