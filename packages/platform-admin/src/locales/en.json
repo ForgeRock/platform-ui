@@ -7340,11 +7340,10 @@
       "rows": {
         "tenant": "Tenant",
         "realm": "Realm",
-        "configSet": "Config set",
-        "serviceAccountId": "Service account ID",
-        "serviceAccountKey": "Service account key"
+        "gatewayId": "Gateway ID",
+        "serviceAccountId": "Service account ID"
       },
-      "footnote": "Contains one bootstrapper JSON object with the tenant URL, realm, config set ID and name, and service-account placeholders. Replace the service account placeholders with your own ID and key before you start the gateway.",
+      "footnote": "Contains the gateway’s bootstrap settings. Before starting the gateway, set the SERVICE_ACCOUNT_ID environment variable, or the service.account.id Java system property, to the service account ID on the gateway host. Save the service account's private key (JWK) as secrets/aic.service.account.key in the gateway instance directory, renaming the downloaded <name>_privateKey.jwk file.",
       "footer": {
         "download": "Download config",
         "downloading": "Downloading config…"
@@ -7375,6 +7374,8 @@
     },
     "errorsBlock": {
       "title": "The download failed. Please try again.",
+      "previewTitle": "Gateway configuration preview unavailable",
+      "invalidConfig": "The tenant URL must be an absolute HTTPS URL and a valid realm must be configured. Check these settings before downloading.",
       "retry": "Retry",
       "missingConfig": "No config.json is available to download. Save the configuration, then try again."
     }
@@ -7415,6 +7416,7 @@
       "types": {
         "secret": "Secret",
         "gatewayAgent": "Gateway agent",
+        "oauthClient": "OAuth2 client",
         "configToken": "Config token",
         "environmentVariable": "Environment variable"
       },
