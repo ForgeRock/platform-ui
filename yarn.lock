@@ -10912,13 +10912,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"effect@npm:^3.20.0":
-  version: 3.21.3
-  resolution: "effect@npm:3.21.3"
+"effect@npm:3.22.1":
+  version: 3.22.1
+  resolution: "effect@npm:3.22.1"
   dependencies:
     "@standard-schema/spec": ^1.0.0
     fast-check: ^3.23.1
-  checksum: 1681566cdcb00f28cf20745da62057d9c81a80881867815e94335c4bfe428579e7b9b0bceb43c75fa6e12470f765dc383b60289f67bedcc4c40b442c8f8092ef
+  checksum: 7db6ae9e6338ce829f1535b9be39e932d0c057a03b34446124a50118f96f37570b553877887b83adb3b689efa38315f0eb730424a9b353764e50dd5063433748
   languageName: node
   linkType: hard
 
