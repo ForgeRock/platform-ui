@@ -7377,7 +7377,9 @@
       "previewTitle": "Gateway configuration preview unavailable",
       "invalidConfig": "The tenant URL must be an absolute HTTPS URL and a valid realm must be configured. Check these settings before downloading.",
       "retry": "Retry",
-      "missingConfig": "No config.json is available to download. Save the configuration, then try again."
+      "missingConfig": "No config.json is available to download. Save the configuration, then try again.",
+      "tenantUrl": "The tenant URL must be a valid absolute HTTPS URL.",
+      "realmRequired": "A realm is required to generate the gateway configuration."
     }
   },
   "gatewayConfigSetDetail": {
