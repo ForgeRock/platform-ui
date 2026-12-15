@@ -7441,6 +7441,20 @@
       "heading": "TLS",
       "description": "How gateways serve HTTPS. Saving changes here means gateways need a restart."
     },
+    "routes": {
+      "heading": "Routes",
+      "description": "Added when you protect an MCP server with this config set. Gateways pick up route changes on their next poll, so no restart is needed.",
+      "searchLabel": "Search routes",
+      "columns": {
+        "route": "Route",
+        "mcpServer": "Protects resource",
+        "lastChanged": "Last changed"
+      },
+      "noSearchResults": "No routes match your search",
+      "noRoutes": "No routes have been added to this config set.",
+      "loadErrorTitle": "The routes could not be loaded.",
+      "retry": "Retry"
+    },
     "delete": {
       "heading": "Delete config set",
       "descriptionCount": "Warning: this can’t be undone. Deleting removes this config set and all {count} of its routes together. Service accounts, OAuth2 clients and agents aren’t affected. Gateways already running keep serving their last applied routes until you stop them.",

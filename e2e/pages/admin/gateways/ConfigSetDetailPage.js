@@ -23,6 +23,18 @@ export default class ConfigSetDetailPage extends BaseAdminPage {
     return cy.findByRole('tab', { name: 'Configuration' });
   }
 
+  static get routesTab() {
+    return cy.findByRole('tab', { name: 'Routes' });
+  }
+
+  static get routesTable() {
+    return cy.get('#routes-table');
+  }
+
+  static routeRow(id) {
+    return cy.findByTestId(`config-set-route-${id}`);
+  }
+
   static get dependenciesTab() {
     return cy.findByRole('tab', { name: 'Dependencies' });
   }
