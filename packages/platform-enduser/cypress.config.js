@@ -6,7 +6,6 @@
  */
 
 const { defineConfig } = require('cypress');
-const { default: lighthouse } = require('lighthouse');
 const fs = require('fs');
 const path = require('path');
 
@@ -54,6 +53,9 @@ module.exports = defineConfig({
             let browser;
             const startTime = Date.now();
             const TIMEOUT_MS = 120000; // 2 minutes max
+
+            // Load the ESM-only package only when an audit actually runs.
+            const { default: lighthouse } = await import('lighthouse');
 
             try {
               // Connect to Cypress's Chrome instance via CDP (Chrome DevTools Protocol)

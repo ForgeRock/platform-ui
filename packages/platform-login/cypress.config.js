@@ -6,7 +6,6 @@
  */
 
 const { defineConfig } = require('cypress');
-const { default: lighthouse } = require('lighthouse');
 const chromeLauncher = require('chrome-launcher');
 const fs = require('fs');
 
@@ -58,6 +57,10 @@ module.exports = defineConfig({
         on('task', {
           async lighthouseAudit({ url, outputPath, cookies }) {
             let chrome;
+
+            // Load the ESM-only package only when an audit actually runs.
+            const { default: lighthouse } = await import('lighthouse');
+
             try {
               // Launch Chrome on available port
               chrome = await chromeLauncher.launch({
