@@ -8,7 +8,6 @@
 import { retryableBeforeEach } from '@e2e/util';
 import { JOURNEYS } from '@e2e/support/constants';
 import apiSteps from '@e2e/steps/apiSteps';
-import { journeyCleanupManager } from '@e2e/utils/manageJourneys';
 import SocialLoginJourneyPage from '@e2e/pages/login/SocialLoginJourneyPage';
 import enduser from '../../persona/enduserSteps';
 
@@ -112,10 +111,7 @@ describe('Social IDP login', { tags: ['@cloud', '@forgeops'] }, () => {
         const realmPath = realm === 'alpha' ? 'realms/root/realms/alpha' : 'realms/root';
         const PROVIDER_URL = `/am/json/${realmPath}/realm-config/services/SocialIdentityProviders/oidcConfig/google`;
         cy.loginAsAdmin();
-        cy.task('readFileWithFallback', {
-          globalFile: '../../e2e/fixtures/QA-Google_IDP_journey_Cloud.json',
-          projectFile: 'e2e/fixtures/QA-Google_IDP_journey_Cloud.json',
-        }).then((data) => cy.request({
+        cy.fixture('QA-Google_IDP_journey_Cloud.json').then((data) => cy.request({
           method: 'GET',
           url: PROVIDER_URL,
           headers: { 'Accept-API-Version': 'resource=2.0, protocol=1.0' },
@@ -125,12 +121,9 @@ describe('Social IDP login', { tags: ['@cloud', '@forgeops'] }, () => {
           && providerResponse.body.clientId !== 'CHANGE ME', `Google provider usable on tenant: GET ${PROVIDER_URL} -> status=${providerResponse.status} clientId=${providerResponse.body && providerResponse.body.clientId}. Configure it in the AM admin UI (${realm} realm) before running this test.`).to.eq(true);
 
           // Import the journey only
-          const fixtureData = JSON.parse(data);
-          const generatedPath = '../../e2e/fixtures/QA-Google_IDP_journey_Cloud.prepared.json';
-          cy.writeFile(generatedPath, JSON.stringify(fixtureData));
-          cy.importTreesViaAPI(['QA-Google_IDP_journey_Cloud.prepared.json']).then(() => {
-            journeyCleanupManager.addGeneratedFile(generatedPath);
-          });
+          const generatedPath = 'e2e/fixtures/QA-Google_IDP_journey_Cloud.prepared.json';
+          cy.writeFile(generatedPath, data);
+          cy.importTreesViaAPI(['QA-Google_IDP_journey_Cloud.prepared.json']);
 
           // poll until the journey is runnable and the Google provider shows real credentials
           const pollUntil = (requestOptions, isReady, description, attemptsLeft = 20) => cy
@@ -152,7 +145,9 @@ describe('Social IDP login', { tags: ['@cloud', '@forgeops'] }, () => {
       });
 
       after(() => {
-        cy.deleteTreesViaAPI(['QA-Google_IDP_journey_Cloud.prepared.json']);
+        cy.deleteTreesViaAPI(['QA-Google_IDP_journey_Cloud.prepared.json']).then(() => {
+          cy.task('deleteFileIfExists', 'e2e/fixtures/QA-Google_IDP_journey_Cloud.prepared.json');
+        });
       });
 
       retryableBeforeEach(() => {
@@ -161,32 +156,76 @@ describe('Social IDP login', { tags: ['@cloud', '@forgeops'] }, () => {
       });
 
       it('[C4580] Navigates back from the Google social login screen to the login UI', { tags: ['@cloud', '@nightly'] }, () => {
+        cy.intercept('POST', '**/authenticate*').as('googleSelectionAuthenticate');
         SocialLoginJourneyPage.clickSocialButtonForProvider('google').click();
+        cy.wait('@googleSelectionAuthenticate', { timeout: 20000 });
+
+        // Register after consuming the selection response so this alias can only
+        // match an authenticate request triggered by the subsequent Back navigation.
+        cy.intercept('POST', '**/authenticate*').as('googleReturnAuthenticate');
         cy.origin('https://accounts.google.com', () => {
-          cy.window().then((win) => {
-            cy.task('log', `GOOGLE ARRIVAL URL: ${win.location.href}`);
-            expect(String(win.location.href)).to.contain('accounts.google.com');
-
-            const stillOnGoogle = () => {
-              try {
-                return String(win.location.href).includes('accounts.google.com');
-              } catch (error) {
-              // Cross-origin access error — the window has navigated away.
-                return false;
-              }
+          cy.location('hostname').should('eq', 'accounts.google.com');
+          cy.location('href').then((href) => cy.task('log', `GOOGLE ARRIVAL URL: ${href}`));
+          // Keep the entire loop in this JavaScript execution context. Queuing another
+          // Cypress command after Back is unsafe because it may already be on the tenant.
+          cy.window().then({ timeout: 55000 }, (win) => new Cypress.Promise((resolve, reject) => {
+            let traversalTimer;
+            const finish = () => {
+              clearTimeout(traversalTimer);
+              resolve();
             };
-
+            const fail = (message) => {
+              clearTimeout(traversalTimer);
+              reject(new Error(message));
+            };
             const goBackUntilLeftGoogle = (attemptsLeft) => {
-              if (!stillOnGoogle() || attemptsLeft <= 0) return cy.wrap(null);
+              let currentHref;
+              try {
+                currentHref = String(win.location.href);
+              } catch (error) {
+                finish();
+                return;
+              }
+
+              if (!currentHref.includes('accounts.google.com')) {
+                finish();
+                return;
+              }
+              if (attemptsLeft <= 0) {
+                fail('Browser Back did not leave Google after five traversals');
+                return;
+              }
+
               win.history.back();
-              // eslint-disable-next-line cypress/no-unnecessary-waiting
-              return cy.wait(2000, { log: false }).then(() => goBackUntilLeftGoogle(attemptsLeft - 1));
+
+              // Poll for the traversal rather than guessing redirect timing, with
+              // an explicit deadline so a stalled history entry cannot hang forever.
+              const deadline = Date.now() + 10000;
+              const continueAfterTraversal = () => {
+                let nextHref;
+                try {
+                  nextHref = String(win.location.href);
+                } catch (error) {
+                  finish();
+                  return;
+                }
+                if (nextHref !== currentHref) {
+                  goBackUntilLeftGoogle(attemptsLeft - 1);
+                  return;
+                }
+                if (Date.now() >= deadline) {
+                  fail('Browser Back did not change location within 10000ms');
+                  return;
+                }
+                traversalTimer = setTimeout(continueAfterTraversal, 50);
+              };
+              continueAfterTraversal();
             };
             goBackUntilLeftGoogle(5);
-          });
+          }));
         });
-        enduser.socialLogin.waitAuthenticateReturn();
-        SocialLoginJourneyPage.findSocialButtonByText('Google').should('exist');
+        cy.wait('@googleReturnAuthenticate', { timeout: 20000 });
+        SocialLoginJourneyPage.findSocialButtonByText('Google').should('be.visible');
       });
     });
   }
