@@ -651,6 +651,33 @@ Cypress.Commands.add('registerViaJourney', (journeyUrl, user) => {
 });
 
 /**
+ * Registers a new user by navigating to a journey URL and filling in the registration form.
+ * Waits for an element with data-policy-ready = true.
+ * Use this if the registration journey has a data policy with a data-policy-ready
+ * attribute, like the ValidatedCreatePasswordCallback.
+ *
+ * @param {string} journeyUrl - The URL of the registration journey to visit.
+ * @param {object} user - The user data to fill into the registration form.
+ * @param {string} user.username - The username for the new account.
+ * @param {string} user.firstName - The user's first name.
+ * @param {string} user.lastName - The user's last name.
+ * @param {string} user.emailAddress - The user's email address.
+ * @param {string} user.password - The user's password.
+ */
+Cypress.Commands.add('registerViaJourneyWithDataPolicy', (journeyUrl, user) => {
+  cy.logout();
+
+  cy.intercept('POST', '**/authenticate*').as('authenticateVisitingRegisterJourney');
+  cy.visitJourneyUrl(journeyUrl);
+  cy.wait('@authenticateVisitingRegisterJourney', { timeout: 10_000 });
+
+  cy.get('[data-policy-ready=true]').should('be.visible');
+
+  RegistrationJourneyPage.fill(user);
+  RegistrationJourneyPage.submit();
+});
+
+/**
  * Clicks an option from the "More Actions" dropdown menu for a given table row or card.
  *
  * @param {string} item - The row/card identifier used to locate the target element.

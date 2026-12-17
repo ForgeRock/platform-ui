@@ -43,6 +43,12 @@ export default class EndUserApiSteps {
     cy.registerViaJourney(generateJourneyURL(journey.name), { ...endUser, ...userData });
   }
 
+  static registerViaJourneyWithDataPolicy(journey, userData = {}) {
+    const endUser = generateRandomEndUser();
+    EndUserApiSteps.registeredUser = endUser;
+    cy.registerViaJourneyWithDataPolicy(generateJourneyURL(journey.name), { ...endUser, ...userData });
+  }
+
   static getRegisteredUser() {
     const { username } = EndUserApiSteps.registeredUser;
     const objectType = Cypress.env('IS_FRAAS') ? 'alpha_user' : 'user';
