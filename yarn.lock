@@ -3097,7 +3097,7 @@ __metadata:
     jest-environment-jsdom: 29.6.3
     jest-html-reporters: 1.2.0
     lodash: 4.18.1
-    nodemailer: 10.1.4
+    nodemailer: 10.4.1
     pinia: 2.1.6
     playwright-webkit: 1.34
     qrcode-generator: 1.4.4
@@ -12538,7 +12538,7 @@ __metadata:
     mochawesome-report-generator: 5.1.0
     nano-staged: 0.8.0
     nock: 13.0.4
-    nodemailer: 10.1.4
+    nodemailer: 10.4.1
     postcss-html: 1.5.0
     puppeteer-core: 22.5.0
     sass: 1.52.1
@@ -18018,10 +18018,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"nodemailer@npm:10.1.4":
-  version: 10.1.4
-  resolution: "nodemailer@npm:10.1.4"
-  checksum: 8acb1276cb14c07b81f2df1306b579e21e31c48ed660d0878ad3f29b2da50da936d002f3c253a0e118e199bef08aa1b9b163f5c92b1f07c24f3c011ba31278a8
+"nodemailer@npm:10.4.1":
+  version: 10.4.1
+  resolution: "nodemailer@npm:10.4.1"
+  checksum: 21b38c28d82ed19fcb4e75e3e38b6c3016aa0504ab778bc49a2b1d145cbd7995a8f6983b4664e14f20c79d136455b755e645f066241c0a8a876e0eb005f2faa3
   languageName: node
   linkType: hard
 
