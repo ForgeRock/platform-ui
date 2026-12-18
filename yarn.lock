@@ -12177,10 +12177,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"fflate@npm:0.8.3":
-  version: 0.8.3
-  resolution: "fflate@npm:0.8.3"
-  checksum: a2a417e8fb5128b946cb397ab59a90e089057cba492f2c17a89c4af6ba8568b3da72ed36ef1efe901df7858a20964ce56e84d282e60498be1947fcc6133bc891
+"fflate@npm:0.8.4":
+  version: 0.8.4
+  resolution: "fflate@npm:0.8.4"
+  checksum: 9097ef7c15d3cc290827f94846c047f5e1a925dc797d6117c43aafca9d147fb8738ffe8373ac4b1896f4ea78fdeb7a5495800178ba43d04ea544301c8a92e177
   languageName: node
   linkType: hard
 
