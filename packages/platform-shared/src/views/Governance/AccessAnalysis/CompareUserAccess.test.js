@@ -40,6 +40,16 @@ describe('CompareUserAccess', () => {
     expect(selects).toHaveLength(2);
   });
 
+  it('filters analyzable users by the viewUserAccess scope permission', () => {
+    const wrapper = mountComponent();
+    expect(wrapper.vm.igaUserQueryParamFunction()).toEqual({
+      pageSize: 10,
+      sortBy: 'userName',
+      sortDir: 'asc',
+      scopePermission: 'viewUserAccess',
+    });
+  });
+
   it('passes correct label for User A', () => {
     const wrapper = mountComponent();
     const selects = wrapper.findAll('gov-resource-select-stub');

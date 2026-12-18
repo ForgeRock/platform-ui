@@ -76,6 +76,16 @@ describe('SimulatorDetail', () => {
     wrapper.unmount();
   });
 
+  it('filters analyzable users by the viewUserAccess scope permission', () => {
+    wrapper = mountComponent();
+    expect(wrapper.vm.igaUserQueryParamFunction()).toEqual({
+      pageSize: 10,
+      sortBy: 'userName',
+      sortDir: 'asc',
+      scopePermission: 'viewUserAccess',
+    });
+  });
+
   it('renders one row per permission the scope grants, with a category icon in the name cell', async () => {
     CommonsApi.getUserById = jest.fn().mockResolvedValue({ data: { result: [{ id: 'user1', scopes: {} }] } });
     wrapper = mountComponent();

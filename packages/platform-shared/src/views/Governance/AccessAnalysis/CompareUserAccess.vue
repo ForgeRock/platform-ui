@@ -213,9 +213,9 @@ function igaUserResourceFunction(_resource, params) {
 }
 
 function igaUserQueryParamFunction(queryString) {
-  // only users holding the viewGrants scope permission are analyzable
+  // only users holding the viewUserAccess scope permission are analyzable
   const params = {
-    pageSize: 10, sortBy: 'userName', sortDir: 'asc', scopePermission: 'viewGrants',
+    pageSize: 10, sortBy: 'userName', sortDir: 'asc', scopePermission: 'viewUserAccess',
   };
   if (queryString) {
     params._queryFilter = ['sn', 'givenName', 'userName', 'mail']
