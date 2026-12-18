@@ -12561,16 +12561,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"form-data@npm:4.0.6":
-  version: 4.0.6
-  resolution: "form-data@npm:4.0.6"
+"form-data@npm:4.0.7":
+  version: 4.0.7
+  resolution: "form-data@npm:4.0.7"
   dependencies:
     asynckit: ^0.4.0
     combined-stream: ^1.0.8
     es-set-tostringtag: ^2.1.0
     hasown: ^2.0.4
     mime-types: ^2.1.35
-  checksum: e51b9e97678c250c872cd4ec3e5eaa8fa43bee4b1acf8274c337308aebc6aebb0553091ce0810612826601ffafed9dace12504a63c6ef16c57fffcd7dcfec457
+  checksum: 69e99b091f574a5688d743f05f11bd93940be4ed5bade5acb8ff5fd412bc2400008c985cf2aa453b83603abaee56d74d8fd702d9b767cc1e2b92ed1289c627f8
   languageName: node
   linkType: hard
 
