@@ -1591,6 +1591,7 @@
       "runDeleteDetection": "Run Delete Detection",
       "noFailures": "No failures found.",
       "errorLoadingFailures": "There was an error loading failures.",
+      "hideFailures": "Hide Failures",
       "columns": {
         "timestamp": "Timestamp",
         "objectType": "Object Type",
@@ -2655,6 +2656,26 @@
         "entitlementCompositions": "Entitlements",
         "roleCompositions": "Roles",
         "identityProfiles": "Users"
+      },
+      "uploadRevocationDecisions": "Upload Revokes",
+      "uploadRevocationDecisionsTabTitle": "Upload Revokes",
+      "uploadRevocationDecisionsDescription": "Upload the remediation file you downloaded from this campaign, with the remediation columns filled in. Import processing happens in the background; use Refresh to check its current status.",
+      "uploadRevocationDecisionsFileLabel": "Remediation decisions file",
+      "uploadRevocationDecisionsFilePlaceholder": "Choose a remediation CSV file",
+      "uploadRevocationDecisionsSupportedFormats": "Supported format: .csv (max {size})",
+      "uploadRevocationDecisionsUploading": "Uploading",
+      "uploadRevocationDecisionsQueued": "Import started. Refresh the import history to check processing.",
+      "uploadRevocationDecisionsSubmitted": "Import started. Remediation was submitted for {submitted} of {total} items. Refresh the import history to check processing.",
+      "uploadRevocationDecisionsSubmittedWithFailures": "Import started. Remediation was submitted for {submitted} of {total} items; {failed} could not be accepted.",
+      "uploadRevocationDecisionsError": "There was an error trying to upload the remediation decisions",
+      "uploadRevocationDecisionsErrors": {
+        "invalidFileType": "Unsupported file type. Upload the .csv remediation file you downloaded from this campaign.",
+        "fileTooLarge": "This file is too large. The maximum size is 10 MB.",
+        "emptyFile": "This file has no content to upload.",
+        "missingColumns": "This file is missing required columns. Upload the file exactly as downloaded, with the remediation columns filled in.",
+        "noDataRows": "This file has no item rows to upload.",
+        "emptyTaskId": "Every row must carry the Task ID from the downloaded file.",
+        "invalidJson": "This file could not be read."
       },
       "activateCampaignModal": {
         "text": "Are you sure you want to activate this campaign?",

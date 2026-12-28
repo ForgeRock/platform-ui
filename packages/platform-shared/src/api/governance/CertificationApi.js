@@ -168,6 +168,54 @@ export function getCertificationTasksListByCampaign(urlParams, campaignId, paylo
 }
 
 /**
+ * Uploads a remediation decisions CSV (from the IGA-4705 revokes export) for
+ * a campaign. Validation runs synchronously; the line-item updates are
+ * applied asynchronously server-side.
+ * @param {String} campaignId - id of the selected campaign
+ * @param {File} file - the remediation CSV file
+ * @returns {Promise} resolves { message, total, submitted, failed: [{ taskId, reason }] }
+ */
+export function uploadRemediationDecisions(campaignId, file) {
+  const formData = new FormData();
+  formData.append('file', file);
+  const resourceUrl = `${governanceCertificationBaseUrl}/${campaignId}/remediation/upload`;
+  return generateIgaApi().post(resourceUrl, formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+}
+
+/**
+ * Gets campaign remediation upload files enriched with live extraction results.
+ * @param {String} campaignId - id of the selected campaign
+ * @param {Object} params - zero-based pagination and sorting parameters
+ * @returns {Promise}
+ */
+export function getRemediationImportFiles(campaignId, params = {}) {
+  const queryParams = {
+    pageNumber: 0,
+    pageSize: 10,
+    sortBy: 'uploadDate',
+    sortDir: 'desc',
+    ...params,
+  };
+  const resourceUrl = `${governanceCertificationBaseUrl}/${campaignId}/remediation/files`;
+  return generateIgaApi().get(resourceUrl, { params: queryParams });
+}
+
+/**
+ * Gets row-level failures for a remediation upload file.
+ * @param {String} campaignId - id of the selected campaign
+ * @param {String} metadataId - file metadata id, not the extraction id
+ * @param {Object} params - zero-based pagination parameters
+ * @returns {Promise}
+ */
+export function getRemediationImportFailures(campaignId, metadataId, params = {}) {
+  const queryParams = { pageNumber: 0, pageSize: 10, ...params };
+  const resourceUrl = `${governanceCertificationBaseUrl}/${campaignId}/remediation/files/${metadataId}/failures`;
+  return generateIgaApi().get(resourceUrl, { params: queryParams });
+}
+
+/**
  * Returns in progress tasks
  * @param {String} campaignId - id of the selected campaign
  * @param {Boolean} isAdmin - is the user an admin

@@ -48,6 +48,17 @@ of the MIT license. See the LICENSE file for details. -->
             :campaign-status="campaignDetails && campaignDetails.status" />
         </BTab>
         <BTab
+          v-if="isRevokesUploadable"
+          data-testid="upload-revokes-tab"
+          key="uploadRevokes"
+          lazy
+          :title="$t('governance.certificationDetails.uploadRevocationDecisionsTabTitle')"
+        >
+          <FrUploadRevokes
+            :campaign-id="$route.params.campaignId"
+            @refresh-campaign="refreshCampaign" />
+        </BTab>
+        <BTab
           data-testid="system-messages-tab"
           key="systemMessages"
           lazy
@@ -90,8 +101,10 @@ import {
   buildRevokesExportMappers,
   getRevokesItemTypesForCampaign,
   resolveRevokesExportTypes,
+  REVOKES_EXPORTABLE_CAMPAIGN_STATUSES,
 } from '@forgerock/platform-shared/src/views/Governance/utils/revokeExportFilter';
 import FrDownloadItemsModal from '@forgerock/platform-shared/src/views/Governance/CertificationTask/TaskList/modals/DownloadItemsModal/DownloadItemsModal';
+import FrUploadRevokes from './UploadRevokes';
 import FrCampaignOverview from './CampaignOverview';
 import FrAccessReviews from './AccessReviews';
 import FrSystemMessages from './SystemMessages/SystemMessages';
@@ -116,6 +129,7 @@ export default {
     FrAccessReviews,
     FrCampaignOverview,
     FrDownloadItemsModal,
+    FrUploadRevokes,
     FrHeader,
     FrSystemMessages,
   },
@@ -143,6 +157,14 @@ export default {
       if (!ownerId) return this.isAdmin;
       return this.isAdmin || userId === ownerId;
     },
+    isRevokesUploadable() {
+      return this.isAdmin
+        && (this.$store?.state?.SharedStore?.governanceDevEnabled ?? false)
+        && REVOKES_EXPORTABLE_CAMPAIGN_STATUSES.includes(this.campaignDetails?.status);
+    },
+    visibleTabs() {
+      return this.tabs.filter((tab) => tab !== 'upload-revokes' || this.isRevokesUploadable);
+    },
   },
   data() {
     return {
@@ -150,17 +172,18 @@ export default {
       campaignDetails: null,
       isRevokesExporting: false,
       revokesItemTypeOptions: null,
-      tabs: ['details', 'access-reviews', 'system-messages'],
+      tabs: ['details', 'access-reviews', 'upload-revokes', 'system-messages'],
     };
   },
   created() {
-    this.tabIndex = this.tabs.findIndex((key) => key === this.$route.params.tab);
+    this.tabIndex = this.visibleTabs.findIndex((key) => key === this.$route.params.tab);
   },
   mounted() {
     this.setBreadcrumb('/certification/campaigns', this.$t('governance.certification.title'));
 
     getCampaignDetails(this.$route.params.campaignId).then((campaignDetails) => {
       this.campaignDetails = campaignDetails;
+      this.tabIndex = this.visibleTabs.findIndex((tab) => tab === this.$route.params.tab);
     });
   },
   beforeRouteUpdate(to, from, next) {
@@ -172,12 +195,12 @@ export default {
   },
   methods: {
     handleRouteUpdate(tab) {
-      this.tabIndex = this.tabs.findIndex((key) => key === tab);
+      this.tabIndex = this.visibleTabs.findIndex((key) => key === tab);
       this.selectTab(this.tabIndex);
     },
     selectTab(newTabIndex) {
       if (newTabIndex > -1) {
-        const tab = this.tabs[newTabIndex];
+        const tab = this.visibleTabs[newTabIndex];
         this.$route.params.tab = tab;
         window.history.replaceState(window.history.state, '', `#/certification/campaigns/${this.campaignDetails.id}/${tab}`);
         // Tab switches don't re-mount the page, and actions taken in another
@@ -289,7 +312,14 @@ export default {
             const exportTitle = typeLabel ? `${baseTitle} - ${typeLabel}` : baseTitle;
             const mappers = buildRevokesExportMappers(resolvedType, this.campaignDetails?.uiConfig?.columnConfig, this.campaignDetails?.certificationType);
             const exportData = items.map((item) => Object.assign(...mappers.map((map) => map(item))));
-            downloadAsType(exportData, format, `${exportTitle}.${format}`, exportTitle);
+            // Preserve campaign metadata for source identification in the download.
+            // Upload sends a clean copy and uses the URL campaign for authorization.
+            const csvPreambleLines = format === 'csv' ? [
+              `###Campaign Name: ${baseTitle}###`,
+              `###Campaign ID: ${this.$route.params.campaignId}###`,
+              '###DO NOT MODIFY the data above. Only modify the Remediation Status, Completion Date, Remediation Comments and Evidence Reference###',
+            ] : [];
+            downloadAsType(exportData, format, `${exportTitle}.${format}`, exportTitle, csvPreambleLines);
             return count + 1;
           }),
           Promise.resolve(0),

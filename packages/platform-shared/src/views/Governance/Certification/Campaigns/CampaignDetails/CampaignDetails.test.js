@@ -13,6 +13,7 @@ import * as CertificationApi from '@forgerock/platform-shared/src/api/governance
 import * as CampaignApi from '@/api/governance/CampaignApi';
 import CampaignDetails from './index';
 import CampaignOverview from './CampaignOverview';
+import UploadRevokes from './UploadRevokes';
 import FrSystemMessages from './SystemMessages/SystemMessages';
 
 // downloadAsType writes asynchronously after the test ends, when jsdom's
@@ -198,7 +199,7 @@ describe('CampaignDetails Component', () => {
   });
 
   describe('actions dropdown', () => {
-    const mountWithStore = async (isAdmin = true, status = 'in-progress', certificationType = 'identity', columnConfig = null) => {
+    const mountWithStore = async (isAdmin = true, status = 'in-progress', certificationType = 'identity', columnConfig = null, routeTab = 'details', governanceDevEnabled = true) => {
       jest.clearAllMocks();
       CampaignApi.getCampaignDetails.mockImplementation(() => Promise.resolve({
         id: 'camp-1',
@@ -217,10 +218,11 @@ describe('CampaignDetails Component', () => {
             $route: {
               params: {
                 campaignId: 'af7d9cb8-0f34-4007-898b-03bd08dbd029',
-                tab: 'details',
+                tab: routeTab,
               },
             },
             $bvModal: { show: jest.fn() },
+            $store: { state: { SharedStore: { governanceDevEnabled } } },
           },
         },
       });
@@ -256,6 +258,44 @@ describe('CampaignDetails Component', () => {
       // down export-in-flight state and listens for the export event.
       expect(findByTestId(wrapper, 'campaign-overview').exists()).toBe(true);
       expect(wrapper.vm.isRevokesExporting).toBe(false);
+    });
+
+    it('places Upload Revokes immediately after Access Reviews and refreshes the campaign after upload', async () => {
+      const mounted = await mountWithStore(true, 'signed-off');
+      const tabs = mounted.findAll('[data-testid$="-tab"]');
+
+      expect(mounted.vm.tabs).toEqual(['details', 'access-reviews', 'upload-revokes', 'system-messages']);
+      expect(tabs.map((tab) => tab.attributes('data-testid'))).toEqual([
+        'overview-tab', 'access-reviews-tab', 'upload-revokes-tab', 'system-messages-tab',
+      ]);
+
+      const uploadRevokes = mounted.findComponent(UploadRevokes);
+      expect(uploadRevokes.exists()).toBe(true);
+      CampaignApi.getCampaignDetails.mockClear();
+      uploadRevokes.vm.$emit('refreshCampaign');
+      await flushPromises();
+      expect(CampaignApi.getCampaignDetails).toHaveBeenCalled();
+    });
+
+    it('hides Upload Revokes when governance dev mode is disabled', async () => {
+      const mounted = await mountWithStore(true, 'signed-off', 'identity', null, 'details', false);
+      expect(findByTestId(mounted, 'upload-revokes-tab').exists()).toBe(false);
+    });
+
+    it('hides Upload Revokes from non-admin callers', async () => {
+      const mounted = await mountWithStore(false, 'signed-off');
+      expect(findByTestId(mounted, 'upload-revokes-tab').exists()).toBe(false);
+    });
+
+    it('activates Upload Revokes when linked directly after the gated campaign loads', async () => {
+      const mounted = await mountWithStore(true, 'signed-off', 'identity', null, 'upload-revokes');
+      expect(mounted.vm.tabIndex).toBe(2);
+      expect(mounted.findComponent(UploadRevokes).exists()).toBe(true);
+    });
+
+    it('hides Upload Revokes for an ineligible campaign', async () => {
+      const mounted = await mountWithStore(true, 'in-progress');
+      expect(findByTestId(mounted, 'upload-revokes-tab').exists()).toBe(false);
     });
 
     // IGA-1116: the export is an owner/admin remediation artifact; the
@@ -422,10 +462,17 @@ describe('CampaignDetails Component', () => {
       // one file — only the accounts slice holds items; the others came back
       // empty and were skipped
       expect(downloadAsType).toHaveBeenCalledTimes(1);
-      const [exportData, format, fileName, title] = downloadAsType.mock.calls[0];
+      const [exportData, format, fileName, title, csvPreambleLines] = downloadAsType.mock.calls[0];
       expect(format).toBe('csv');
       expect(fileName).toBe('Test Cert - governance.certificationDetails.exportRevocationDecisionsTypes.accountGrants.csv');
       expect(title).toBe('Test Cert - governance.certificationDetails.exportRevocationDecisionsTypes.accountGrants');
+      // preserve campaign metadata in the complete downloaded file; the
+      // upload campaign comes from the URL, not an authorization grant here
+      expect(csvPreambleLines).toEqual([
+        '###Campaign Name: Test Cert###',
+        '###Campaign ID: af7d9cb8-0f34-4007-898b-03bd08dbd029###',
+        '###DO NOT MODIFY the data above. Only modify the Remediation Status, Completion Date, Remediation Comments and Evidence Reference###',
+      ]);
       expect(exportData[0]).toEqual({
         'Task ID': '00063417-5ce0-436f-9fe3-988c6592e821',
         Identity: 'andrew.och',

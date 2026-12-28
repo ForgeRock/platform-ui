@@ -290,4 +290,41 @@ describe('Governace API', () => {
 
     expect(get).toHaveBeenCalledWith(`${governanceCertificationBaseUrl}/camp-1/items/item-1`);
   });
+
+  it('getRemediationImportFiles uses zero-based pages and newest-first upload sorting', async () => {
+    get.mockResolvedValue({ data: { result: [] } });
+
+    await CertificationApi.getRemediationImportFiles('camp-1', { pageNumber: 2, pageSize: 25 });
+
+    expect(get).toHaveBeenCalledWith(`${governanceCertificationBaseUrl}/camp-1/remediation/files`, {
+      params: {
+        pageNumber: 2, pageSize: 25, sortBy: 'uploadDate', sortDir: 'desc',
+      },
+    });
+  });
+
+  it('getRemediationImportFailures addresses failures by file metadata id with zero-based pages', async () => {
+    get.mockResolvedValue({ data: { result: [] } });
+
+    await CertificationApi.getRemediationImportFailures('camp-1', 'metadata-1', { pageNumber: 1, pageSize: 20 });
+
+    expect(get).toHaveBeenCalledWith(`${governanceCertificationBaseUrl}/camp-1/remediation/files/metadata-1/failures`, {
+      params: { pageNumber: 1, pageSize: 20 },
+    });
+  });
+
+  it('uploadRemediationDecisions posts the file as multipart to the campaign remediation endpoint', async () => {
+    post.mockReturnValue(Promise.resolve({ data: { total: 2, succeeded: 2, failed: [] } }));
+    const file = new File(['Task ID\n1'], 'remediation.csv', { type: 'text/csv' });
+
+    await CertificationApi.uploadRemediationDecisions('camp-1', file);
+
+    expect(post).toHaveBeenCalledWith(
+      `${governanceCertificationBaseUrl}/camp-1/remediation/upload`,
+      expect.any(FormData),
+      { headers: { 'Content-Type': 'multipart/form-data' } },
+    );
+    const formData = post.mock.calls[0][1];
+    expect(formData.get('file')).toBe(file);
+  });
 });

@@ -35,15 +35,21 @@ export function getFileNameFromContentDisposition(contentDisposition) {
  *
  * @param {Object[]} data - The data to be converted and downloaded.
  * @param {string} fileName - The name of the file to be downloaded.
+ * @param {string[]} [preambleLines] - Raw lines written above the column
+ *   header row (the remediation export's ### block). Not routed through
+ *   ExcelJS, so no automatic quoting: lines must not need CSV escaping.
  */
-function downloadAsCSV(data, fileName) {
+function downloadAsCSV(data, fileName, preambleLines = []) {
   const workbook = new ExcelJS.Workbook();
   const worksheet = workbook.addWorksheet('Sheet 1');
   const columns = Object.keys(data[0] || {}).map((key) => ({ header: key, key }));
   worksheet.columns = columns;
   worksheet.addRows(data);
   return workbook.csv.writeBuffer().then((csv) => {
-    downloadFile(csv, 'text/csv', fileName);
+    const payload = preambleLines.length > 0
+      ? `${preambleLines.join('\n')}\n${csv}`
+      : csv;
+    downloadFile(payload, 'text/csv', fileName);
   });
 }
 
@@ -124,9 +130,12 @@ async function downloadAsPDF(data, fileName, title) {
  * @param {string} fileType - The type of file to download ('csv', 'xlsx', or 'pdf').
  * @param {string} fileName - The name of the file to be downloaded.
  * @param {string} title - The title to be used in the file (for PDF).
+ * @param {string[]} [csvPreambleLines] - Raw lines emitted above the column
+ *   header row in the CSV (only the CSV path honors it). Written verbatim,
+ *   so each line must carry its own ###/quoting as the consumer expects.
  * @throws Will throw an error if the file type is unsupported.
  */
-export function downloadAsType(data, fileType, fileName, title) {
+export function downloadAsType(data, fileType, fileName, title, csvPreambleLines = []) {
   const MAX_ROWS = fileType === 'pdf' ? 1000 : 10000; // Limit rows based on file type
   const truncatedData = data.slice(0, MAX_ROWS); // Truncate data if it exceeds the maximum row limit
   switch (fileType) {
@@ -136,6 +145,6 @@ export function downloadAsType(data, fileType, fileName, title) {
       return downloadAsPDF(truncatedData, fileName, title);
     case 'csv':
     default:
-      return downloadAsCSV(truncatedData, fileName);
+      return downloadAsCSV(truncatedData, fileName, csvPreambleLines);
   }
 }

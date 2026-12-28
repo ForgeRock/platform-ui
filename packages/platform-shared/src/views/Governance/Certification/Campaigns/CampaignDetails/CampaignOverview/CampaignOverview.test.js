@@ -77,6 +77,7 @@ describe('CampaignOverview Component', () => {
         stubs: ['FrVisualizationCard', 'BBadge'],
         mocks: {
           $router: { push: jest.fn() },
+          $store: { state: { SharedStore: { governanceDevEnabled: true } } },
           $bvModal: {
             show: jest.fn(),
             hide: jest.fn(),
@@ -592,6 +593,7 @@ describe('CampaignOverview Component', () => {
         stubs: ['FrVisualizationCard', 'BBadge'],
         mocks: {
           $router: { push: jest.fn() },
+          $store: { state: { SharedStore: { governanceDevEnabled: true } } },
           $bvModal: { show: jest.fn(), hide: jest.fn() },
         },
       },

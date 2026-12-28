@@ -63,6 +63,36 @@ describe('downloadFile utilities', () => {
       expect(mockClick).toHaveBeenCalled();
     });
 
+    it('writes the preamble lines above the column header row when given', async () => {
+      const mockBuffer = Buffer.from('Task ID,Identity\nid-1,user');
+      const mockWriteBuffer = jest.fn().mockResolvedValue(mockBuffer);
+      const mockWorksheet = {
+        columns: [],
+        addRows: jest.fn(),
+      };
+      const mockWorkbook = {
+        addWorksheet: jest.fn(() => mockWorksheet),
+        csv: { writeBuffer: mockWriteBuffer },
+      };
+
+      ExcelJS.Workbook.mockImplementation(() => mockWorkbook);
+
+      const data = [{ 'Task ID': 'id-1', Identity: 'user' }];
+      const preamble = ['###Campaign Name: Q3###', '###Campaign ID: camp-1###'];
+      await downloadAsType(data, 'csv', 'test.csv', 'Q3', preamble);
+
+      // downloadFile wraps the payload in a Blob; the jsdom Blob has no
+      // text()/stream(), so read the encoded body back via FileReader
+      const blob = mockCreateObjectURL.mock.calls[0][0];
+      const text = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsText(blob);
+      });
+      expect(text).toBe('###Campaign Name: Q3###\n###Campaign ID: camp-1###\nTask ID,Identity\nid-1,user');
+    });
+
     it('should truncate data to 10000 rows for CSV', async () => {
       const mockBuffer = Buffer.from('csv data');
       const mockWriteBuffer = jest.fn().mockResolvedValue(mockBuffer);
